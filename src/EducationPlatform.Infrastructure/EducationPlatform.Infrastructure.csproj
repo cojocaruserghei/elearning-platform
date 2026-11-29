@@ -20,6 +20,7 @@
   </ItemGroup>
 
   <PropertyGroup>
+    <UserSecretsId>b76cd7d2-1876-4229-ba2c-214628ac8048</UserSecretsId>
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
