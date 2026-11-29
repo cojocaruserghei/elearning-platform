@@ -1,3 +1,4 @@
+using EducationPlatform.Infrastructure.HealthChecks;
 using EducationPlatform.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -29,6 +30,10 @@ public static class DependencyInjection
             options.Configuration = redisConnectionString;
             options.InstanceName = "EducationPlatform:";
         });
+        
+        services.AddHealthChecks()
+            .AddCheck<PostgresHealthCheck>("postgres", tags: ["ready"])
+            .AddCheck<RedisHealthCheck>("redis", tags: ["ready"]);
 
         return services;
     }
