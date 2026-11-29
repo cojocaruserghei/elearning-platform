@@ -1,9 +1,11 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/EducationPlatform.Api/EducationPlatform.Api.csproj" />
+    <Project Path="src/EducationPlatform.AppHost/EducationPlatform.AppHost.csproj" />
     <Project Path="src/EducationPlatform.Application/EducationPlatform.Application.csproj" />
     <Project Path="src/EducationPlatform.Domain/EducationPlatform.Domain.csproj" />
     <Project Path="src/EducationPlatform.Infrastructure/EducationPlatform.Infrastructure.csproj" />
+    <Project Path="src/EducationPlatform.ServiceDefaults/EducationPlatform.ServiceDefaults.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/EducationPlatform.IntegrationTests/EducationPlatform.IntegrationTests.csproj" />

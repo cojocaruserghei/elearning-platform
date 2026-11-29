@@ -3,10 +3,23 @@
   <ItemGroup>
     <ProjectReference Include="..\EducationPlatform.Application\EducationPlatform.Application.csproj" />
     <ProjectReference Include="..\EducationPlatform.Infrastructure\EducationPlatform.Infrastructure.csproj" />
+    <ProjectReference Include="..\EducationPlatform.ServiceDefaults\EducationPlatform.ServiceDefaults.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="FastEndpoints" Version="9.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Configuration\" />
+    <Folder Include="Endpoints\Classrooms\" />
+    <Folder Include="Endpoints\Courses\" />
+    <Folder Include="Endpoints\Identity\" />
+    <Folder Include="Endpoints\Organizations\" />
+    <Folder Include="Endpoints\Recordings\" />
+    <Folder Include="Extensions\" />
+    <Folder Include="Hubs\" />
+    <Folder Include="Middleware\" />
   </ItemGroup>
 
   <PropertyGroup>
