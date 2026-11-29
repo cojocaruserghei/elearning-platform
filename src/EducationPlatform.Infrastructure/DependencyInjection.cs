@@ -27,6 +27,10 @@ public static class DependencyInjection
         services.AddDbContext<EducationPlatformDbContext>(options =>
             options.UseNpgsql(postgresConnectionString));
         
+        services.AddAuthentication()
+            .AddBearerToken(IdentityConstants.BearerScheme);
+        services.AddAuthorizationBuilder();
+        
         services.AddDataProtection();
         
         services.AddIdentityCore<ApplicationUser>(options =>
@@ -42,7 +46,7 @@ public static class DependencyInjection
         })
         .AddRoles<IdentityRole<Guid>>()
         .AddEntityFrameworkStores<EducationPlatformDbContext>()
-        .AddDefaultTokenProviders();
+        .AddApiEndpoints();
 
         services.AddStackExchangeRedisCache(options =>
         {
