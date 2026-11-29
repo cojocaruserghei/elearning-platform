@@ -1,4 +1,6 @@
 using EducationPlatform.Api.Endpoints.Identity;
+using EducationPlatform.Api.Services;
+using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Infrastructure;
 using EducationPlatform.Infrastructure.Identity;
 using FastEndpoints;
@@ -12,6 +14,17 @@ builder.AddServiceDefaults();
 
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddFastEndpoints();
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy("AdminOnly", policy =>
+        policy.RequireRole("Admin"))
+    .AddPolicy("TeacherOrAdmin", policy =>
+        policy.RequireRole("Teacher", "Admin"))
+    .AddPolicy("AuthenticatedUser", policy =>
+        policy.RequireAuthenticatedUser());
 
 var app = builder.Build();
 
