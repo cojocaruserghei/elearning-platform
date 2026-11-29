@@ -2,7 +2,9 @@ using EducationPlatform.Api.Endpoints.Identity;
 using EducationPlatform.Infrastructure;
 using EducationPlatform.Infrastructure.Identity;
 using FastEndpoints;
+using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -42,6 +44,34 @@ app.MapPost("/api/identity/login", async (
         }
 
         return Results.Empty;
+    })
+    .AllowAnonymous();
+
+app.MapPost("/api/identity/refresh", async (
+        RefreshTokenRequest request,
+        SignInManager<ApplicationUser> signInManager,
+        IOptionsMonitor<BearerTokenOptions> bearerTokenOptions,
+        TimeProvider timeProvider) =>
+    {
+        var protector = bearerTokenOptions
+            .Get(IdentityConstants.BearerScheme)
+            .RefreshTokenProtector;
+
+        var ticket = protector.Unprotect(request.RefreshToken);
+
+        if (ticket?.Properties?.ExpiresUtc is not { } expiresUtc ||
+            timeProvider.GetUtcNow() >= expiresUtc ||
+            await signInManager.ValidateSecurityStampAsync(
+                ticket.Principal) is not { } user)
+        {
+            return Results.Challenge();
+        }
+
+        var principal = await signInManager.CreateUserPrincipalAsync(user);
+
+        return Results.SignIn(
+            principal,
+            authenticationScheme: IdentityConstants.BearerScheme);
     })
     .AllowAnonymous();
 
