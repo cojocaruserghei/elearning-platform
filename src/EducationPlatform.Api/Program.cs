@@ -1,10 +1,11 @@
+using EducationPlatform.Infrastructure;
 using FastEndpoints;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.Extensions.Hosting;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+
+builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddFastEndpoints();
 
 var app = builder.Build();
