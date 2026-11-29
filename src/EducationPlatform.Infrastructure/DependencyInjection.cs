@@ -1,5 +1,7 @@
 using EducationPlatform.Infrastructure.HealthChecks;
+using EducationPlatform.Infrastructure.Identity;
 using EducationPlatform.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +26,21 @@ public static class DependencyInjection
 
         services.AddDbContext<EducationPlatformDbContext>(options =>
             options.UseNpgsql(postgresConnectionString));
+        
+        services.AddIdentityCore<ApplicationUser>(options =>
+        {
+            options.User.RequireUniqueEmail = true;
+            options.Password.RequiredLength = 12;
+            options.Password.RequireDigit = true;
+            options.Password.RequireUppercase = true;
+            options.Password.RequireLowercase = true;
+            options.Lockout.AllowedForNewUsers = true;
+            options.Lockout.MaxFailedAccessAttempts = 5;
+            options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+        })
+        .AddRoles<IdentityRole<Guid>>()
+        .AddEntityFrameworkStores<EducationPlatformDbContext>()
+        .AddDefaultTokenProviders();
 
         services.AddStackExchangeRedisCache(options =>
         {
