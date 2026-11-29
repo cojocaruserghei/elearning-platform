@@ -10,7 +10,7 @@ namespace EducationPlatform.Api.Endpoints.Users;
 
 public class UpdateUserRolesEndpoint (
         UserManager<ApplicationUser> userManager, 
-        RoleManager<IdentityRole> roleManager,
+        RoleManager<IdentityRole<Guid>> roleManager,
         ICurrentUser currentUser,
         EducationPlatformDbContext dbContext
     ) :Endpoint<UpdateUserRolesRequest>

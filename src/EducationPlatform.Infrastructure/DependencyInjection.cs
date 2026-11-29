@@ -28,7 +28,11 @@ public static class DependencyInjection
             options.UseNpgsql(postgresConnectionString));
         
         services.AddAuthentication()
-            .AddBearerToken(IdentityConstants.BearerScheme);
+            .AddBearerToken(IdentityConstants.BearerScheme, options =>
+            {
+                options.BearerTokenExpiration = TimeSpan.FromMinutes(15);
+                options.RefreshTokenExpiration = TimeSpan.FromDays(7);
+            });
         services.AddAuthorizationBuilder();
         
         services.AddDataProtection();
