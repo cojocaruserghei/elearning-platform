@@ -27,6 +27,8 @@ public static class DependencyInjection
         services.AddDbContext<EducationPlatformDbContext>(options =>
             options.UseNpgsql(postgresConnectionString));
         
+        services.AddDataProtection();
+        
         services.AddIdentityCore<ApplicationUser>(options =>
         {
             options.User.RequireUniqueEmail = true;
@@ -51,6 +53,9 @@ public static class DependencyInjection
         services.AddHealthChecks()
             .AddCheck<PostgresHealthCheck>("postgres", tags: ["ready"])
             .AddCheck<RedisHealthCheck>("redis", tags: ["ready"]);
+        
+        
+        services.AddScoped<IdentitySeeder>();
 
         return services;
     }
