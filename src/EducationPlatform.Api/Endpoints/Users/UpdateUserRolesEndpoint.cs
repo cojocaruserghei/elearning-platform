@@ -124,6 +124,24 @@ public class UpdateUserRolesEndpoint (
                 return;
             }
         }
+        
+        //invalidate token (change timestamp) for updated user
+        if (rolesToRemove.Length > 0 || rolesToAdd.Length > 0)
+        {
+            var stampResult =
+                await userManager.UpdateSecurityStampAsync(user);
+
+            if (!stampResult.Succeeded)
+            {
+                await transaction.RollbackAsync(ct);
+
+                foreach (var error in stampResult.Errors)
+                    AddError(error.Description);
+
+                await Send.ErrorsAsync(cancellation:ct);
+                return;
+            }
+        }
 
         
         await transaction.CommitAsync(ct);
