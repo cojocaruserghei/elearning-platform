@@ -25,7 +25,7 @@ public class RegisterEndpoint(
             UserName = req.Email,
             Email = req.Email,
         };
-        
+
         var createResult = await userManager.CreateAsync(user, req.Password);
         if (!createResult.Succeeded)
         {
@@ -35,7 +35,7 @@ public class RegisterEndpoint(
             await Send.ErrorsAsync(cancellation: ct);
             return;
         }
-        
+
         var roleResult = await userManager.AddToRoleAsync(
             user,
             "Student");
@@ -48,7 +48,7 @@ public class RegisterEndpoint(
             await Send.ErrorsAsync(cancellation: ct);
             return;
         }
-        
+
         await transaction.CommitAsync(ct);
         await Send.OkAsync(cancellation: ct);
     }

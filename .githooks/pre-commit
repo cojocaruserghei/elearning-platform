@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+
+echo "Checking .NET formatting..."
+
+dotnet format EducationPlatform.slnx --verify-no-changes --no-restore
+
+echo "Formatting check passed."

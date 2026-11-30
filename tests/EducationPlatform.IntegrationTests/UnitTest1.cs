@@ -1,4 +1,4 @@
-﻿namespace EducationPlatform.IntegrationTests;
+namespace EducationPlatform.IntegrationTests;
 
 public class UnitTest1
 {

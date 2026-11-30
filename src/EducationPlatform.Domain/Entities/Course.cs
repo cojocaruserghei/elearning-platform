@@ -61,7 +61,7 @@ public sealed class Course
         Description = description?.Trim();
         UpdatedAt = updatedAt;
     }
-    
+
     public void Publish(DateTimeOffset updatedAt)
     {
         if (Status != CourseStatus.Draft)

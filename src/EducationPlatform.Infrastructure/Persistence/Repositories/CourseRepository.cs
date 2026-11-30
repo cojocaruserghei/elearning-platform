@@ -6,7 +6,7 @@ namespace EducationPlatform.Infrastructure.Persistence.Repositories;
 
 public class CourseRepository(
         EducationPlatformDbContext dbContext
-    ): ICourseRepository
+    ) : ICourseRepository
 {
     public async Task AddAsync(Course course, CancellationToken cancellationToken = default)
     {
