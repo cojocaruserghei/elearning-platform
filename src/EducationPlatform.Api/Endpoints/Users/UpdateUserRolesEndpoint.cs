@@ -125,7 +125,7 @@ public class UpdateUserRolesEndpoint (
             }
         }
         
-        //invalidate token (change timestamp) for updated user
+        // Invalidate existing refresh tokens when roles change.
         if (rolesToRemove.Length > 0 || rolesToAdd.Length > 0)
         {
             var stampResult =
@@ -138,7 +138,21 @@ public class UpdateUserRolesEndpoint (
                 foreach (var error in stampResult.Errors)
                     AddError(error.Description);
 
-                await Send.ErrorsAsync(cancellation:ct);
+                await Send.ErrorsAsync(cancellation: ct);
+                return;
+            }
+
+            // Persist the updated security stamp.
+            var updateResult = await userManager.UpdateAsync(user);
+
+            if (!updateResult.Succeeded)
+            {
+                await transaction.RollbackAsync(ct);
+
+                foreach (var error in updateResult.Errors)
+                    AddError(error.Description);
+
+                await Send.ErrorsAsync(cancellation: ct);
                 return;
             }
         }

@@ -24,6 +24,7 @@ public class GetUserEndpoint(UserManager<ApplicationUser> userManager):
             user.Email,
             user.UserName,
             user.EmailConfirmed,
+            user.IsActive,
             user.LockoutEnabled,
             user.LockoutEnd,
             Roles = groups

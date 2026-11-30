@@ -38,7 +38,8 @@ public sealed class ListUsersEndpoint(
                 user.Id,
                 user.Email,
                 user.UserName,
-                user.EmailConfirmed
+                user.EmailConfirmed,
+                user.IsActive
             })
             .ToListAsync(ct);
 
