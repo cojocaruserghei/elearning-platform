@@ -31,6 +31,7 @@ public static class DependencyInjection
             options.UseNpgsql(postgresConnectionString));
 
         services.AddScoped<ICourseRepository, CourseRepository>();
+        services.AddScoped<ITeacherValidator, IdentityTeacherValidator>();
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<EducationPlatformDbContext>());
 
         services.AddAuthentication()

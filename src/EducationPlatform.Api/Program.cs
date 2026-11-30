@@ -1,6 +1,7 @@
 using EducationPlatform.Api.Endpoints.Identity;
 using EducationPlatform.Api.Services;
 using EducationPlatform.Application.Common.Interfaces;
+using EducationPlatform.Application.Courses.UseCases.Commands.CreateCourse;
 using EducationPlatform.Infrastructure;
 using EducationPlatform.Infrastructure.Identity;
 using FastEndpoints;
@@ -17,6 +18,8 @@ builder.Services.AddFastEndpoints();
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+builder.Services.AddScoped<CreateCourseService>();
+builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy("AdminOnly", policy =>
