@@ -1,6 +1,9 @@
+using EducationPlatform.Application.Common.Interfaces;
+using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Infrastructure.HealthChecks;
 using EducationPlatform.Infrastructure.Identity;
 using EducationPlatform.Infrastructure.Persistence;
+using EducationPlatform.Infrastructure.Persistence.Repositories;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -26,6 +29,9 @@ public static class DependencyInjection
 
         services.AddDbContext<EducationPlatformDbContext>(options =>
             options.UseNpgsql(postgresConnectionString));
+        
+        services.AddScoped<ICourseRepository, CourseRepository>();
+        services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<EducationPlatformDbContext>());
         
         services.AddAuthentication()
             .AddBearerToken(IdentityConstants.BearerScheme, options =>

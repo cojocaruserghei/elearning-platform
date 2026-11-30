@@ -1,3 +1,4 @@
+using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
@@ -8,7 +9,7 @@ namespace EducationPlatform.Infrastructure.Persistence;
 
 public sealed class EducationPlatformDbContext(
     DbContextOptions<EducationPlatformDbContext> options)
-    : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options)
+    : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options), IUnitOfWork
 {
     
     public DbSet<Course> Courses => Set<Course>();
