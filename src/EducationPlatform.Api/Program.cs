@@ -18,7 +18,15 @@ builder.Services.AddFastEndpoints();
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
-builder.Services.AddScoped<CreateCourseService>();
+
+builder.Services.AddMediatR(cfg =>
+{
+    cfg.LicenseKey = builder.Configuration["MediatR:LicenseKey"];
+
+    cfg.RegisterServicesFromAssembly(
+        typeof(CreateCourseCommand).Assembly);
+});
+
 builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddAuthorizationBuilder()

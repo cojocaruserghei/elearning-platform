@@ -1,19 +1,22 @@
+
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Domain.Entities;
+using MediatR;
 
 namespace EducationPlatform.Application.Courses.UseCases.Commands.CreateCourse;
 
-public sealed class CreateCourseService(
+public sealed class CreateCourseCommandHandler(
     ICurrentUser currentUser,
     ITeacherValidator teacherValidator,
     ICourseRepository courseRepository,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
+    : IRequestHandler<CreateCourseCommand, CreateCourseResult>
 {
-    public async Task<CreateCourseResult> ExecuteAsync(
-        CreateCourseCommand command,
-        CancellationToken cancellationToken = default)
+    public async Task<CreateCourseResult> Handle(
+        CreateCourseCommand request,
+        CancellationToken cancellationToken)
     {
         if (!currentUser.IsAuthenticated || currentUser.UserId is null)
         {
@@ -25,18 +28,18 @@ public sealed class CreateCourseService(
 
         if (currentUser.IsInRole("Admin"))
         {
-            if (command.TeacherId is null ||
-                command.TeacherId == Guid.Empty)
+            if (request.TeacherId is null ||
+                request.TeacherId == Guid.Empty)
             {
                 return CreateCourseResult.Failure(
                     "An administrator must specify a teacher.");
             }
 
-            teacherId = command.TeacherId.Value;
+            teacherId = request.TeacherId.Value;
         }
         else if (currentUser.IsInRole("Teacher"))
         {
-            if (command.TeacherId is not null)
+            if (request.TeacherId is not null)
             {
                 return CreateCourseResult.Failure(
                     "Teachers cannot assign courses to other users.");
@@ -60,8 +63,8 @@ public sealed class CreateCourseService(
         var now = timeProvider.GetUtcNow();
 
         var course = Course.Create(
-            command.Title,
-            command.Description,
+            request.Title,
+            request.Description,
             teacherId,
             now);
 
