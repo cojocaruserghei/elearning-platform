@@ -41,6 +41,12 @@ app.MapPost("/api/identity/login", async (
         LoginRequest request,
         SignInManager<ApplicationUser> signInManager) =>
     {
+        var user = await signInManager.UserManager.FindByEmailAsync(request.Email);
+        if (user == null || user.IsActive == false)
+        {
+            return Results.Problem("Invalid email or password", statusCode: StatusCodes.Status401Unauthorized);
+        }
+        
         signInManager.AuthenticationScheme = IdentityConstants.BearerScheme;
 
         var result = await signInManager.PasswordSignInAsync(
@@ -71,11 +77,17 @@ app.MapPost("/api/identity/refresh", async (
             .RefreshTokenProtector;
 
         var ticket = protector.Unprotect(request.RefreshToken);
-
+        
         if (ticket?.Properties?.ExpiresUtc is not { } expiresUtc ||
-            timeProvider.GetUtcNow() >= expiresUtc ||
-            await signInManager.ValidateSecurityStampAsync(
-                ticket.Principal) is not { } user)
+            timeProvider.GetUtcNow() >= expiresUtc)
+        {
+            return Results.Challenge();
+        }
+        
+        var user = await signInManager.ValidateSecurityStampAsync(
+            ticket.Principal);
+
+        if (user is not { IsActive: true })
         {
             return Results.Challenge();
         }
