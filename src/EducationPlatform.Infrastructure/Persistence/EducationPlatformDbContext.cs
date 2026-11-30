@@ -12,5 +12,9 @@ public sealed class EducationPlatformDbContext(
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.Entity<ApplicationUser>()
+            .Property(x=>x.IsActive)
+            .HasDefaultValue(true);
     }
 }
+  
