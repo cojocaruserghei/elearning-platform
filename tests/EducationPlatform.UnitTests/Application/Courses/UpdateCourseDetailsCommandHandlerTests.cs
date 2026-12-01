@@ -82,7 +82,7 @@ public class UpdateCourseDetailsCommandHandlerTests
         // Assert
         Assert.False(result.Succeeded);
         Assert.Equal(
-            "You are not authorized to update this course.",
+            UpdateCourseDetailsError.Forbidden,
             result.Error);
         unitOfWork.Verify(
             x => x.SaveChangesAsync(It.IsAny<CancellationToken>()),
@@ -126,7 +126,7 @@ public class UpdateCourseDetailsCommandHandlerTests
 
         // Assert
         Assert.False(result.Succeeded);
-        Assert.Equal("Authentication is required.", result.Error);
+        Assert.Equal(UpdateCourseDetailsError.Forbidden, result.Error);
         unitOfWork.Verify(
             x => x.SaveChangesAsync(It.IsAny<CancellationToken>()),
             Times.Never);
@@ -146,7 +146,7 @@ public class UpdateCourseDetailsCommandHandlerTests
 
         // Assert
         Assert.False(result.Succeeded);
-        Assert.Equal("Course was not found.", result.Error);
+        Assert.Equal(UpdateCourseDetailsError.NotFound, result.Error);
         unitOfWork.Verify(
             x => x.SaveChangesAsync(It.IsAny<CancellationToken>()),
             Times.Never);
@@ -170,7 +170,7 @@ public class UpdateCourseDetailsCommandHandlerTests
         // Assert
         Assert.False(result.Succeeded);
         Assert.Equal(
-            "Archived courses cannot be modified.",
+            UpdateCourseDetailsError.Archived,
             result.Error);
         unitOfWork.Verify(
             x => x.SaveChangesAsync(It.IsAny<CancellationToken>()),

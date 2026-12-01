@@ -16,12 +16,12 @@ public class UpdateCourseDetailsCommandHandler(
     {
         if (!currentUser.IsAuthenticated || currentUser.UserId == null)
         {
-            return UpdateCourseDetailsResult.Failure("Authentication is required.");
+            return UpdateCourseDetailsResult.Failure(UpdateCourseDetailsError.Forbidden);
         }
 
         var course = await courseRepository.GetByIdAsync(request.Id, cancellationToken);
         if (course is null)
-            return UpdateCourseDetailsResult.Failure("Course was not found.");
+            return UpdateCourseDetailsResult.Failure(UpdateCourseDetailsError.NotFound);
 
         var isAdmin = currentUser.IsInRole("Admin");
 
@@ -31,14 +31,12 @@ public class UpdateCourseDetailsCommandHandler(
 
         if (!isAdmin && !isOwnerTeacher)
         {
-            return UpdateCourseDetailsResult.Failure(
-                "You are not authorized to update this course.");
+            return UpdateCourseDetailsResult.Failure(UpdateCourseDetailsError.Forbidden);
         }
 
         if (course.Status == CourseStatus.Archived)
         {
-            return UpdateCourseDetailsResult.Failure(
-                "Archived courses cannot be modified.");
+            return UpdateCourseDetailsResult.Failure(UpdateCourseDetailsError.Archived);
         }
         course.UpdateDetails(
             request.Title,
