@@ -5,12 +5,14 @@ using EducationPlatform.Application.Enrollments.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
 using EducationPlatform.Infrastructure.HealthChecks;
 using EducationPlatform.Infrastructure.Identity;
+using EducationPlatform.Infrastructure.LiveKit;
 using EducationPlatform.Infrastructure.Persistence;
 using EducationPlatform.Infrastructure.Persistence.Repositories;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace EducationPlatform.Infrastructure;
 
@@ -29,6 +31,14 @@ public static class DependencyInjection
             configuration.GetConnectionString("redis")
             ?? throw new InvalidOperationException(
                 "Redis connection string is missing.");
+
+        services.AddSingleton<
+            IValidateOptions<LiveKitOptions>,
+            LiveKitOptionsValidator>();
+
+        services.AddOptions<LiveKitOptions>()
+            .Bind(configuration.GetSection(LiveKitOptions.SectionName))
+            .ValidateOnStart();
 
         services.AddDbContext<EducationPlatformDbContext>(options =>
             options.UseNpgsql(postgresConnectionString));
