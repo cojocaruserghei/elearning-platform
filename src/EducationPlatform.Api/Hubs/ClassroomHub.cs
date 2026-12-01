@@ -16,11 +16,14 @@ public sealed class ClassroomHub(
     ISender sender,
     ICurrentUser currentUser,
     IUserProfileRepository userProfileRepository,
-    IClassroomPresenceStore presenceStore)
+    IClassroomPresenceStore presenceStore,
+    IClassroomHandRaiseStore handRaiseStore,
+    TimeProvider timeProvider)
     : Hub
 {
     private Guid? _classroomId;
     private Guid? _participantId;
+    private string? _displayName;
 
     public override async Task OnConnectedAsync()
     {
@@ -63,6 +66,7 @@ public sealed class ClassroomHub(
 
         _classroomId = classroomId;
         _participantId = participantId;
+        _displayName = displayName;
 
         await Groups.AddToGroupAsync(
             Context.ConnectionId,
@@ -83,6 +87,15 @@ public sealed class ClassroomHub(
         await Clients.Caller.SendAsync(
             "ParticipantsUpdated",
             participants,
+            Context.ConnectionAborted);
+
+        var raisedHands = await handRaiseStore.GetRaisedHandsAsync(
+            classroomId,
+            Context.ConnectionAborted);
+
+        await Clients.Caller.SendAsync(
+            "RaisedHandsUpdated",
+            raisedHands,
             Context.ConnectionAborted);
 
         if (isFirstConnection)
@@ -111,6 +124,7 @@ public sealed class ClassroomHub(
 
             _classroomId = null;
             _participantId = null;
+            _displayName = null;
 
             if (wasLastConnection)
             {
@@ -129,6 +143,91 @@ public sealed class ClassroomHub(
 
         await base.OnConnectedAsync();
     }
+
+
+    public async Task RaiseHand()
+    {
+        var classroomId = await GetActiveClassroomIdAsync();
+        var participantId = GetConnectedParticipantId();
+
+        if (string.IsNullOrWhiteSpace(_displayName))
+            throw new HubException("Participant display name is missing.");
+
+        var added = await handRaiseStore.RaiseHandAsync(
+            classroomId,
+            participantId,
+            _displayName,
+            timeProvider.GetUtcNow(),
+            Context.ConnectionAborted);
+
+        if (!added)
+            return;
+
+        await BroadcastRaisedHandsAsync(classroomId);
+    }
+
+    public async Task LowerHand()
+    {
+        var classroomId = await GetActiveClassroomIdAsync();
+        var participantId = GetConnectedParticipantId();
+
+        var removed = await handRaiseStore.LowerHandAsync(
+            classroomId,
+            participantId,
+            Context.ConnectionAborted);
+
+        if (!removed)
+            return;
+
+        await BroadcastRaisedHandsAsync(classroomId);
+    }
+
+    private Guid GetConnectedParticipantId()
+    {
+        if (_participantId is not Guid participantId ||
+            currentUser.UserId != participantId)
+        {
+            throw new HubException(
+                "You are not connected to a classroom.");
+        }
+
+        return participantId;
+    }
+
+    private async Task<Guid> GetActiveClassroomIdAsync()
+    {
+        if (_classroomId is not Guid classroomId)
+            throw new HubException(
+                "You are not connected to a classroom.");
+
+        var result = await sender.Send(
+            new GetLiveClassroomQuery(classroomId),
+            Context.ConnectionAborted);
+
+        if (!result.IsSuccess ||
+            result.Classroom is null ||
+            result.Classroom.Status != LiveClassroomStatus.Open)
+        {
+            throw new HubException(
+                "The classroom is not available.");
+        }
+
+        return classroomId;
+    }
+
+    private async Task BroadcastRaisedHandsAsync(Guid classroomId)
+    {
+        var raisedHands = await handRaiseStore.GetRaisedHandsAsync(
+            classroomId,
+            Context.ConnectionAborted);
+
+        await Clients.Group(GetGroupName(classroomId))
+            .SendAsync(
+                "RaisedHandsUpdated",
+                raisedHands,
+                Context.ConnectionAborted);
+    }
+
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
@@ -193,4 +292,6 @@ public sealed class ClassroomHub(
 
     public static string GetGroupName(Guid classroomId)
         => $"classroom-{classroomId:N}";
+
+
 }
