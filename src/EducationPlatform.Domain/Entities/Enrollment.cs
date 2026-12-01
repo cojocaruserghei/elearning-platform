@@ -20,6 +20,8 @@ public sealed class Enrollment
 
     public DateTimeOffset? WithdrawnAt { get; private set; }
 
+    public Course Course { get; private set; } = null!;
+
     public static Enrollment Create(
         Guid courseId,
         Guid studentId,

@@ -1,3 +1,4 @@
+using EducationPlatform.Application.Enrollments.DTO;
 using EducationPlatform.Application.Enrollments.Interfaces;
 using EducationPlatform.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -21,7 +22,7 @@ public sealed class EnrollmentRepository(
                 cancellationToken);
     }
 
-    public async Task<IReadOnlyList<Enrollment>> GetByStudentAsync(
+    public async Task<IReadOnlyList<EnrollmentWithCourse>> GetByStudentAsync(
         Guid studentId,
         CancellationToken cancellationToken = default)
     {
@@ -29,6 +30,10 @@ public sealed class EnrollmentRepository(
             .AsNoTracking()
             .Where(enrollment => enrollment.StudentId == studentId)
             .OrderByDescending(enrollment => enrollment.EnrolledAt)
+            .Select(enrollment => new EnrollmentWithCourse(
+                enrollment,
+                enrollment.Course.Title,
+                enrollment.Course.Description))
             .ToListAsync(cancellationToken);
     }
 

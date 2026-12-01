@@ -9,10 +9,6 @@
     <PackageReference Include="MediatR" Version="15.0.0" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="Enrollments\UseCases\Queries\GetMyEnrollments\" />
-  </ItemGroup>
-
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>

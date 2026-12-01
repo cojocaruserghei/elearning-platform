@@ -1,3 +1,4 @@
+using EducationPlatform.Application.Enrollments.DTO;
 using EducationPlatform.Domain.Entities;
 
 namespace EducationPlatform.Application.Enrollments.Interfaces;
@@ -9,7 +10,7 @@ public interface IEnrollmentRepository
         Guid studentId,
         CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<Enrollment>> GetByStudentAsync(
+    Task<IReadOnlyList<EnrollmentWithCourse>> GetByStudentAsync(
         Guid studentId,
         CancellationToken cancellationToken = default);
 
