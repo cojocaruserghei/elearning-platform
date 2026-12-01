@@ -63,7 +63,10 @@ builder.Services.AddAuthorizationBuilder()
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
 
-builder.Services.AddSignalR();
+builder.Services.AddSignalR()
+    .AddStackExchangeRedis(builder.Configuration.GetConnectionString("redis")
+                           ?? throw new InvalidOperationException(
+                               "Redis connection string is missing."));
 
 var app = builder.Build();
 
