@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace EducationPlatform.Api.Endpoints.Users;
 
-public class GetUserEndpoint(UserManager<ApplicationUser> userManager):
+public class GetUserEndpoint(UserManager<ApplicationUser> userManager) :
     Endpoint<GetUserRequest>
 {
     public override async Task HandleAsync(GetUserRequest req, CancellationToken ct)
@@ -16,7 +16,7 @@ public class GetUserEndpoint(UserManager<ApplicationUser> userManager):
             await Send.NotFoundAsync(ct);
             return;
         }
-        
+
         var groups = await userManager.GetRolesAsync(user);
         await Send.OkAsync(new
         {

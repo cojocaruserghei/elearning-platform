@@ -27,7 +27,7 @@ public sealed class UpdateUserStatusEndpoint(
         if (currentUser.UserId == request.Id && !request.IsActive)
         {
             AddError("You cannot deactivate your own account.");
-            await Send.ErrorsAsync(cancellation:ct);
+            await Send.ErrorsAsync(cancellation: ct);
             return;
         }
 
@@ -71,7 +71,7 @@ public sealed class UpdateUserStatusEndpoint(
                 await transaction.RollbackAsync(ct);
 
                 AddError("The last active administrator cannot be deactivated.");
-                await Send.ErrorsAsync(cancellation:ct);
+                await Send.ErrorsAsync(cancellation: ct);
                 return;
             }
         }

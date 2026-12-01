@@ -8,29 +8,29 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EducationPlatform.Api.Endpoints.Users;
 
-public class UpdateUserRolesEndpoint (
-        UserManager<ApplicationUser> userManager, 
+public class UpdateUserRolesEndpoint(
+        UserManager<ApplicationUser> userManager,
         RoleManager<IdentityRole<Guid>> roleManager,
         ICurrentUser currentUser,
         EducationPlatformDbContext dbContext
-    ) :Endpoint<UpdateUserRolesRequest>
+    ) : Endpoint<UpdateUserRolesRequest>
 {
     public override async Task HandleAsync(UpdateUserRolesRequest req, CancellationToken ct)
     {
         if (currentUser.UserId == req.Id)
         {
             AddError("You cannot modify your own roles.");
-            await Send.ErrorsAsync(cancellation:ct);
+            await Send.ErrorsAsync(cancellation: ct);
             return;
         }
-        
+
         if (req.Roles.Count == 0)
         {
             AddError("A user must have at least one role.");
-            await Send.ErrorsAsync(cancellation:ct);
+            await Send.ErrorsAsync(cancellation: ct);
             return;
         }
-        
+
         var desiredRoles = req.Roles
             .Select(role => role.Trim())
             .ToArray();
@@ -40,10 +40,10 @@ public class UpdateUserRolesEndpoint (
             != desiredRoles.Length)
         {
             AddError("Role names must be non-empty and unique.");
-            await Send.ErrorsAsync(cancellation:ct);
+            await Send.ErrorsAsync(cancellation: ct);
             return;
         }
-        
+
         var user = await userManager.FindByIdAsync(
             req.Id.ToString());
 
@@ -52,15 +52,15 @@ public class UpdateUserRolesEndpoint (
             await Send.NotFoundAsync(ct);
             return;
         }
-        
+
         foreach (var role in desiredRoles)
         {
             if (await roleManager.RoleExistsAsync(role)) continue;
             AddError($"Role '{role}' does not exist.");
-            await Send.ErrorsAsync(cancellation:ct);
+            await Send.ErrorsAsync(cancellation: ct);
             return;
         }
-        
+
         await using var transaction =
             await dbContext.Database.BeginTransactionAsync(
                 IsolationLevel.Serializable, ct);
@@ -78,7 +78,7 @@ public class UpdateUserRolesEndpoint (
                 await transaction.RollbackAsync(ct);
 
                 AddError("The last administrator cannot be removed.");
-                await Send.ErrorsAsync(cancellation:ct);
+                await Send.ErrorsAsync(cancellation: ct);
                 return;
             }
         }
@@ -103,7 +103,7 @@ public class UpdateUserRolesEndpoint (
                 foreach (var error in result.Errors)
                     AddError(error.Description);
 
-                await Send.ErrorsAsync(cancellation:ct);
+                await Send.ErrorsAsync(cancellation: ct);
                 return;
             }
         }
@@ -120,11 +120,11 @@ public class UpdateUserRolesEndpoint (
                 foreach (var error in result.Errors)
                     AddError(error.Description);
 
-                await Send.ErrorsAsync(cancellation:ct);
+                await Send.ErrorsAsync(cancellation: ct);
                 return;
             }
         }
-        
+
         // Invalidate existing refresh tokens when roles change.
         if (rolesToRemove.Length > 0 || rolesToAdd.Length > 0)
         {
@@ -157,9 +157,9 @@ public class UpdateUserRolesEndpoint (
             }
         }
 
-        
+
         await transaction.CommitAsync(ct);
-        
+
         await Send.OkAsync(new
         {
             user.Id,

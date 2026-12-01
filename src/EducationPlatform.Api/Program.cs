@@ -1,12 +1,17 @@
 using EducationPlatform.Api.Endpoints.Identity;
 using EducationPlatform.Api.Services;
+using EducationPlatform.Application.Common.Behaviors;
 using EducationPlatform.Application.Common.Interfaces;
+using EducationPlatform.Application.Courses.UseCases.Commands.CreateCourse;
 using EducationPlatform.Infrastructure;
 using EducationPlatform.Infrastructure.Identity;
 using FastEndpoints;
+using FastEndpoints.Swagger;
+using FluentValidation;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
+using NSwag;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,9 +19,38 @@ builder.AddServiceDefaults();
 
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddFastEndpoints();
+builder.Services.SwaggerDocument(options =>
+{
+    options.EnableJWTBearerAuth = false;
+
+    options.DocumentSettings = settings =>
+    {
+        settings.AddAuth("Bearer", new OpenApiSecurityScheme
+        {
+            Type = OpenApiSecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "Identity Access Token",
+            Description = "Enter your Identity access token."
+        });
+    };
+});
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+
+builder.Services.AddMediatR(cfg =>
+{
+    cfg.LicenseKey = builder.Configuration["MediatR:LicenseKey"];
+
+    cfg.RegisterServicesFromAssembly(
+        typeof(CreateCourseCommand).Assembly);
+
+    cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+});
+builder.Services.AddValidatorsFromAssembly(
+    typeof(CreateCourseCommand).Assembly);
+
+builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy("AdminOnly", policy =>
@@ -25,8 +59,17 @@ builder.Services.AddAuthorizationBuilder()
         policy.RequireRole("Teacher", "Admin"))
     .AddPolicy("AuthenticatedUser", policy =>
         policy.RequireAuthenticatedUser());
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwaggerGen();
+}
 
 await using (var scope = app.Services.CreateAsyncScope())
 {
@@ -46,7 +89,7 @@ app.MapPost("/api/identity/login", async (
         {
             return Results.Problem("Invalid email or password", statusCode: StatusCodes.Status401Unauthorized);
         }
-        
+
         signInManager.AuthenticationScheme = IdentityConstants.BearerScheme;
 
         var result = await signInManager.PasswordSignInAsync(
@@ -77,13 +120,13 @@ app.MapPost("/api/identity/refresh", async (
             .RefreshTokenProtector;
 
         var ticket = protector.Unprotect(request.RefreshToken);
-        
+
         if (ticket?.Properties?.ExpiresUtc is not { } expiresUtc ||
             timeProvider.GetUtcNow() >= expiresUtc)
         {
             return Results.Challenge();
         }
-        
+
         var user = await signInManager.ValidateSecurityStampAsync(
             ticket.Principal);
 

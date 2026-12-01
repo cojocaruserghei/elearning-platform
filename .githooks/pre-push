@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+
+echo "Building the solution..."
+
+dotnet build EducationPlatform.slnx --no-restore
+
+echo "Running unit tests..."
+
+dotnet test tests/EducationPlatform.UnitTests/EducationPlatform.UnitTests.csproj --no-build --no-restore
+
+echo "Build and unit tests passed."

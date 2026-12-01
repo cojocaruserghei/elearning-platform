@@ -8,6 +8,7 @@
     <Project Path="src/EducationPlatform.ServiceDefaults/EducationPlatform.ServiceDefaults.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/EducationPlatform.ArchitectureTests/EducationPlatform.ArchitectureTests.csproj" />
     <Project Path="tests/EducationPlatform.IntegrationTests/EducationPlatform.IntegrationTests.csproj" />
     <Project Path="tests/EducationPlatform.UnitTests/EducationPlatform.UnitTests.csproj" />
   </Folder>

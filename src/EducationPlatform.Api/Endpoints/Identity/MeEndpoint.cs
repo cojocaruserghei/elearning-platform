@@ -3,7 +3,7 @@ using FastEndpoints;
 
 namespace EducationPlatform.Api.Endpoints.Identity;
 
-public class MeEndpoint(ICurrentUser currentUser): EndpointWithoutRequest
+public class MeEndpoint(ICurrentUser currentUser) : EndpointWithoutRequest
 {
     public override async Task HandleAsync(CancellationToken ct)
     {

@@ -1,6 +1,9 @@
+using EducationPlatform.Application.Common.Interfaces;
+using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Infrastructure.HealthChecks;
 using EducationPlatform.Infrastructure.Identity;
 using EducationPlatform.Infrastructure.Persistence;
+using EducationPlatform.Infrastructure.Persistence.Repositories;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -26,7 +29,11 @@ public static class DependencyInjection
 
         services.AddDbContext<EducationPlatformDbContext>(options =>
             options.UseNpgsql(postgresConnectionString));
-        
+
+        services.AddScoped<ICourseRepository, CourseRepository>();
+        services.AddScoped<ITeacherValidator, IdentityTeacherValidator>();
+        services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<EducationPlatformDbContext>());
+
         services.AddAuthentication()
             .AddBearerToken(IdentityConstants.BearerScheme, options =>
             {
@@ -34,9 +41,9 @@ public static class DependencyInjection
                 options.RefreshTokenExpiration = TimeSpan.FromDays(7);
             });
         services.AddAuthorizationBuilder();
-        
+
         services.AddDataProtection();
-        
+
         services.AddIdentityCore<ApplicationUser>(options =>
         {
             options.User.RequireUniqueEmail = true;
@@ -57,12 +64,12 @@ public static class DependencyInjection
             options.Configuration = redisConnectionString;
             options.InstanceName = "EducationPlatform:";
         });
-        
+
         services.AddHealthChecks()
             .AddCheck<PostgresHealthCheck>("postgres", tags: ["ready"])
             .AddCheck<RedisHealthCheck>("redis", tags: ["ready"]);
-        
-        
+
+
         services.AddScoped<IdentitySeeder>();
 
         return services;
