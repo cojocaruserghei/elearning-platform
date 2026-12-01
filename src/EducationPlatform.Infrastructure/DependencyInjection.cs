@@ -60,7 +60,6 @@ public static class DependencyInjection
         services.AddScoped<IClassroomConnectionTokenProvider, LiveKitClassroomConnectionTokenProvider>();
         services.AddScoped<ILiveKitRoomService, LiveKitRoomService>();
 
-        services.AddScoped<IClassroomConnectionTokenProvider, LiveKitClassroomConnectionTokenProvider>();
         services.AddSingleton<TimeProvider>(TimeProvider.System);
         services.AddSingleton<IClassroomPresenceStore, RedisClassroomPresenceStore>();
         services.AddSingleton<IClassroomHandRaiseStore, RedisClassroomHandRaiseStore>();
