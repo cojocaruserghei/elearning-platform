@@ -228,6 +228,31 @@ public sealed class ClassroomHub(
                 Context.ConnectionAborted);
     }
 
+    public async Task LowerParticipantHand(Guid participantId)
+    {
+        var classroomId = await GetActiveClassroomIdAsync();
+
+        var isModerator =
+            Context.User?.IsInRole("Admin") == true ||
+            Context.User?.IsInRole("Teacher") == true;
+
+        if (!isModerator)
+            throw new HubException(
+                "Only teachers and admins can lower another participant's hand.");
+
+        if (participantId == Guid.Empty)
+            throw new HubException("Invalid participant ID.");
+
+        var removed = await handRaiseStore.LowerHandAsync(
+            classroomId,
+            participantId,
+            Context.ConnectionAborted);
+
+        if (!removed)
+            return;
+
+        await BroadcastRaisedHandsAsync(classroomId);
+    }
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
