@@ -47,6 +47,7 @@ public static class DependencyInjection
         services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
         services.AddScoped<ICourseSessionRepository, CourseSessionRepository>();
         services.AddScoped<ILiveClassroomRepository, LiveClassroomRepository>();
+        services.AddScoped<IUserProfileRepository, UserProfileRepository>();
 
         services.AddScoped<ITeacherValidator, IdentityTeacherValidator>();
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<EducationPlatformDbContext>());

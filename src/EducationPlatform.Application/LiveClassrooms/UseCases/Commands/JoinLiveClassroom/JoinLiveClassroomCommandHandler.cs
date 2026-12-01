@@ -14,6 +14,7 @@ public sealed class JoinLiveClassroomCommandHandler(
     ICourseSessionRepository courseSessionRepository,
     ICourseRepository courseRepository,
     IEnrollmentRepository enrollmentRepository,
+    IUserProfileRepository userProfileRepository,
     IClassroomConnectionTokenProvider tokenProvider)
     : IRequestHandler<JoinLiveClassroomCommand, JoinLiveClassroomResult>
 {
@@ -99,10 +100,19 @@ public sealed class JoinLiveClassroomCommandHandler(
                 JoinLiveClassroomError.Forbidden);
         }
 
+        var displayName = await userProfileRepository.GetDisplayNameAsync(
+            userId,
+            cancellationToken);
+
+        if (string.IsNullOrWhiteSpace(displayName))
+        {
+            displayName = userId.ToString("N");
+        }
+
         var connection = await tokenProvider.GenerateAsync(
             classroom.Id,
             userId,
-            userId.ToString("N"),
+            displayName.Trim(),
             isModerator,
             cancellationToken);
 
