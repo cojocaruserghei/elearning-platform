@@ -53,6 +53,9 @@ public sealed class UpdateCourseDetailsEndpoint(ISender sender)
                         },
                         ct);
                     return;
+                default:
+                    throw new InvalidOperationException(
+                        $"Unexpected update course error: {result.Error}");
             }
         }
 
