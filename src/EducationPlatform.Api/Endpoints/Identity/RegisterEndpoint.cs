@@ -20,10 +20,16 @@ public class RegisterEndpoint(
     public override async Task HandleAsync(RegisterRequest req, CancellationToken ct)
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
+
+        var displayName = string.IsNullOrWhiteSpace(req.DisplayName)
+            ? req.Email.Trim()
+            : req.DisplayName.Trim();
+
         var user = new ApplicationUser
         {
             UserName = req.Email,
             Email = req.Email,
+            DisplayName = displayName
         };
 
         var createResult = await userManager.CreateAsync(user, req.Password);
