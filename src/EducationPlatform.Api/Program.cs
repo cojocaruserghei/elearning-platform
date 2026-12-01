@@ -59,8 +59,12 @@ builder.Services.AddAuthorizationBuilder()
         policy.RequireRole("Teacher", "Admin"))
     .AddPolicy("AuthenticatedUser", policy =>
         policy.RequireAuthenticatedUser());
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {

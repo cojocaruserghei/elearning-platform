@@ -28,6 +28,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\EducationPlatform.Domain\EducationPlatform.Domain.csproj" />
     <ProjectReference Include="..\..\src\EducationPlatform.Application\EducationPlatform.Application.csproj" />
+    <ProjectReference Include="..\..\src\EducationPlatform.Api\EducationPlatform.Api.csproj" />
   </ItemGroup>
 
 </Project>
