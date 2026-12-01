@@ -317,6 +317,18 @@ public sealed class ClassroomHub(
                     .SendAsync(
                         "ParticipantLeft",
                         participantId);
+                var handWasLowered = await handRaiseStore.LowerHandAsync(
+                    classroomId,
+                    participantId);
+
+                await Clients.Group(GetGroupName(classroomId))
+                    .SendAsync("ParticipantLeft", participantId);
+
+                if (handWasLowered)
+                {
+                    await BroadcastRaisedHandsAsync(classroomId);
+                }
+
             }
         }
 
