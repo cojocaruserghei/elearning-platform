@@ -11,4 +11,8 @@ public interface ICourseSessionRepository
     Task<IReadOnlyList<CourseSession>> GetByCourseAsync(
         Guid courseId,
         CancellationToken cancellationToken = default);
+
+    Task<CourseSession?> GetByIdAsync(
+        Guid sessionId,
+        CancellationToken cancellationToken = default);
 }

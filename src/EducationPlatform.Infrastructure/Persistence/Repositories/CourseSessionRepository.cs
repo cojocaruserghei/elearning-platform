@@ -28,4 +28,12 @@ public sealed class CourseSessionRepository(
             .OrderBy(session => session.StartsAt)
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<CourseSession?> GetByIdAsync(Guid sessionId, CancellationToken cancellationToken = default)
+    {
+        return await dbContext.CourseSessions
+            .FirstOrDefaultAsync(
+                session => session.Id == sessionId,
+                cancellationToken);
+    }
 }
