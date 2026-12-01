@@ -1,12 +1,42 @@
 #!/bin/sh
 set -eu
 
-echo "Building the solution..."
+ZERO_SHA=0000000000000000000000000000000000000000
+RUN_DOTNET=0
 
+while read -r LOCAL_REF LOCAL_SHA REMOTE_REF REMOTE_SHA
+do
+    if [ "$REMOTE_SHA" = "$ZERO_SHA" ]; then
+        # New remote branch: compare against origin/main.
+        if git show-ref --verify --quiet refs/remotes/origin/main; then
+            BASE_SHA=$(git merge-base origin/main "$LOCAL_SHA" || true)
+            if [ -n "$BASE_SHA" ]; then
+                CHANGED_FILES=$(git diff --name-only "$BASE_SHA" "$LOCAL_SHA")
+            else
+                CHANGED_FILES=$(git diff-tree --root --no-commit-id --name-only -r "$LOCAL_SHA")
+            fi
+        else
+            CHANGED_FILES=$(git diff-tree --root --no-commit-id --name-only -r "$LOCAL_SHA")
+        fi
+    else
+        CHANGED_FILES=$(git diff --name-only "$REMOTE_SHA" "$LOCAL_SHA")
+    fi
+
+    if printf '%s\n' "$CHANGED_FILES" | grep -Eq '^(src/|tests/|EducationPlatform\.slnx$|Directory\.(Build|Packages)\.(props|targets)$|global\.json$|NuGet\.config$)'; then
+        RUN_DOTNET=1
+        break
+    fi
+done
+
+if [ "$RUN_DOTNET" -eq 0 ]; then
+    echo "No .NET changes in outgoing commits. Skipping .NET build and tests."
+    exit 0
+fi
+
+echo "Building the solution..."
 dotnet build EducationPlatform.slnx --no-restore
 
 echo "Running unit tests..."
-
 dotnet test tests/EducationPlatform.UnitTests/EducationPlatform.UnitTests.csproj --no-build --no-restore
 
 echo "Build and unit tests passed."
