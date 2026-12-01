@@ -43,9 +43,9 @@ services:
     restart: unless-stopped
     command: --config /etc/livekit.yaml
     ports:
-      - "127.0.0.1:7880:7880/tcp"
-      - "127.0.0.1:7881:7881/tcp"
-      - "127.0.0.1:7882:7882/udp"
+      - "7880:7880/tcp"
+      - "7881:7881/tcp"
+      - "7882:7882/udp"
     volumes:
       - ./infra/livekit/livekit.yaml:/etc/livekit.yaml:ro
 
