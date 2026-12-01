@@ -19,4 +19,8 @@ public interface IClassroomHandRaiseStore
     Task<IReadOnlyCollection<RaisedHand>> GetRaisedHandsAsync(
         Guid classroomId,
         CancellationToken cancellationToken = default);
+
+    Task ClearAsync(
+        Guid classroomId,
+        CancellationToken cancellationToken = default);
 }

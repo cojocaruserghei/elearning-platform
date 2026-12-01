@@ -128,6 +128,28 @@ public sealed class RedisClassroomHandRaiseStore(
             .ToArray();
     }
 
+    public async Task ClearAsync(
+        Guid classroomId,
+        CancellationToken cancellationToken = default)
+    {
+        if (classroomId == Guid.Empty)
+        {
+            throw new ArgumentException(
+                "Classroom ID cannot be empty.",
+                nameof(classroomId));
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var database = redis.GetDatabase();
+
+        await database.KeyDeleteAsync(
+        [
+            GetRaisedHandsKey(classroomId),
+            GetDisplayNamesKey(classroomId)
+        ]);
+    }
+
     private static RedisKey GetRaisedHandsKey(Guid classroomId)
         => $"{KeyPrefix}:{classroomId:N}:queue";
 
