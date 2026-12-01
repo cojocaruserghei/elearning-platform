@@ -98,13 +98,34 @@ public sealed class ClassroomHub(
             new GetClassroomMessagesQuery(classroomId, 50),
             Context.ConnectionAborted);
 
-        if (historyResult.IsSuccess)
+        if (!historyResult.IsSuccess)
         {
-            await Clients.Caller.SendAsync(
-                "ChatHistoryReceived",
-                historyResult.Messages,
-                Context.ConnectionAborted);
+            var wasLastConnection = await presenceStore.RemoveConnectionAsync(
+                classroomId,
+                participantId,
+                Context.ConnectionId);
+
+            await Groups.RemoveFromGroupAsync(
+                Context.ConnectionId,
+                GetGroupName(classroomId));
+
+            _classroomId = null;
+            _participantId = null;
+
+            if (wasLastConnection)
+            {
+                await Clients.Group(GetGroupName(classroomId))
+                    .SendAsync("ParticipantLeft", participantId);
+            }
+
+            Context.Abort();
+            return;
         }
+
+        await Clients.Caller.SendAsync(
+            "ChatHistoryReceived",
+            historyResult.Messages,
+            Context.ConnectionAborted);
 
         await base.OnConnectedAsync();
     }
