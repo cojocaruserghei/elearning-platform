@@ -1,3 +1,4 @@
+using EducationPlatform.Application.CourseSessions.DTO;
 using EducationPlatform.Domain.Entities;
 
 namespace EducationPlatform.Application.CourseSessions.Interfaces;
@@ -14,5 +15,16 @@ public interface ICourseSessionRepository
 
     Task<CourseSession?> GetByIdAsync(
         Guid sessionId,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<CourseSessionWithCourse>> GetAllWithCoursesAsync(
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<CourseSessionWithCourse>> GetByTeacherWithCoursesAsync(
+        Guid teacherId,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<CourseSessionWithCourse>> GetByStudentWithCoursesAsync(
+        Guid studentId,
         CancellationToken cancellationToken = default);
 }
