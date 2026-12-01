@@ -10,8 +10,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Enrollments\Interfaces\" />
-    <Folder Include="Enrollments\UseCases\Commands\EnrollStudent\" />
     <Folder Include="Enrollments\UseCases\Commands\WithdrawEnrollment\" />
     <Folder Include="Enrollments\UseCases\Queries\GetMyEnrollments\" />
   </ItemGroup>
