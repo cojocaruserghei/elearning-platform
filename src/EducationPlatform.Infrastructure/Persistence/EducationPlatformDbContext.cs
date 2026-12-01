@@ -1,9 +1,12 @@
+using EducationPlatform.Application.Common.Exceptions;
 using EducationPlatform.Application.Common.Interfaces;
+using EducationPlatform.Application.Enrollments.Exceptions;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace EducationPlatform.Infrastructure.Persistence;
 
@@ -24,6 +27,30 @@ public sealed class EducationPlatformDbContext(
 
         builder.ApplyConfigurationsFromAssembly(
             typeof(EducationPlatformDbContext).Assembly);
+    }
+
+    public override async Task<int> SaveChangesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await base.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception)
+            when (exception.InnerException is
+                      PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } postgresException)
+        {
+            var constraintName = postgresException.ConstraintName ?? string.Empty;
+
+            if (constraintName == "IX_Enrollments_CourseId_StudentId")
+            {
+                throw new DuplicateEnrollmentException(exception);
+            }
+
+            throw new UniqueConstraintViolationException(
+                constraintName,
+                exception);
+        }
     }
 }
 

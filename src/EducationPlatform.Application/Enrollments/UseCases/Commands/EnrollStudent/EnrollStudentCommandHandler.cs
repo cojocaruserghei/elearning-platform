@@ -4,6 +4,7 @@ using EducationPlatform.Application.Enrollments.Interfaces;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Domain.Enums;
 using MediatR;
+using EducationPlatform.Application.Enrollments.Exceptions;
 
 namespace EducationPlatform.Application.Enrollments.UseCases.Commands.EnrollStudent;
 
@@ -77,7 +78,15 @@ public sealed class EnrollStudentCommandHandler(
             enrollment,
             cancellationToken);
 
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        catch (DuplicateEnrollmentException)
+        {
+            return EnrollStudentResult.Failure(
+                EnrollStudentError.AlreadyEnrolled);
+        }
 
         return EnrollStudentResult.Success(enrollment);
     }

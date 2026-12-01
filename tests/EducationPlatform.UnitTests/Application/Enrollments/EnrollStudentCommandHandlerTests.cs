@@ -1,6 +1,7 @@
 
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
+using EducationPlatform.Application.Enrollments.Exceptions;
 using EducationPlatform.Application.Enrollments.Interfaces;
 using EducationPlatform.Application.Enrollments.UseCases.Commands.EnrollStudent;
 using EducationPlatform.Domain.Entities;
@@ -191,6 +192,43 @@ public sealed class EnrollStudentCommandHandlerTests
             Times.Never);
 
         VerifyNotSaved(unitOfWork);
+    }
+
+    [Fact]
+    public async Task Handle_ConcurrentEnrollmentAttempt_ReturnsAlreadyEnrolled()
+    {
+        var studentId = Guid.NewGuid();
+        var course = CreatePublishedCourse();
+
+        var (handler, enrollmentRepository, unitOfWork) =
+            CreateHandler(course, studentId, ["Student"]);
+
+        unitOfWork
+            .Setup(x => x.SaveChangesAsync(
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(
+                new DuplicateEnrollmentException(
+                    new Exception("Unique constraint violation.")));
+
+        var result = await handler.Handle(
+            new EnrollStudentCommand(course.Id),
+            CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(
+            EnrollStudentError.AlreadyEnrolled,
+            result.Error);
+        Assert.Null(result.Enrollment);
+
+        enrollmentRepository.Verify(
+            x => x.AddAsync(
+                It.IsAny<Enrollment>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+
+        unitOfWork.Verify(
+            x => x.SaveChangesAsync(It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     [Fact]
