@@ -87,7 +87,10 @@ public sealed class JoinLiveClassroomEndpoint(
             new JoinLiveClassroomResponse(
                 connectionToken.ServerUrl,
                 connectionToken.AccessToken,
-                connectionToken.ExpiresAt),
+                connectionToken.ExpiresAt,
+                participantId,
+                displayName,
+                isModerator),
             ct);
     }
 }
