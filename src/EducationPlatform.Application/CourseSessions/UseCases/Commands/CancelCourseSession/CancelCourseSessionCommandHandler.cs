@@ -1,0 +1,77 @@
+using EducationPlatform.Application.Common.Interfaces;
+using EducationPlatform.Application.CourseSessions.Interfaces;
+using EducationPlatform.Application.Courses.Interfaces;
+using EducationPlatform.Domain.Enums;
+using MediatR;
+
+namespace EducationPlatform.Application.CourseSessions.UseCases.Commands.CancelCourseSession;
+
+public sealed class CancelCourseSessionCommandHandler(
+    ICurrentUser currentUser,
+    ICourseRepository courseRepository,
+    ICourseSessionRepository courseSessionRepository,
+    IUnitOfWork unitOfWork,
+    TimeProvider timeProvider)
+    : IRequestHandler<CancelCourseSessionCommand, CancelCourseSessionResult>
+{
+    public async Task<CancelCourseSessionResult> Handle(
+        CancelCourseSessionCommand request,
+        CancellationToken cancellationToken)
+    {
+        if (!currentUser.IsAuthenticated || currentUser.UserId is null)
+        {
+            return CancelCourseSessionResult.Failure(
+                CancelCourseSessionError.Forbidden);
+        }
+
+        var course = await courseRepository.GetByIdAsync(
+            request.CourseId,
+            cancellationToken);
+
+        if (course is null)
+        {
+            return CancelCourseSessionResult.Failure(
+                CancelCourseSessionError.CourseNotFound);
+        }
+
+        var userId = currentUser.UserId.Value;
+
+        var isAdmin = currentUser.IsInRole("Admin");
+        var isCourseTeacher =
+            currentUser.IsInRole("Teacher") && course.TeacherId == userId;
+
+        if (!isAdmin && !isCourseTeacher)
+        {
+            return CancelCourseSessionResult.Failure(
+                CancelCourseSessionError.Forbidden);
+        }
+
+        var session = await courseSessionRepository.GetByIdAsync(
+            request.SessionId,
+            cancellationToken);
+
+        if (session is null)
+        {
+            return CancelCourseSessionResult.Failure(
+                CancelCourseSessionError.SessionNotFound);
+        }
+
+        if (session.CourseId != request.CourseId)
+        {
+            return CancelCourseSessionResult.Failure(
+                CancelCourseSessionError.SessionDoesNotBelongToCourse);
+        }
+
+        if (session.Status != CourseSessionStatus.Scheduled)
+        {
+            return CancelCourseSessionResult.Failure(
+                CancelCourseSessionError.SessionCannotBeCancelled);
+        }
+
+        session.Cancel(timeProvider.GetUtcNow());
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return CancelCourseSessionResult.Success();
+    }
+}
