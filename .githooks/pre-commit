@@ -1,6 +1,13 @@
 #!/bin/sh
 set -eu
 
+DOTNET_FILES=$(git diff --cached --name-only --diff-filter=ACMR)
+
+if ! printf '%s\n' "$DOTNET_FILES" | grep -Eq '^(src/|tests/|EducationPlatform\.slnx$|Directory\.(Build|Packages)\.(props|targets)$|global\.json$|NuGet\.config$)'; then
+    echo "No .NET changes detected. Skipping formatting check."
+    exit 0
+fi
+
 echo "Checking .NET formatting..."
 
 dotnet format EducationPlatform.slnx --verify-no-changes --no-restore
