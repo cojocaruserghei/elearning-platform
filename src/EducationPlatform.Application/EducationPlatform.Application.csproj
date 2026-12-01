@@ -10,7 +10,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Enrollments\UseCases\Commands\WithdrawEnrollment\" />
     <Folder Include="Enrollments\UseCases\Queries\GetMyEnrollments\" />
   </ItemGroup>
 
