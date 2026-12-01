@@ -19,6 +19,7 @@ public sealed class EducationPlatformDbContext(
     public DbSet<Enrollment> Enrollments => Set<Enrollment>();
     public DbSet<CourseSession> CourseSessions => Set<CourseSession>();
     public DbSet<LiveClassroom> LiveClassrooms => Set<LiveClassroom>();
+    public DbSet<ClassroomMessage> ClassroomMessages => Set<ClassroomMessage>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

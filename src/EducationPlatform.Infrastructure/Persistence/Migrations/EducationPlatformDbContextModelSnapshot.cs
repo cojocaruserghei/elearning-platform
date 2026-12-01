@@ -16,7 +16,7 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261201164421_AddUserDisplayName";
+    public override string LastMigrationId => "20261201180012_AddClassroomMessages";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,37 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("EducationPlatform.Domain.Entities.ClassroomMessage", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("ClassroomId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Content")
+                    .IsRequired()
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)");
+
+                b.Property<string>("SenderDisplayName")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<Guid>("SenderId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("SentAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ClassroomId", "SentAt");
+
+                b.ToTable("ClassroomMessages");
+            });
 
         modelBuilder.Entity("EducationPlatform.Domain.Entities.Course", b =>
             {
@@ -367,6 +398,15 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("UserId", "LoginProvider", "Name");
 
                 b.ToTable("AspNetUserTokens");
+            });
+
+        modelBuilder.Entity("EducationPlatform.Domain.Entities.ClassroomMessage", b =>
+            {
+                b.HasOne("EducationPlatform.Domain.Entities.LiveClassroom", null)
+                    .WithMany()
+                    .HasForeignKey("ClassroomId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("EducationPlatform.Domain.Entities.Course", b =>
