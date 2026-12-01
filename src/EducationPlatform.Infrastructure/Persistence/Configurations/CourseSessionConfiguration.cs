@@ -1,0 +1,53 @@
+using EducationPlatform.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace EducationPlatform.Infrastructure.Persistence.Configurations;
+
+public sealed class CourseSessionConfiguration
+    : IEntityTypeConfiguration<CourseSession>
+{
+    public void Configure(EntityTypeBuilder<CourseSession> builder)
+    {
+        builder.ToTable("CourseSessions");
+
+        builder.HasKey(session => session.Id);
+
+        builder.Property(session => session.Id)
+            .ValueGeneratedNever();
+
+        builder.Property(session => session.CourseId)
+            .IsRequired();
+
+        builder.Property(session => session.Title)
+            .IsRequired()
+            .HasMaxLength(200);
+
+        builder.Property(session => session.Description)
+            .HasMaxLength(4000);
+
+        builder.Property(session => session.StartsAt)
+            .HasColumnType("timestamp with time zone")
+            .IsRequired();
+
+        builder.Property(session => session.EndsAt)
+            .HasColumnType("timestamp with time zone")
+            .IsRequired();
+
+        builder.Property(session => session.Status)
+            .HasConversion<int>()
+            .IsRequired();
+
+        builder.Property(session => session.CreatedAt)
+            .HasColumnType("timestamp with time zone")
+            .IsRequired();
+
+        builder.Property(session => session.UpdatedAt)
+            .HasColumnType("timestamp with time zone")
+            .IsRequired();
+
+        builder.HasIndex(session => session.CourseId);
+
+        builder.HasIndex(session => session.StartsAt);
+    }
+}

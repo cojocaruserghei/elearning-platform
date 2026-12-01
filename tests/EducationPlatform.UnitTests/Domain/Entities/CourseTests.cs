@@ -18,6 +18,34 @@ public class CourseTests
     }
 
     [Fact]
+    public void Create_ShouldInitializeEmptySessionsCollection()
+    {
+        var course = CreateCourse();
+
+        Assert.NotNull(course.Sessions);
+        Assert.Empty(course.Sessions);
+    }
+
+    [Fact]
+    public void Sessions_ShouldNotAllowExternalModification()
+    {
+        var course = CreateCourse();
+
+        var session = CourseSession.Create(
+            course.Id,
+            "Introduction to C#",
+            null,
+            Now.AddDays(1),
+            Now.AddDays(1).AddHours(1),
+            Now);
+
+        var sessions = Assert.IsAssignableFrom<ICollection<CourseSession>>(
+            course.Sessions);
+
+        Assert.Throws<NotSupportedException>(() => sessions.Add(session));
+    }
+
+    [Fact]
     public void Create_ShouldInitializeCourseAsDraft()
     {
         var teacherId = Guid.NewGuid();

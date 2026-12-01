@@ -43,6 +43,15 @@ public sealed class CourseConfiguration : IEntityTypeConfiguration<Course>
             .HasForeignKey(course => course.TeacherId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.HasMany(course => course.Sessions)
+            .WithOne()
+            .HasForeignKey(session => session.CourseId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Navigation(course => course.Sessions)
+            .HasField("_sessions")
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+
         builder.HasIndex(course => course.TeacherId);
 
         builder.HasIndex(course => course.Status);

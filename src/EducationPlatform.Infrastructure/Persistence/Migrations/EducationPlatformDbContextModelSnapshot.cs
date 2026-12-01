@@ -16,7 +16,7 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261201120402_AddEnrollments";
+    public override string LastMigrationId => "20261201134614_AddCourseSessions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -62,12 +62,56 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Courses");
             });
 
+        modelBuilder.Entity("EducationPlatform.Domain.Entities.CourseSession", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("CourseId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(4000)
+                    .HasColumnType("character varying(4000)");
+
+                b.Property<DateTimeOffset>("EndsAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset>("StartsAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Status")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CourseId");
+
+                b.HasIndex("StartsAt");
+
+                b.ToTable("CourseSessions");
+            });
+
         modelBuilder.Entity("EducationPlatform.Domain.Entities.Enrollment", b =>
             {
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");
 
                 b.Property<Guid>("CourseId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("CourseId1")
                     .HasColumnType("uuid");
 
                 b.Property<DateTimeOffset>("EnrolledAt")
@@ -85,6 +129,8 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.HasIndex("CourseId");
+
+                b.HasIndex("CourseId1");
 
                 b.HasIndex("StudentId");
 
@@ -303,6 +349,15 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("EducationPlatform.Domain.Entities.CourseSession", b =>
+            {
+                b.HasOne("EducationPlatform.Domain.Entities.Course", null)
+                    .WithMany("Sessions")
+                    .HasForeignKey("CourseId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("EducationPlatform.Domain.Entities.Enrollment", b =>
             {
                 b.HasOne("EducationPlatform.Domain.Entities.Course", null)
@@ -311,11 +366,19 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
+                b.HasOne("EducationPlatform.Domain.Entities.Course", "Course")
+                    .WithMany()
+                    .HasForeignKey("CourseId1")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
                 b.HasOne("EducationPlatform.Infrastructure.Identity.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("StudentId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+
+                b.Navigation("Course");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
@@ -367,6 +430,11 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("EducationPlatform.Domain.Entities.Course", b =>
+            {
+                b.Navigation("Sessions");
             });
 #pragma warning restore 612, 618
     }

@@ -8,6 +8,8 @@ public sealed class Course
     {
     }
 
+    private readonly List<CourseSession> _sessions = [];
+
     public Guid Id { get; private set; }
 
     public string Title { get; private set; } = string.Empty;
@@ -21,6 +23,8 @@ public sealed class Course
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset UpdatedAt { get; private set; }
+
+    public IReadOnlyCollection<CourseSession> Sessions => _sessions.AsReadOnly();
 
     public static Course Create(
         string title,
