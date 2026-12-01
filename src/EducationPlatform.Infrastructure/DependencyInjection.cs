@@ -5,6 +5,7 @@ using EducationPlatform.Application.Enrollments.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
 using EducationPlatform.Infrastructure.HealthChecks;
 using EducationPlatform.Infrastructure.Identity;
+using EducationPlatform.Infrastructure.LiveClassrooms;
 using EducationPlatform.Infrastructure.LiveKit;
 using EducationPlatform.Infrastructure.Persistence;
 using EducationPlatform.Infrastructure.Persistence.Repositories;
@@ -58,6 +59,7 @@ public static class DependencyInjection
 
         services.AddScoped<IClassroomConnectionTokenProvider, LiveKitClassroomConnectionTokenProvider>();
         services.AddSingleton<TimeProvider>(TimeProvider.System);
+        services.AddSingleton<IClassroomPresenceStore, RedisClassroomPresenceStore>();
 
         services.AddAuthentication()
             .AddBearerToken(IdentityConstants.BearerScheme, options =>
