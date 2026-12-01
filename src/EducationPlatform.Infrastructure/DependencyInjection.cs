@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using StackExchange.Redis;
 
 namespace EducationPlatform.Infrastructure;
 
@@ -31,6 +32,9 @@ public static class DependencyInjection
             configuration.GetConnectionString("redis")
             ?? throw new InvalidOperationException(
                 "Redis connection string is missing.");
+
+        services.AddSingleton<IConnectionMultiplexer>(_ =>
+            ConnectionMultiplexer.Connect(redisConnectionString));
 
         services.AddSingleton<
             IValidateOptions<LiveKitOptions>,
