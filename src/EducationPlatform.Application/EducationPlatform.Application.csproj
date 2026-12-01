@@ -9,6 +9,13 @@
     <PackageReference Include="MediatR" Version="15.0.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Enrollments\Interfaces\" />
+    <Folder Include="Enrollments\UseCases\Commands\EnrollStudent\" />
+    <Folder Include="Enrollments\UseCases\Commands\WithdrawEnrollment\" />
+    <Folder Include="Enrollments\UseCases\Queries\GetMyEnrollments\" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
