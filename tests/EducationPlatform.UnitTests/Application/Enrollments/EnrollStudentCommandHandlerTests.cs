@@ -223,12 +223,13 @@ public sealed class EnrollStudentCommandHandlerTests
             CancellationToken.None);
 
         Assert.True(result.Succeeded);
+        Assert.NotNull(result.Enrollment);
         Assert.Same(existingEnrollment, result.Enrollment);
 
-        Assert.Equal(originalEnrollmentId, result.Enrollment.Id);
-        Assert.Equal(EnrollmentStatus.Active, result.Enrollment.Status);
-        Assert.Equal(Now, result.Enrollment.EnrolledAt);
-        Assert.Null(result.Enrollment.WithdrawnAt);
+        Assert.Equal(originalEnrollmentId, result.Enrollment?.Id);
+        Assert.Equal(EnrollmentStatus.Active, result.Enrollment?.Status);
+        Assert.Equal(Now, result.Enrollment?.EnrolledAt);
+        Assert.Null(result.Enrollment?.WithdrawnAt);
 
         enrollmentRepository.Verify(
             x => x.AddAsync(

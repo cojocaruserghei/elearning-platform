@@ -16,7 +16,7 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130222144_AddCourseManagement";
+    public override string LastMigrationId => "20261201120402_AddEnrollments";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -60,6 +60,38 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("TeacherId");
 
                 b.ToTable("Courses");
+            });
+
+        modelBuilder.Entity("EducationPlatform.Domain.Entities.Enrollment", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("CourseId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("EnrolledAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Status")
+                    .HasColumnType("integer");
+
+                b.Property<Guid>("StudentId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset?>("WithdrawnAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CourseId");
+
+                b.HasIndex("StudentId");
+
+                b.HasIndex("CourseId", "StudentId")
+                    .IsUnique();
+
+                b.ToTable("Enrollments");
             });
 
         modelBuilder.Entity("EducationPlatform.Infrastructure.Identity.ApplicationUser", b =>
@@ -267,6 +299,21 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("EducationPlatform.Infrastructure.Identity.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("TeacherId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("EducationPlatform.Domain.Entities.Enrollment", b =>
+            {
+                b.HasOne("EducationPlatform.Domain.Entities.Course", null)
+                    .WithMany()
+                    .HasForeignKey("CourseId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("EducationPlatform.Infrastructure.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("StudentId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });

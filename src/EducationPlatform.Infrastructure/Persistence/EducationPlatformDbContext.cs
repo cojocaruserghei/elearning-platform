@@ -13,6 +13,7 @@ public sealed class EducationPlatformDbContext(
 {
 
     public DbSet<Course> Courses => Set<Course>();
+    public DbSet<Enrollment> Enrollments => Set<Enrollment>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
