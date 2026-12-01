@@ -2,6 +2,7 @@ using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Application.Enrollments.Interfaces;
+using EducationPlatform.Application.LiveClassrooms.Interfaces;
 using EducationPlatform.Infrastructure.HealthChecks;
 using EducationPlatform.Infrastructure.Identity;
 using EducationPlatform.Infrastructure.Persistence;
@@ -35,6 +36,7 @@ public static class DependencyInjection
         services.AddScoped<ICourseRepository, CourseRepository>();
         services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
         services.AddScoped<ICourseSessionRepository, CourseSessionRepository>();
+        services.AddScoped<ILiveClassroomRepository, LiveClassroomRepository>();
 
         services.AddScoped<ITeacherValidator, IdentityTeacherValidator>();
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<EducationPlatformDbContext>());

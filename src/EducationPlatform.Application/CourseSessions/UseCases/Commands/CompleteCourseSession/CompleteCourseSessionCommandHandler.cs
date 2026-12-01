@@ -1,6 +1,7 @@
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
+using EducationPlatform.Application.LiveClassrooms.Interfaces;
 using EducationPlatform.Domain.Enums;
 using MediatR;
 
@@ -11,7 +12,8 @@ public sealed class CompleteCourseSessionCommandHandler(
     ICourseRepository courseRepository,
     ICourseSessionRepository courseSessionRepository,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    ILiveClassroomRepository liveClassroomRepository)
     : IRequestHandler<CompleteCourseSessionCommand, CompleteCourseSessionResult>
 {
     public async Task<CompleteCourseSessionResult> Handle(
@@ -68,7 +70,14 @@ public sealed class CompleteCourseSessionCommandHandler(
                 CompleteCourseSessionError.SessionCannotBeCompleted);
         }
 
-        session.Complete(timeProvider.GetUtcNow());
+        var now = timeProvider.GetUtcNow();
+
+        session.Complete(now);
+
+        var classroom = await liveClassroomRepository
+            .GetByCourseSessionIdAsync(session.Id, cancellationToken);
+
+        classroom?.Close(now);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

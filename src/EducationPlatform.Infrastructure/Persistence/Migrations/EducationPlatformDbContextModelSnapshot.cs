@@ -16,7 +16,7 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261201134614_AddCourseSessions";
+    public override string LastMigrationId => "20261201153055_AddLiveClassrooms";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -138,6 +138,31 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("Enrollments");
+            });
+
+        modelBuilder.Entity("EducationPlatform.Domain.Entities.LiveClassroom", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset?>("ClosedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("CourseSessionId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Status")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CourseSessionId")
+                    .IsUnique();
+
+                b.ToTable("LiveClassrooms");
             });
 
         modelBuilder.Entity("EducationPlatform.Infrastructure.Identity.ApplicationUser", b =>
@@ -379,6 +404,15 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Course");
+            });
+
+        modelBuilder.Entity("EducationPlatform.Domain.Entities.LiveClassroom", b =>
+            {
+                b.HasOne("EducationPlatform.Domain.Entities.CourseSession", null)
+                    .WithOne()
+                    .HasForeignKey("EducationPlatform.Domain.Entities.LiveClassroom", "CourseSessionId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>

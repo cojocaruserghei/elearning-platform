@@ -1,6 +1,8 @@
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
+using EducationPlatform.Application.LiveClassrooms.Interfaces;
+using EducationPlatform.Domain.Entities;
 using EducationPlatform.Domain.Enums;
 using MediatR;
 
@@ -11,7 +13,8 @@ public sealed class StartCourseSessionCommandHandler(
     ICourseRepository courseRepository,
     ICourseSessionRepository courseSessionRepository,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    ILiveClassroomRepository liveClassroomRepository)
     : IRequestHandler<StartCourseSessionCommand, StartCourseSessionResult>
 {
     public async Task<StartCourseSessionResult> Handle(
@@ -68,7 +71,17 @@ public sealed class StartCourseSessionCommandHandler(
                 StartCourseSessionError.SessionCannotBeStarted);
         }
 
-        session.Start(timeProvider.GetUtcNow());
+        var now = timeProvider.GetUtcNow();
+
+        session.Start(now);
+
+        var classroom = LiveClassroom.Create(
+            session.Id,
+            now);
+
+        await liveClassroomRepository.AddAsync(
+            classroom,
+            cancellationToken);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
