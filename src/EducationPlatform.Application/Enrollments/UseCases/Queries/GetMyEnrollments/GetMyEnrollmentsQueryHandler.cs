@@ -21,16 +21,11 @@ public sealed class GetMyEnrollmentsQueryHandler(
                 "Only authenticated students can access their enrollments.");
         }
 
-        var enrollments = await enrollmentRepository.GetByStudentAsync(
+        var (items, totalCount) = await enrollmentRepository.GetByStudentAsync(
             currentUser.UserId.Value,
+            request.PageNumber,
+            request.PageSize,
             cancellationToken);
-
-        var totalCount = enrollments.Count;
-
-        var items = enrollments
-            .Skip((request.PageNumber - 1) * request.PageSize)
-            .Take(request.PageSize)
-            .ToList();
 
         return new GetMyEnrollmentsResult(
             items,

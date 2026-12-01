@@ -22,19 +22,31 @@ public sealed class EnrollmentRepository(
                 cancellationToken);
     }
 
-    public async Task<IReadOnlyList<EnrollmentWithCourse>> GetByStudentAsync(
-        Guid studentId,
-        CancellationToken cancellationToken = default)
+    public async Task<(IReadOnlyList<EnrollmentWithCourse> Items, int TotalCount)>
+        GetByStudentAsync(
+            Guid studentId,
+            int pageNumber,
+            int pageSize,
+            CancellationToken cancellationToken = default)
     {
-        return await dbContext.Enrollments
+        var query = dbContext.Enrollments
             .AsNoTracking()
-            .Where(enrollment => enrollment.StudentId == studentId)
+            .Where(enrollment => enrollment.StudentId == studentId);
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        var items = await query
             .OrderByDescending(enrollment => enrollment.EnrolledAt)
+            .ThenBy(enrollment => enrollment.Id)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
             .Select(enrollment => new EnrollmentWithCourse(
                 enrollment,
                 enrollment.Course.Title,
                 enrollment.Course.Description))
             .ToListAsync(cancellationToken);
+
+        return (items, totalCount);
     }
 
     public async Task AddAsync(

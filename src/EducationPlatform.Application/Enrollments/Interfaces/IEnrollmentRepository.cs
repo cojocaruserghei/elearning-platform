@@ -10,9 +10,12 @@ public interface IEnrollmentRepository
         Guid studentId,
         CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<EnrollmentWithCourse>> GetByStudentAsync(
-        Guid studentId,
-        CancellationToken cancellationToken = default);
+    Task<(IReadOnlyList<EnrollmentWithCourse> Items, int TotalCount)>
+        GetByStudentAsync(
+            Guid studentId,
+            int pageNumber,
+            int pageSize,
+            CancellationToken cancellationToken = default);
 
     Task AddAsync(
         Enrollment enrollment,
