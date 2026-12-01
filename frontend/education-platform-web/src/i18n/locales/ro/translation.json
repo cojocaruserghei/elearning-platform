@@ -1,0 +1,30 @@
+{
+  "navigation": {
+    "dashboard": "Panou de control",
+    "courses": "Cursurile mele",
+    "liveClasses": "Lecții live",
+    "schedule": "Program",
+    "students": "Studenți",
+    "settings": "Setări"
+  },
+  "dashboard": {
+    "title": "Panou de control",
+    "subtitle": "Bine ai revenit! Iată ce se întâmplă cu activitatea ta de învățare.",
+    "enrolledCourses": "Cursuri înscrise",
+    "upcomingClasses": "Lecții viitoare",
+    "learningHours": "Ore de învățare",
+    "completedCourses": "Cursuri finalizate",
+    "upcomingLiveClasses": "Lecții live viitoare",
+    "continueLearning": "Continuă să înveți",
+    "noUpcomingClasses": "Nu ai lecții viitoare",
+    "noCourses": "Nu ai cursuri de continuat",
+    "emptyClassesDescription": "Lecțiile live viitoare vor apărea aici.",
+    "emptyCoursesDescription": "Cursurile la care ești înscris vor apărea aici."
+  },
+  "common": {
+    "search": "Caută",
+    "notifications": "Notificări",
+    "administrator": "Administrator",
+    "language": "Limbă"
+  }
+}

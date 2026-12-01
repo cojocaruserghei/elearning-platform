@@ -1,0 +1,30 @@
+{
+  "navigation": {
+    "dashboard": "Панель управления",
+    "courses": "Мои курсы",
+    "liveClasses": "Онлайн-занятия",
+    "schedule": "Расписание",
+    "students": "Студенты",
+    "settings": "Настройки"
+  },
+  "dashboard": {
+    "title": "Панель управления",
+    "subtitle": "С возвращением! Вот что происходит с вашим обучением.",
+    "enrolledCourses": "Курсы, на которые вы записаны",
+    "upcomingClasses": "Предстоящие занятия",
+    "learningHours": "Часы обучения",
+    "completedCourses": "Завершённые курсы",
+    "upcomingLiveClasses": "Предстоящие онлайн-занятия",
+    "continueLearning": "Продолжить обучение",
+    "noUpcomingClasses": "Нет предстоящих занятий",
+    "noCourses": "Нет курсов для продолжения",
+    "emptyClassesDescription": "Здесь будут отображаться ваши предстоящие онлайн-занятия.",
+    "emptyCoursesDescription": "Здесь будут отображаться курсы, на которые вы записаны."
+  },
+  "common": {
+    "search": "Поиск",
+    "notifications": "Уведомления",
+    "administrator": "Администратор",
+    "language": "Язык"
+  }
+}

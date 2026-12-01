@@ -1,0 +1,30 @@
+{
+  "navigation": {
+    "dashboard": "Dashboard",
+    "courses": "My Courses",
+    "liveClasses": "Live Classes",
+    "schedule": "Schedule",
+    "students": "Students",
+    "settings": "Settings"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "subtitle": "Welcome back! Here's what's happening with your learning.",
+    "enrolledCourses": "Enrolled Courses",
+    "upcomingClasses": "Upcoming Classes",
+    "learningHours": "Learning Hours",
+    "completedCourses": "Completed Courses",
+    "upcomingLiveClasses": "Upcoming Live Classes",
+    "continueLearning": "Continue Learning",
+    "noUpcomingClasses": "No upcoming classes",
+    "noCourses": "No courses to continue",
+    "emptyClassesDescription": "Your upcoming live classes will appear here.",
+    "emptyCoursesDescription": "Your enrolled courses will appear here."
+  },
+  "common": {
+    "search": "Search",
+    "notifications": "Notifications",
+    "administrator": "Administrator",
+    "language": "Language"
+  }
+}

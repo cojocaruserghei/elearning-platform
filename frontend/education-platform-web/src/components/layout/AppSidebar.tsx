@@ -7,16 +7,25 @@ import {
     Users,
     Video,
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
-const navigation = [
-    { label: 'Dashboard', icon: LayoutDashboard, active: true },
-    { label: 'My Courses', icon: BookOpen },
-    { label: 'Live Classes', icon: Video },
-    { label: 'Schedule', icon: CalendarDays },
-    { label: 'Students', icon: Users },
-]
+// const navigation = [
+//     { label: 'Dashboard', icon: LayoutDashboard, active: true },
+//     { label: 'My Courses', icon: BookOpen },
+//     { label: 'Live Classes', icon: Video },
+//     { label: 'Schedule', icon: CalendarDays },
+//     { label: 'Students', icon: Users },
+// ]
 
 export function AppSidebar() {
+    const { t } = useTranslation()
+    const navigationItems = [
+        { label: t('navigation.dashboard'), href: '/', icon: LayoutDashboard, active: true },
+        { label: t('navigation.courses'), href: '/courses', icon: BookOpen },
+        { label: t('navigation.liveClasses'), href: '/live-classes', icon: Video },
+        { label: t('navigation.schedule'), href: '/schedule', icon: CalendarDays },
+        { label: t('navigation.students'), href: '/students', icon: Users },
+    ]
     return (
         <aside className="flex w-full shrink-0 flex-col bg-slate-950 text-slate-300 lg:min-h-screen lg:w-64">
             <div className="flex h-18 items-center gap-3 px-6">
@@ -34,7 +43,7 @@ export function AppSidebar() {
                 </p>
 
                 <nav className="mt-3 flex gap-1 overflow-x-auto lg:flex-col">
-                    {navigation.map(({ label, icon: Icon, active }) => (
+                    {navigationItems.map(({ label, icon: Icon, active }) => (
                         <a
                             key={label}
                             href="#"
@@ -57,7 +66,7 @@ export function AppSidebar() {
                     className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-400 transition hover:bg-slate-800 hover:text-white"
                 >
                     <Settings size={19} />
-                    Settings
+                    {t('navigation.settings')}
                 </a>
             </div>
         </aside>
