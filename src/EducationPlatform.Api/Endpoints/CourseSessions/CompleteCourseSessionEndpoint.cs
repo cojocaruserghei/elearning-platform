@@ -1,10 +1,16 @@
+using EducationPlatform.Api.Hubs;
 using EducationPlatform.Application.CourseSessions.UseCases.Commands.CompleteCourseSession;
 using FastEndpoints;
 using MediatR;
+using EducationPlatform.Application.LiveClassrooms.Interfaces;
+using Microsoft.AspNetCore.SignalR;
 
 namespace EducationPlatform.Api.Endpoints.CourseSessions;
 
-public sealed class CompleteCourseSessionEndpoint(ISender sender)
+public sealed class CompleteCourseSessionEndpoint(
+    ISender sender,
+    ILiveClassroomRepository liveClassroomRepository,
+    IHubContext<ClassroomHub> hubContext)
     : EndpointWithoutRequest
 {
     public override void Configure()
@@ -47,7 +53,16 @@ public sealed class CompleteCourseSessionEndpoint(ISender sender)
                         $"Unexpected complete course session error: {result.Error}");
             }
         }
+        var classroom = await liveClassroomRepository.GetByCourseSessionIdAsync(
+            sessionId,
+            ct);
 
+        if (classroom is not null)
+        {
+            await hubContext.Clients
+                .Group($"classroom-{classroom.Id:N}")
+                .SendAsync("ClassroomClosed", classroom.Id, ct);
+        }
         await Send.NoContentAsync(ct);
     }
 }

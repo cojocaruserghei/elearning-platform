@@ -13,7 +13,8 @@ public sealed class CompleteCourseSessionCommandHandler(
     ICourseSessionRepository courseSessionRepository,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
-    ILiveClassroomRepository liveClassroomRepository)
+    ILiveClassroomRepository liveClassroomRepository,
+    IClassroomHandRaiseStore classroomHandRaiseStore)
     : IRequestHandler<CompleteCourseSessionCommand, CompleteCourseSessionResult>
 {
     public async Task<CompleteCourseSessionResult> Handle(
@@ -80,6 +81,13 @@ public sealed class CompleteCourseSessionCommandHandler(
         classroom?.Close(now);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        if (classroom is not null)
+        {
+            await classroomHandRaiseStore.ClearAsync(
+                classroom.Id,
+                cancellationToken);
+        }
 
         return CompleteCourseSessionResult.Success();
     }
