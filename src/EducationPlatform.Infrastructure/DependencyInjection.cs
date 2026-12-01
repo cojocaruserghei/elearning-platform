@@ -57,6 +57,8 @@ public static class DependencyInjection
 
         services.AddScoped<ITeacherValidator, IdentityTeacherValidator>();
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<EducationPlatformDbContext>());
+        services.AddScoped<IClassroomConnectionTokenProvider, LiveKitClassroomConnectionTokenProvider>();
+        services.AddScoped<ILiveKitRoomService, LiveKitRoomService>();
 
         services.AddScoped<IClassroomConnectionTokenProvider, LiveKitClassroomConnectionTokenProvider>();
         services.AddSingleton<TimeProvider>(TimeProvider.System);

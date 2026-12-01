@@ -18,6 +18,7 @@ public sealed class ClassroomHub(
     IUserProfileRepository userProfileRepository,
     IClassroomPresenceStore presenceStore,
     IClassroomHandRaiseStore handRaiseStore,
+    ILiveKitRoomService liveKitRoomService,
     TimeProvider timeProvider)
     : Hub
 {
@@ -153,6 +154,41 @@ public sealed class ClassroomHub(
             Context.ConnectionAborted);
 
         await base.OnConnectedAsync();
+    }
+
+    public async Task RemoveParticipant(Guid participantId)
+    {
+        var classroomId = await GetActiveClassroomIdAsync();
+
+        var isModerator =
+            Context.User?.IsInRole("Admin") == true ||
+            Context.User?.IsInRole("Teacher") == true;
+
+        if (!isModerator)
+            throw new HubException(
+                "Only teachers and admins can remove participants.");
+
+        if (participantId == Guid.Empty)
+            throw new HubException("Invalid participant ID.");
+
+        var participants = await presenceStore.GetParticipantsAsync(
+            classroomId,
+            Context.ConnectionAborted);
+
+        if (!participants.Any(p => p.UserId == participantId))
+            throw new HubException(
+                "The participant is not in this classroom.");
+
+        await liveKitRoomService.RemoveParticipantAsync(
+            classroomId,
+            participantId,
+            Context.ConnectionAborted);
+
+        await Clients.User(participantId.ToString())
+            .SendAsync(
+                "ParticipantRemoved",
+                classroomId,
+                Context.ConnectionAborted);
     }
 
 
