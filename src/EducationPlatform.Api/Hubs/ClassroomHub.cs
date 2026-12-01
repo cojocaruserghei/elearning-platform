@@ -184,6 +184,16 @@ public sealed class ClassroomHub(
             participantId,
             Context.ConnectionAborted);
 
+        var handWasLowered = await handRaiseStore.LowerHandAsync(
+            classroomId,
+            participantId,
+            Context.ConnectionAborted);
+
+        if (handWasLowered)
+        {
+            await BroadcastRaisedHandsAsync(classroomId);
+        }
+
         await Clients.User(participantId.ToString())
             .SendAsync(
                 "ParticipantRemoved",
