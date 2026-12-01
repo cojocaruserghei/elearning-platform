@@ -1,4 +1,5 @@
 using EducationPlatform.Api.Endpoints.Identity;
+using EducationPlatform.Api.Hubs;
 using EducationPlatform.Api.Services;
 using EducationPlatform.Application.Common.Behaviors;
 using EducationPlatform.Application.Common.Interfaces;
@@ -61,6 +62,8 @@ builder.Services.AddAuthorizationBuilder()
         policy.RequireAuthenticatedUser());
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
+
+builder.Services.AddSignalR();
 
 var app = builder.Build();
 
@@ -145,5 +148,7 @@ app.MapPost("/api/identity/refresh", async (
 
 app.UseFastEndpoints();
 app.MapDefaultEndpoints();
+
+app.MapHub<ClassroomHub>("/hubs/classrooms/{classroomId:guid}");
 
 app.Run();

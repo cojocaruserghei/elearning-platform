@@ -39,6 +39,7 @@ public sealed class GetCurrentUserEndpoint(
             user.Id,
             user.Email,
             user.UserName,
+            user.DisplayName,
             user.EmailConfirmed,
             Roles = roles
         }, ct);

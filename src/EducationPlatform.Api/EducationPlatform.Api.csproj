@@ -20,7 +20,6 @@
     <Folder Include="Endpoints\Organizations\" />
     <Folder Include="Endpoints\Recordings\" />
     <Folder Include="Extensions\" />
-    <Folder Include="Hubs\" />
     <Folder Include="Middleware\" />
   </ItemGroup>
 
