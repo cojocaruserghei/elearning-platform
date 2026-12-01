@@ -1,3 +1,4 @@
+using EducationPlatform.Api.Endpoints.Courses.DTO;
 using EducationPlatform.Application.Courses.UseCases.Commands.CreateCourse;
 using FastEndpoints;
 using MediatR;

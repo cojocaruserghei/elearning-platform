@@ -1,4 +1,4 @@
-namespace EducationPlatform.Api.Endpoints.Courses;
+namespace EducationPlatform.Api.Endpoints.Courses.DTO;
 
 public sealed record CreateCourseResponse(
     Guid Id,
