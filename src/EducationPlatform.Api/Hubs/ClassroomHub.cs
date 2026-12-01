@@ -1,6 +1,8 @@
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.DTO;
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
+using EducationPlatform.Application.LiveClassrooms.UseCases.Commands.SendClassroomMessage;
+using EducationPlatform.Application.LiveClassrooms.UseCases.Queries.GetClassroomMessages;
 using EducationPlatform.Application.LiveClassrooms.UseCases.Queries.GetLiveClassroom;
 using EducationPlatform.Domain.Enums;
 using MediatR;
@@ -92,6 +94,18 @@ public sealed class ClassroomHub(
                     Context.ConnectionAborted);
         }
 
+        var historyResult = await sender.Send(
+            new GetClassroomMessagesQuery(classroomId, 50),
+            Context.ConnectionAborted);
+
+        if (historyResult.IsSuccess)
+        {
+            await Clients.Caller.SendAsync(
+                "ChatHistoryReceived",
+                historyResult.Messages,
+                Context.ConnectionAborted);
+        }
+
         await base.OnConnectedAsync();
     }
 
@@ -115,6 +129,45 @@ public sealed class ClassroomHub(
         }
 
         await base.OnDisconnectedAsync(exception);
+    }
+
+    public async Task SendMessage(string content)
+    {
+        if (_classroomId is not Guid classroomId ||
+            _participantId is not Guid participantId ||
+            currentUser.UserId != participantId)
+        {
+            throw new HubException("You are not connected to a classroom.");
+        }
+
+        var result = await sender.Send(
+            new SendClassroomMessageCommand(classroomId, content),
+            Context.ConnectionAborted);
+
+        if (!result.IsSuccess)
+        {
+            var errorMessage = result.Error switch
+            {
+                SendClassroomMessageError.Forbidden =>
+                    "You are not authorized to send messages in this classroom.",
+
+                SendClassroomMessageError.NotFound =>
+                    "The classroom was not found.",
+
+                SendClassroomMessageError.ClassroomClosed =>
+                    "The classroom is closed.",
+
+                _ => "Unable to send the message."
+            };
+
+            throw new HubException(errorMessage);
+        }
+
+        await Clients.Group(GetGroupName(classroomId))
+            .SendAsync(
+                "MessageReceived",
+                result.Message,
+                Context.ConnectionAborted);
     }
 
     public static string GetGroupName(Guid classroomId)
