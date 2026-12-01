@@ -313,10 +313,6 @@ public sealed class ClassroomHub(
 
             if (wasLastConnection)
             {
-                await Clients.Group(GetGroupName(classroomId))
-                    .SendAsync(
-                        "ParticipantLeft",
-                        participantId);
                 var handWasLowered = await handRaiseStore.LowerHandAsync(
                     classroomId,
                     participantId);
@@ -328,7 +324,6 @@ public sealed class ClassroomHub(
                 {
                     await BroadcastRaisedHandsAsync(classroomId);
                 }
-
             }
         }
 
