@@ -80,6 +80,20 @@ await using (var scope = app.Services.CreateAsyncScope())
     await seeder.SeedAsync();
 }
 
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/hubs/classrooms") &&
+        context.Request.Query.TryGetValue("access_token", out var accessToken) &&
+        !string.IsNullOrWhiteSpace(accessToken.ToString()) &&
+        !context.Request.Headers.ContainsKey("Authorization"))
+    {
+        context.Request.Headers.Authorization =
+            $"Bearer {accessToken}";
+    }
+
+    await next();
+});
+
 app.UseAuthentication();
 app.UseAuthorization();
 
