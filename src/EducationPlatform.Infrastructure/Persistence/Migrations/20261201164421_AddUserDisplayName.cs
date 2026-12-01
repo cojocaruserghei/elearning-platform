@@ -14,8 +14,25 @@ public partial class _20261201164421_AddUserDisplayName : Migration
             name: "DisplayName",
             table: "AspNetUsers",
             type: "text",
+            nullable: true);
+
+        migrationBuilder.Sql("""
+                             UPDATE "AspNetUsers"
+                             SET "DisplayName" = COALESCE(
+                                 NULLIF(BTRIM("Email"), ''),
+                                 NULLIF(BTRIM("UserName"), ''),
+                                 'Student'
+                             );
+                             """);
+
+        migrationBuilder.AlterColumn<string>(
+            name: "DisplayName",
+            table: "AspNetUsers",
+            type: "text",
             nullable: false,
-            defaultValue: "");
+            oldClrType: typeof(string),
+            oldType: "text",
+            oldNullable: true);
     }
 
     /// <inheritdoc />
