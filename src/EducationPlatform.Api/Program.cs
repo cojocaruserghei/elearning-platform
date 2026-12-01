@@ -1,11 +1,13 @@
 using EducationPlatform.Api.Endpoints.Identity;
 using EducationPlatform.Api.Services;
+using EducationPlatform.Application.Common.Behaviors;
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.Courses.UseCases.Commands.CreateCourse;
 using EducationPlatform.Infrastructure;
 using EducationPlatform.Infrastructure.Identity;
 using FastEndpoints;
 using FastEndpoints.Swagger;
+using FluentValidation;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
@@ -42,7 +44,11 @@ builder.Services.AddMediatR(cfg =>
 
     cfg.RegisterServicesFromAssembly(
         typeof(CreateCourseCommand).Assembly);
+
+    cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
 });
+builder.Services.AddValidatorsFromAssembly(
+    typeof(CreateCourseCommand).Assembly);
 
 builder.Services.AddSingleton(TimeProvider.System);
 

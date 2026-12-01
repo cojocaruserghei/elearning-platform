@@ -14,19 +14,6 @@ public sealed class GetCoursesQueryHandler(
         GetCoursesQuery request,
         CancellationToken cancellationToken)
     {
-        if (request.PageNumber < 1)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(request.PageNumber),
-                "Page number must be greater than zero.");
-        }
-
-        if (request.PageSize is < 1 or > 100)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(request.PageSize),
-                "Page size must be between 1 and 100.");
-        }
 
         if (!currentUser.IsAuthenticated || currentUser.UserId is null)
         {
