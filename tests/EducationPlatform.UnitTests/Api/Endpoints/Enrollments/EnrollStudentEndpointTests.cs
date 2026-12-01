@@ -1,0 +1,192 @@
+using System.Text.Json;
+using EducationPlatform.Api.Endpoints.Enrollments;
+using EducationPlatform.Api.Endpoints.Enrollments.DTO;
+using EducationPlatform.Application.Enrollments.UseCases.Commands.EnrollStudent;
+using EducationPlatform.Domain.Entities;
+using EducationPlatform.Domain.Enums;
+using FastEndpoints;
+using MediatR;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Moq;
+using ProblemDetails = Microsoft.AspNetCore.Mvc.ProblemDetails;
+
+namespace EducationPlatform.UnitTests.Api.Endpoints.Enrollments;
+
+public sealed class EnrollStudentEndpointTests
+{
+    private static readonly DateTimeOffset Now =
+        new(2026, 12, 1, 10, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public async Task Handle_StudentSuccessfullyEnrolls_ReturnsCreated()
+    {
+        // Arrange
+        var courseId = Guid.NewGuid();
+        var studentId = Guid.NewGuid();
+
+        var enrollment = Enrollment.Create(
+            courseId,
+            studentId,
+            Now);
+
+        var sender = new Mock<ISender>();
+
+        sender
+            .Setup(x => x.Send(
+                It.IsAny<EnrollStudentCommand>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(EnrollStudentResult.Success(enrollment));
+
+        var endpoint = Factory.Create<EnrollStudentEndpoint>(
+            sender.Object);
+
+        var request = new EnrollStudentRequest
+        {
+            Id = courseId
+        };
+
+        using var responseBody = new MemoryStream();
+        endpoint.HttpContext.Response.Body = responseBody;
+
+        // Act
+        await endpoint.HandleAsync(request, CancellationToken.None);
+
+        // Assert
+        Assert.Equal(
+            StatusCodes.Status201Created,
+            endpoint.HttpContext.Response.StatusCode);
+
+        responseBody.Position = 0;
+
+        var response = await JsonSerializer.DeserializeAsync<EnrollmentResponse>(
+            responseBody,
+            new JsonSerializerOptions(JsonSerializerDefaults.Web),
+            cancellationToken: CancellationToken.None);
+
+        Assert.NotNull(response);
+        Assert.Equal(enrollment.Id, response.Id);
+        Assert.Equal(courseId, response.CourseId);
+        Assert.Equal(studentId, response.StudentId);
+        Assert.Equal(EnrollmentStatus.Active.ToString(), response.Status);
+        Assert.Equal(Now, response.EnrolledAt);
+
+        sender.Verify(
+            x => x.Send(
+                It.Is<EnrollStudentCommand>(
+                    command => command.CourseId == courseId),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task Handle_UserIsForbidden_ReturnsForbidden()
+    {
+        // Arrange
+        var sender = new Mock<ISender>();
+
+        sender
+            .Setup(x => x.Send(
+                It.IsAny<EnrollStudentCommand>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                EnrollStudentResult.Failure(EnrollStudentError.Forbidden));
+
+        var endpoint = Factory.Create<EnrollStudentEndpoint>(
+            sender.Object);
+
+        // Act
+        await endpoint.HandleAsync(
+            new EnrollStudentRequest { Id = Guid.NewGuid() },
+            CancellationToken.None);
+
+        // Assert
+        Assert.Equal(
+            StatusCodes.Status403Forbidden,
+            endpoint.HttpContext.Response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Handle_CourseDoesNotExist_ReturnsNotFound()
+    {
+        // Arrange
+        var sender = new Mock<ISender>();
+
+        sender
+            .Setup(x => x.Send(
+                It.IsAny<EnrollStudentCommand>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                EnrollStudentResult.Failure(
+                    EnrollStudentError.CourseNotFound));
+
+        var endpoint = Factory.Create<EnrollStudentEndpoint>(
+            sender.Object);
+
+        // Act
+        await endpoint.HandleAsync(
+            new EnrollStudentRequest { Id = Guid.NewGuid() },
+            CancellationToken.None);
+
+        // Assert
+        Assert.Equal(
+            StatusCodes.Status404NotFound,
+            endpoint.HttpContext.Response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(
+        EnrollStudentError.CourseNotAvailable,
+        "Course is not available for enrollment.",
+        "Only published courses can be enrolled in.")]
+    [InlineData(
+        EnrollStudentError.AlreadyEnrolled,
+        "Already enrolled.",
+        "You are already enrolled in this course.")]
+    public async Task Handle_ConflictOccurs_ReturnsConflictWithProblemDetails(
+        EnrollStudentError error,
+        string expectedTitle,
+        string expectedDetail)
+    {
+        // Arrange
+        var sender = new Mock<ISender>();
+
+        sender
+            .Setup(x => x.Send(
+                It.IsAny<EnrollStudentCommand>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(EnrollStudentResult.Failure(error));
+
+        var endpoint = Factory.Create<EnrollStudentEndpoint>(
+            sender.Object);
+
+        using var responseBody = new MemoryStream();
+        endpoint.HttpContext.Response.Body = responseBody;
+
+        // Act
+        await endpoint.HandleAsync(
+            new EnrollStudentRequest { Id = Guid.NewGuid() },
+            CancellationToken.None);
+
+        // Assert
+        Assert.Equal(
+            StatusCodes.Status409Conflict,
+            endpoint.HttpContext.Response.StatusCode);
+
+        Assert.StartsWith(
+            "application/json",
+            endpoint.HttpContext.Response.ContentType);
+
+        responseBody.Position = 0;
+
+        var problem = await JsonSerializer.DeserializeAsync<ProblemDetails>(
+            responseBody,
+            new JsonSerializerOptions(JsonSerializerDefaults.Web),
+            cancellationToken: CancellationToken.None);
+
+        Assert.NotNull(problem);
+        Assert.Equal(StatusCodes.Status409Conflict, problem.Status);
+        Assert.Equal(expectedTitle, problem.Title);
+        Assert.Equal(expectedDetail, problem.Detail);
+    }
+}
