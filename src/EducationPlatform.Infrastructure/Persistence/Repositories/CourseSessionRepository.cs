@@ -17,4 +17,15 @@ public sealed class CourseSessionRepository(
             session,
             cancellationToken);
     }
+
+    public async Task<IReadOnlyList<CourseSession>> GetByCourseAsync(
+        Guid courseId,
+        CancellationToken cancellationToken = default)
+    {
+        return await dbContext.CourseSessions
+            .AsNoTracking()
+            .Where(session => session.CourseId == courseId)
+            .OrderBy(session => session.StartsAt)
+            .ToListAsync(cancellationToken);
+    }
 }
