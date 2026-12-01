@@ -3,6 +3,7 @@ using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.Courses.UseCases.Commands.CreateCourse;
 using EducationPlatform.Domain.Entities;
+using Moq;
 
 namespace EducationPlatform.UnitTests.Application.Courses;
 
@@ -21,13 +22,23 @@ public class CreateCourseCommandHandlerTests
         var currentUser = new FakeCurrentUser(
             adminId, true, ["Admin"]);
 
-        var courseRepository = new FakeCourseRepository();
+        var courseRepository = new Mock<ICourseRepository>();
+
+        Course? addedCourse = null;
+
+        courseRepository
+            .Setup(repository => repository.AddAsync(
+                It.IsAny<Course>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask)
+            .Callback<Course, CancellationToken>(
+                (course, _) => addedCourse = course);
         var unitOfWork = new FakeUnitOfWork();
 
         var handler = new CreateCourseCommandHandler(
             currentUser,
             new FakeTeacherValidator(true),
-            courseRepository,
+            courseRepository.Object,
             unitOfWork,
             new FixedTimeProvider(Now));
 
@@ -44,6 +55,12 @@ public class CreateCourseCommandHandlerTests
         Assert.NotNull(result.Course);
         Assert.Equal(teacherId, result.Course.TeacherId);
         Assert.True(unitOfWork.SaveChangesCalled);
+
+        courseRepository.Verify(
+            repository => repository.AddAsync(
+                It.IsAny<Course>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     [Fact]
@@ -53,13 +70,23 @@ public class CreateCourseCommandHandlerTests
         var currentUser = new FakeCurrentUser(
             Guid.NewGuid(), true, ["Student"]);
 
-        var courseRepository = new FakeCourseRepository();
+        var courseRepository = new Mock<ICourseRepository>();
+
+        Course? addedCourse = null;
+
+        courseRepository
+            .Setup(repository => repository.AddAsync(
+                It.IsAny<Course>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask)
+            .Callback<Course, CancellationToken>(
+                (course, _) => addedCourse = course);
         var unitOfWork = new FakeUnitOfWork();
 
         var handler = new CreateCourseCommandHandler(
             currentUser,
             new FakeTeacherValidator(true),
-            courseRepository,
+            courseRepository.Object,
             unitOfWork,
             new FixedTimeProvider(Now));
 
@@ -73,7 +100,11 @@ public class CreateCourseCommandHandlerTests
         Assert.Equal(
             "You are not authorized to create courses.",
             result.Error);
-        Assert.Null(courseRepository.AddedCourse);
+        courseRepository.Verify(
+            repository => repository.AddAsync(
+                It.IsAny<Course>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
         Assert.False(unitOfWork.SaveChangesCalled);
     }
 
@@ -86,13 +117,23 @@ public class CreateCourseCommandHandlerTests
         var currentUser = new FakeCurrentUser(
             Guid.NewGuid(), true, ["Admin"]);
 
-        var courseRepository = new FakeCourseRepository();
+        var courseRepository = new Mock<ICourseRepository>();
+
+        Course? addedCourse = null;
+
+        courseRepository
+            .Setup(repository => repository.AddAsync(
+                It.IsAny<Course>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask)
+            .Callback<Course, CancellationToken>(
+                (course, _) => addedCourse = course);
         var unitOfWork = new FakeUnitOfWork();
 
         var handler = new CreateCourseCommandHandler(
             currentUser,
             new FakeTeacherValidator(false),
-            courseRepository,
+            courseRepository.Object,
             unitOfWork,
             new FixedTimeProvider(Now));
 
@@ -103,7 +144,11 @@ public class CreateCourseCommandHandlerTests
 
         // Assert
         Assert.False(result.Succeeded);
-        Assert.Null(courseRepository.AddedCourse);
+        courseRepository.Verify(
+            repository => repository.AddAsync(
+                It.IsAny<Course>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
         Assert.False(unitOfWork.SaveChangesCalled);
     }
 
@@ -119,13 +164,23 @@ public class CreateCourseCommandHandlerTests
             ["Teacher"]);
 
         var teacherValidator = new FakeTeacherValidator(true);
-        var courseRepository = new FakeCourseRepository();
+        var courseRepository = new Mock<ICourseRepository>();
+
+        Course? addedCourse = null;
+
+        courseRepository
+            .Setup(repository => repository.AddAsync(
+                It.IsAny<Course>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask)
+            .Callback<Course, CancellationToken>(
+                (course, _) => addedCourse = course);
         var unitOfWork = new FakeUnitOfWork();
 
         var handler = new CreateCourseCommandHandler(
             currentUser,
             teacherValidator,
-            courseRepository,
+            courseRepository.Object,
             unitOfWork,
             new FixedTimeProvider(Now));
 
@@ -146,7 +201,13 @@ public class CreateCourseCommandHandlerTests
         Assert.Equal(teacherId, result.Course.TeacherId);
         Assert.Equal(Now, result.Course.CreatedAt);
 
-        Assert.Same(result.Course, courseRepository.AddedCourse);
+        Assert.Same(result.Course, addedCourse);
+
+        courseRepository.Verify(
+            repository => repository.AddAsync(
+                It.IsAny<Course>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
         Assert.True(unitOfWork.SaveChangesCalled);
     }
 
@@ -174,25 +235,7 @@ public class CreateCourseCommandHandlerTests
         }
     }
 
-    private sealed class FakeCourseRepository : ICourseRepository
-    {
-        public Course? AddedCourse { get; private set; }
 
-        public Task AddAsync(
-            Course course,
-            CancellationToken cancellationToken = default)
-        {
-            AddedCourse = course;
-            return Task.CompletedTask;
-        }
-
-        public Task<Course?> GetByIdAsync(
-            Guid id,
-            CancellationToken cancellationToken = default)
-        {
-            return Task.FromResult<Course?>(null);
-        }
-    }
 
     private sealed class FakeUnitOfWork : IUnitOfWork
     {
