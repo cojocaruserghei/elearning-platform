@@ -44,7 +44,7 @@ public sealed class EnrollmentConfiguration : IEntityTypeConfiguration<Enrollmen
         builder.HasIndex(enrollment => enrollment.StudentId);
         builder.HasIndex(enrollment => enrollment.CourseId);
 
-        builder.HasOne<Course>()
+        builder.HasOne(enrollment => enrollment.Course)
             .WithMany()
             .HasForeignKey(enrollment => enrollment.CourseId)
             .OnDelete(DeleteBehavior.Restrict);

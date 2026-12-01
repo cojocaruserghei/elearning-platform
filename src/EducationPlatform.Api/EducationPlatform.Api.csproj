@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <Folder Include="Configuration\" />
+    <Folder Include="Endpoints\Classrooms\" />
     <Folder Include="Endpoints\Organizations\" />
     <Folder Include="Endpoints\Recordings\" />
     <Folder Include="Extensions\" />

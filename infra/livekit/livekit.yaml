@@ -8,7 +8,7 @@ rtc:
   enable_loopback_candidate: true
 
 keys:
-  devkey: secret
+  devkey: education-platform-livekit-local-secret-2026
 
 logging:
   level: info

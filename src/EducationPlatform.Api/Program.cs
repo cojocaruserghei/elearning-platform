@@ -24,6 +24,9 @@ builder.Services.SwaggerDocument(options =>
 {
     options.EnableJWTBearerAuth = false;
 
+    // Use the feature segment instead of grouping everything under "api".
+    options.AutoTagPathSegmentIndex = 2;
+
     options.DocumentSettings = settings =>
     {
         settings.AddAuth("Bearer", new OpenApiSecurityScheme
@@ -127,6 +130,7 @@ app.MapPost("/api/identity/login", async (
 
         return Results.Empty;
     })
+    .WithTags("Identity")
     .AllowAnonymous();
 
 app.MapPost("/api/identity/refresh", async (
@@ -161,6 +165,7 @@ app.MapPost("/api/identity/refresh", async (
             principal,
             authenticationScheme: IdentityConstants.BearerScheme);
     })
+    .WithTags("Identity")
     .AllowAnonymous();
 
 app.UseFastEndpoints();

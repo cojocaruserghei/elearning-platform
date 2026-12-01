@@ -16,7 +16,7 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261201180012_AddClassroomMessages";
+    public override string LastMigrationId => "20261201210458_FixEnrollmentCourseRelationship";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -142,9 +142,6 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("CourseId")
                     .HasColumnType("uuid");
 
-                b.Property<Guid>("CourseId1")
-                    .HasColumnType("uuid");
-
                 b.Property<DateTimeOffset>("EnrolledAt")
                     .HasColumnType("timestamp with time zone");
 
@@ -160,8 +157,6 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.HasIndex("CourseId");
-
-                b.HasIndex("CourseId1");
 
                 b.HasIndex("StudentId");
 
@@ -429,16 +424,10 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("EducationPlatform.Domain.Entities.Enrollment", b =>
             {
-                b.HasOne("EducationPlatform.Domain.Entities.Course", null)
+                b.HasOne("EducationPlatform.Domain.Entities.Course", "Course")
                     .WithMany()
                     .HasForeignKey("CourseId")
                     .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
-
-                b.HasOne("EducationPlatform.Domain.Entities.Course", "Course")
-                    .WithMany()
-                    .HasForeignKey("CourseId1")
-                    .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
                 b.HasOne("EducationPlatform.Infrastructure.Identity.ApplicationUser", null)
