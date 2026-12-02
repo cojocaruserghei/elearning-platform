@@ -8,6 +8,8 @@ import { DashboardPage } from './pages/DashboardPage'
 import { CoursesPage } from './pages/CoursesPage'
 import { LoginPage } from './pages/LoginPage'
 
+import { RoleProtectedRoute } from './features/auth/components/RoleProtectedRoute'
+
 function PlaceholderPage({ title }: { title: string }) {
     return (
         <div className="mx-auto max-w-7xl">
@@ -45,7 +47,11 @@ function AppRoutes() {
                                 />
                                 <Route
                                     path="/students"
-                                    element={<PlaceholderPage title={t('navigation.students')} />}
+                                    element={
+                                        <RoleProtectedRoute allowedRoles={['Admin', 'Teacher']}>
+                                            <PlaceholderPage title={t('navigation.students')} />
+                                        </RoleProtectedRoute>
+                                    }
                                 />
                                 <Route
                                     path="/settings"
