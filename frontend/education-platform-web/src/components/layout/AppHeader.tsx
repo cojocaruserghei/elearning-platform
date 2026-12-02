@@ -102,16 +102,12 @@ export function AppHeader() {
                                     : t('common.user')}
                         </p>
 
-                        <p className="text-xs text-slate-500">
+                        <p className="text-sm font-medium text-slate-800">
                             {isLoading
-                                ? ''
+                                ? t('common.loading')
                                 : isError || !currentUser
-                                    ? ''
-                                    : currentUser.roles
-                                        .map(role =>
-                                            t(`common.roles.${role.toLowerCase()}`, role),
-                                        )
-                                        .join(', ')}
+                                    ? t('common.user')
+                                    : currentUser.displayName || currentUser.userName || currentUser.email}
                         </p>
                     </div>
                 </div>

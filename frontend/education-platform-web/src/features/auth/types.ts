@@ -15,7 +15,10 @@ export interface RefreshTokenRequest {
 }
 
 export interface CurrentUser {
-    userId: string
-    isAuthenticated: boolean
+    id: string
+    email: string
+    userName: string
+    displayName: string | null
+    emailConfirmed: boolean
     roles: string[]
 }
