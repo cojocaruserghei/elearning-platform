@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { AppLayout } from './components/layout/AppLayout'
 import { DashboardPage } from './pages/DashboardPage'
 import { CoursesPage } from './pages/CoursesPage'
+import { LoginPage } from './pages/LoginPage'
 
 function PlaceholderPage({ title }: { title: string }) {
     return (
@@ -21,30 +22,38 @@ function AppRoutes() {
     const { t } = useTranslation()
 
     return (
-        <AppLayout>
-            <Routes>
-                <Route path="/" element={<DashboardPage />} />
-                <Route path="/courses" element={<CoursesPage />} />
-                <Route
-                    path="/live-classes"
-                    element={<PlaceholderPage title={t('navigation.liveClasses')} />}
-                />
-                <Route
-                    path="/schedule"
-                    element={<PlaceholderPage title={t('navigation.schedule')} />}
-                />
-                <Route
-                    path="/students"
-                    element={<PlaceholderPage title={t('navigation.students')} />}
-                />
-                <Route
-                    path="/settings"
-                    element={<PlaceholderPage title={t('navigation.settings')} />}
-                />
+        <Routes>
+            <Route path="/login" element={<LoginPage />} />
 
-                <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-        </AppLayout>
+            <Route
+                path="/*"
+                element={
+                    <AppLayout>
+                        <Routes>
+                            <Route path="/" element={<DashboardPage />} />
+                            <Route path="/courses" element={<CoursesPage />} />
+                            <Route
+                                path="/live-classes"
+                                element={<PlaceholderPage title={t('navigation.liveClasses')} />}
+                            />
+                            <Route
+                                path="/schedule"
+                                element={<PlaceholderPage title={t('navigation.schedule')} />}
+                            />
+                            <Route
+                                path="/students"
+                                element={<PlaceholderPage title={t('navigation.students')} />}
+                            />
+                            <Route
+                                path="/settings"
+                                element={<PlaceholderPage title={t('navigation.settings')} />}
+                            />
+                            <Route path="*" element={<Navigate to="/" replace />} />
+                        </Routes>
+                    </AppLayout>
+                }
+            />
+        </Routes>
     )
 }
 
