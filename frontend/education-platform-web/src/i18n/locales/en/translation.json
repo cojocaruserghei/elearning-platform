@@ -36,11 +36,14 @@
     "unexpectedError": "An unexpected error occurred.",
     "retry": "Try again",
     "user": "User",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "previous": "Previous",
+    "next": "Next"
   },
   "pages": {
     "courses": {
       "subtitle": "Explore and manage your enrolled courses."
+
     },
     "liveClasses": {
       "subtitle": "Join your virtual classrooms and interactive lessons."
@@ -72,7 +75,9 @@
     "updatedAt": "Updated {{date}}",
     "title": "Courses",
     "description": "Browse and manage your courses.",
-    "emptyDescription": "There are no courses matching your search or filter."
+    "emptyDescription": "There are no courses matching your search or filter.",
+    "pagination": "Page {{currentPage}} of {{totalPages}}"
+
   },
   "auth": {
     "title": "Welcome back",

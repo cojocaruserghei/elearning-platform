@@ -1,15 +1,33 @@
+
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { PageContainer } from '../components/ui/PageContainer'
 import { PageHeader } from '../components/ui/PageHeader'
 import { useCourses } from '../features/courses/hooks/use-courses'
 
+const PAGE_SIZE = 10
+
 export function CoursesPage() {
     const { t } = useTranslation()
+    const [pageNumber, setPageNumber] = useState(1)
+
     const { data, isLoading, isError, error, refetch } = useCourses({
-        pageNumber: 1,
-        pageSize: 10,
+        pageNumber,
+        pageSize: PAGE_SIZE,
     })
+
+    const totalPages = data?.totalPages ?? 0
+
+    const goToPreviousPage = () => {
+        setPageNumber(current => Math.max(1, current - 1))
+    }
+
+    const goToNextPage = () => {
+        setPageNumber(current =>
+            Math.min(totalPages, current + 1),
+        )
+    }
 
     return (
         <PageContainer>
@@ -65,36 +83,69 @@ export function CoursesPage() {
                             </p>
                         </div>
                     ) : (
-                        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                            {data.items.map((course) => (
-                                <article
-                                    key={course.id}
-                                    className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
-                                >
-                                    <div className="flex items-start justify-between gap-3">
-                                        <h3 className="font-semibold text-slate-900">
-                                            {course.title}
-                                        </h3>
+                        <>
+                            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                                {data.items.map(course => (
+                                    <article
+                                        key={course.id}
+                                        className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+                                    >
+                                        <div className="flex items-start justify-between gap-3">
+                                            <h3 className="font-semibold text-slate-900">
+                                                {course.title}
+                                            </h3>
 
-                                        <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
-                      {t(`courses.status.${course.status}`)}
-                    </span>
-                                    </div>
+                                            <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
+                                                {t(`courses.${course.status.toLowerCase()}`)}
+                                            </span>
+                                        </div>
 
-                                    <p className="mt-3 line-clamp-3 min-h-12 text-sm text-slate-500">
-                                        {course.description || t('courses.noDescription')}
+                                        <p className="mt-3 line-clamp-3 min-h-12 text-sm text-slate-500">
+                                            {course.description || t('courses.noDescription')}
+                                        </p>
+
+                                        <div className="mt-5 border-t border-slate-100 pt-4">
+                                            <p className="text-xs text-slate-400">
+                                                {t('courses.updatedAt', {
+                                                    date: new Date(course.updatedAt).toLocaleDateString(),
+                                                })}
+                                            </p>
+                                        </div>
+                                    </article>
+                                ))}
+                            </div>
+
+                            {totalPages > 1 && (
+                                <div className="flex items-center justify-between border-t border-slate-200 pt-5">
+                                    <p className="text-sm text-slate-500">
+                                        {t('courses.pagination', {
+                                            currentPage: data.pageNumber,
+                                            totalPages: data.totalPages,
+                                        })}
                                     </p>
 
-                                    <div className="mt-5 border-t border-slate-100 pt-4">
-                                        <p className="text-xs text-slate-400">
-                                            {t('courses.updatedAt', {
-                                                date: new Date(course.updatedAt).toLocaleDateString(),
-                                            })}
-                                        </p>
+                                    <div className="flex items-center gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={goToPreviousPage}
+                                            disabled={pageNumber <= 1 || isLoading}
+                                            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                                        >
+                                            {t('common.previous')}
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            onClick={goToNextPage}
+                                            disabled={pageNumber >= totalPages || isLoading}
+                                            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                                        >
+                                            {t('common.next')}
+                                        </button>
                                     </div>
-                                </article>
-                            ))}
-                        </div>
+                                </div>
+                            )}
+                        </>
                     )}
                 </div>
             )}
