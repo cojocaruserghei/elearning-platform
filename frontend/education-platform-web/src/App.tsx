@@ -1,6 +1,7 @@
 
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { ProtectedRoute } from './features/auth/components/ProtectedRoute'
 
 import { AppLayout } from './components/layout/AppLayout'
 import { DashboardPage } from './pages/DashboardPage'
@@ -18,6 +19,7 @@ function PlaceholderPage({ title }: { title: string }) {
     )
 }
 
+
 function AppRoutes() {
     const { t } = useTranslation()
 
@@ -28,34 +30,37 @@ function AppRoutes() {
             <Route
                 path="/*"
                 element={
-                    <AppLayout>
-                        <Routes>
-                            <Route path="/" element={<DashboardPage />} />
-                            <Route path="/courses" element={<CoursesPage />} />
-                            <Route
-                                path="/live-classes"
-                                element={<PlaceholderPage title={t('navigation.liveClasses')} />}
-                            />
-                            <Route
-                                path="/schedule"
-                                element={<PlaceholderPage title={t('navigation.schedule')} />}
-                            />
-                            <Route
-                                path="/students"
-                                element={<PlaceholderPage title={t('navigation.students')} />}
-                            />
-                            <Route
-                                path="/settings"
-                                element={<PlaceholderPage title={t('navigation.settings')} />}
-                            />
-                            <Route path="*" element={<Navigate to="/" replace />} />
-                        </Routes>
-                    </AppLayout>
+                    <ProtectedRoute>
+                        <AppLayout>
+                            <Routes>
+                                <Route path="/" element={<DashboardPage />} />
+                                <Route path="/courses" element={<CoursesPage />} />
+                                <Route
+                                    path="/live-classes"
+                                    element={<PlaceholderPage title={t('navigation.liveClasses')} />}
+                                />
+                                <Route
+                                    path="/schedule"
+                                    element={<PlaceholderPage title={t('navigation.schedule')} />}
+                                />
+                                <Route
+                                    path="/students"
+                                    element={<PlaceholderPage title={t('navigation.students')} />}
+                                />
+                                <Route
+                                    path="/settings"
+                                    element={<PlaceholderPage title={t('navigation.settings')} />}
+                                />
+                                <Route path="*" element={<Navigate to="/" replace />} />
+                            </Routes>
+                        </AppLayout>
+                    </ProtectedRoute>
                 }
             />
         </Routes>
     )
 }
+
 
 function App() {
     return <AppRoutes />
