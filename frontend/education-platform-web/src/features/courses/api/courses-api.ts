@@ -3,6 +3,7 @@ import { apiClient } from '../../../lib/api-client'
 import type {
     GetCoursesParams,
     GetCoursesResponse,
+    Course,
 } from '../types'
 
 export const coursesApi = {
@@ -21,6 +22,12 @@ export const coursesApi = {
 
         return apiClient.get<GetCoursesResponse>(
             `/api/courses${query ? `?${query}` : ''}`,
+        )
+    },
+
+    getCourseById(id: string): Promise<Course> {
+        return apiClient.get<Course>(
+            `/api/courses/${id}`,
         )
     },
 }

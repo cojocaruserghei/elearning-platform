@@ -1,7 +1,7 @@
 
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-
+import { Link } from 'react-router-dom'
 import { PageContainer } from '../components/ui/PageContainer'
 import { PageHeader } from '../components/ui/PageHeader'
 import { useCourses } from '../features/courses/hooks/use-courses'
@@ -86,9 +86,10 @@ export function CoursesPage() {
                         <>
                             <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                                 {data.items.map(course => (
-                                    <article
+                                    <Link
                                         key={course.id}
-                                        className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+                                        to={`/courses/${course.id}`}
+                                        className="block rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-300 hover:shadow-md"
                                     >
                                         <div className="flex items-start justify-between gap-3">
                                             <h3 className="font-semibold text-slate-900">
@@ -111,7 +112,7 @@ export function CoursesPage() {
                                                 })}
                                             </p>
                                         </div>
-                                    </article>
+                                    </Link>
                                 ))}
                             </div>
 

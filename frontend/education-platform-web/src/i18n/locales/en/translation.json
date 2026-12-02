@@ -76,7 +76,14 @@
     "title": "Courses",
     "description": "Browse and manage your courses.",
     "emptyDescription": "There are no courses matching your search or filter.",
-    "pagination": "Page {{currentPage}} of {{totalPages}}"
+    "pagination": "Page {{currentPage}} of {{totalPages}}",
+    "detailsDescription": "View course information and details.",
+    "backToCourses": "Back to courses",
+    "courseInformation": "Course information",
+    "courseTitle": "Title",
+    "courseDescription": "Description",
+    "createdAt": "Created",
+    "updatedAtLabel": "Last updated"
 
   },
   "auth": {

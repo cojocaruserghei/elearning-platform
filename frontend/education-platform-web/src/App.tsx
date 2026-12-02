@@ -2,7 +2,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ProtectedRoute } from './features/auth/components/ProtectedRoute'
-
+import { CourseDetailsPage } from './pages/CourseDetailsPage'
 import { AppLayout } from './components/layout/AppLayout'
 import { DashboardPage } from './pages/DashboardPage'
 import { CoursesPage } from './pages/CoursesPage'
@@ -37,6 +37,10 @@ function AppRoutes() {
                             <Routes>
                                 <Route path="/" element={<DashboardPage />} />
                                 <Route path="/courses" element={<CoursesPage />} />
+                                <Route
+                                    path="/courses/:id"
+                                    element={<CourseDetailsPage />}
+                                />
                                 <Route
                                     path="/live-classes"
                                     element={<PlaceholderPage title={t('navigation.liveClasses')} />}
