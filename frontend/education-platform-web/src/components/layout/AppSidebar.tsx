@@ -1,46 +1,26 @@
-
-import {
-    BookOpen,
-    CalendarDays,
-    LayoutDashboard,
-    Settings,
-    Users,
-    Video,
-} from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { BookOpen } from 'lucide-react'
 
-const navigationItems = [
-    {
-        labelKey: 'navigation.dashboard',
-        path: '/',
-        icon: LayoutDashboard,
-        end: true,
-    },
-    {
-        labelKey: 'navigation.courses',
-        path: '/courses',
-        icon: BookOpen,
-    },
-    {
-        labelKey: 'navigation.liveClasses',
-        path: '/live-classes',
-        icon: Video,
-    },
-    {
-        labelKey: 'navigation.schedule',
-        path: '/schedule',
-        icon: CalendarDays,
-    },
-    {
-        labelKey: 'navigation.students',
-        path: '/students',
-        icon: Users,
-    },
-]
+import { useCurrentUser } from '../../features/auth/hooks/use-current-user'
+import {
+    navigationItems,
+    settingsNavigationItem,
+} from './navigation'
 
 export function AppSidebar() {
     const { t } = useTranslation()
+    const { data: currentUser } = useCurrentUser()
+
+    const userRoles = currentUser?.roles ?? []
+
+    const visibleNavigationItems = navigationItems.filter(item =>
+        item.roles.some(role => userRoles.includes(role)),
+    )
+
+    const showSettings = settingsNavigationItem.roles.some(role =>
+        userRoles.includes(role),
+    )
 
     return (
         <aside className="flex w-full shrink-0 flex-col border-b border-slate-200 bg-white lg:min-h-screen lg:w-64 lg:border-r lg:border-b-0">
@@ -51,17 +31,38 @@ export function AppSidebar() {
                     </div>
 
                     <span className="text-lg font-bold text-slate-900">
-            EduPlatform
-          </span>
+                        EduPlatform
+                    </span>
                 </div>
             </div>
 
             <nav className="flex-1 space-y-1 p-4">
-                {navigationItems.map(({ labelKey, path, icon: Icon, end }) => (
+                {visibleNavigationItems.map(
+                    ({ labelKey, path, icon: Icon, end }) => (
+                        <NavLink
+                            key={path}
+                            to={path}
+                            end={end}
+                            className={({ isActive }) =>
+                                [
+                                    'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
+                                    isActive
+                                        ? 'bg-indigo-50 text-indigo-700'
+                                        : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
+                                ].join(' ')
+                            }
+                        >
+                            <Icon size={19} />
+                            <span>{t(labelKey)}</span>
+                        </NavLink>
+                    ),
+                )}
+            </nav>
+
+            {showSettings && (
+                <div className="border-t border-slate-200 p-4">
                     <NavLink
-                        key={path}
-                        to={path}
-                        end={end}
+                        to={settingsNavigationItem.path}
                         className={({ isActive }) =>
                             [
                                 'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
@@ -71,28 +72,11 @@ export function AppSidebar() {
                             ].join(' ')
                         }
                     >
-                        <Icon size={19} />
-                        <span>{t(labelKey)}</span>
+                        <settingsNavigationItem.icon size={19} />
+                        <span>{t(settingsNavigationItem.labelKey)}</span>
                     </NavLink>
-                ))}
-            </nav>
-
-            <div className="border-t border-slate-200 p-4">
-                <NavLink
-                    to="/settings"
-                    className={({ isActive }) =>
-                        [
-                            'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
-                            isActive
-                                ? 'bg-indigo-50 text-indigo-700'
-                                : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
-                        ].join(' ')
-                    }
-                >
-                    <Settings size={19} />
-                    <span>{t('navigation.settings')}</span>
-                </NavLink>
-            </div>
+                </div>
+            )}
         </aside>
     )
 }
