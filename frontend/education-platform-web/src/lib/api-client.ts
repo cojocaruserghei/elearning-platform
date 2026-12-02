@@ -1,5 +1,6 @@
 
 import { tokenStorage } from '../features/auth/token-storage'
+import type { TokenResponse } from '../features/auth/types'
 
 const API_BASE_URL =
     import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5000'
@@ -25,12 +26,63 @@ export class ApiError extends Error {
     }
 }
 
-async function request<T>(
+// Share one refresh operation between concurrent failed requests.
+let refreshPromise: Promise<string | null> | null = null
+
+async function refreshAccessToken(): Promise<string | null> {
+    const refreshToken = tokenStorage.getRefreshToken()
+
+    if (!refreshToken) {
+        return null
+    }
+
+    if (!refreshPromise) {
+        refreshPromise = (async () => {
+            try {
+                const response = await fetch(
+                    `${API_BASE_URL}/api/identity/refresh`,
+                    {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ refreshToken }),
+                    },
+                )
+
+                if (!response.ok) {
+                    if (response.status === 401 ||
+                        response.status === 400) {
+                        tokenStorage.clear()
+                    }
+
+                    return null
+                }
+
+                const tokens = await response.json() as TokenResponse
+
+                tokenStorage.save(tokens)
+
+                return tokens.accessToken
+            } catch {
+                // A network failure does not necessarily mean
+                // that the refresh token is invalid.
+                return null
+            } finally {
+                refreshPromise = null
+            }
+        })()
+    }
+
+    return refreshPromise
+}
+
+async function sendRequest(
     path: string,
-    options: ApiRequestOptions = {},
-): Promise<T> {
+    options: ApiRequestOptions,
+    accessToken: string | null,
+): Promise<Response> {
     const headers = new Headers(options.headers)
-    const accessToken = tokenStorage.getAccessToken()
 
     if (options.body !== undefined) {
         headers.set('Content-Type', 'application/json')
@@ -38,9 +90,11 @@ async function request<T>(
 
     if (accessToken) {
         headers.set('Authorization', `Bearer ${accessToken}`)
+    } else {
+        headers.delete('Authorization')
     }
 
-    const response = await fetch(`${API_BASE_URL}${path}`, {
+    return fetch(`${API_BASE_URL}${path}`, {
         ...options,
         headers,
         body:
@@ -48,6 +102,37 @@ async function request<T>(
                 ? undefined
                 : JSON.stringify(options.body),
     })
+}
+
+async function request<T>(
+    path: string,
+    options: ApiRequestOptions = {},
+): Promise<T> {
+    let accessToken = tokenStorage.getAccessToken()
+
+    let response = await sendRequest(
+        path,
+        options,
+        accessToken,
+    )
+
+    const isIdentityEndpoint = path.startsWith('/api/identity/')
+
+    if (
+        response.status === 401 &&
+        !isIdentityEndpoint &&
+        tokenStorage.getRefreshToken()
+    ) {
+        accessToken = await refreshAccessToken()
+
+        if (accessToken) {
+            response = await sendRequest(
+                path,
+                options,
+                accessToken,
+            )
+        }
+    }
 
     if (!response.ok) {
         const responseBody = await response.json().catch(() => undefined)
