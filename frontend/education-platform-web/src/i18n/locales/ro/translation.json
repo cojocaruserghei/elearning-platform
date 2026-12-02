@@ -45,6 +45,22 @@
     "settings": {
       "subtitle": "Gestionează contul și preferințele aplicației."
     }
+  },
+
+  "courses": {
+    "searchPlaceholder": "Caută cursuri...",
+    "allCourses": "Toate cursurile",
+    "published": "Publicat",
+    "draft": "Ciornă",
+    "archived": "Arhivat",
+    "createCourse": "Creează curs",
+    "students": "studenți",
+    "lessons": "lecții",
+    "updated": "Actualizat",
+    "viewCourse": "Vezi cursul",
+    "noCourses": "Nu au fost găsite cursuri",
+    "emptyDescription": "Nu există cursuri care să corespundă căutării sau filtrului."
   }
+
 
 }

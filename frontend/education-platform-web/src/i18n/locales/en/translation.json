@@ -44,5 +44,19 @@
     "settings": {
       "subtitle": "Manage your account and application preferences."
     }
+  },
+  "courses": {
+    "searchPlaceholder": "Search courses...",
+    "allCourses": "All courses",
+    "published": "Published",
+    "draft": "Draft",
+    "archived": "Archived",
+    "createCourse": "Create course",
+    "students": "students",
+    "lessons": "lessons",
+    "updated": "Updated",
+    "viewCourse": "View course",
+    "noCourses": "No courses found",
+    "emptyDescription": "There are no courses matching your search or filter."
   }
 }

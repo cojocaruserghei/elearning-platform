@@ -6,7 +6,11 @@ import {
     Clock,
     Video,
 } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+
+import { PageContainer } from '../components/ui/PageContainer'
+import { PageHeader } from '../components/ui/PageHeader'
 
 export function DashboardPage() {
     const { t } = useTranslation()
@@ -39,7 +43,12 @@ export function DashboardPage() {
     ]
 
     return (
-        <div className="mx-auto max-w-7xl space-y-8">
+        <PageContainer>
+            <PageHeader
+                title={t('dashboard.title')}
+                description={t('dashboard.subtitle')}
+            />
+
             <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {stats.map(({ id, label, value, icon: Icon }) => (
                     <div
@@ -70,13 +79,13 @@ export function DashboardPage() {
                             {t('dashboard.upcomingLiveClasses')}
                         </h3>
 
-                        <a
-                            href="/schedule"
+                        <Link
+                            to="/schedule"
                             className="flex items-center gap-1 text-sm font-medium text-indigo-600 hover:text-indigo-700"
                         >
                             {t('navigation.schedule')}
                             <ArrowUpRight size={16} />
-                        </a>
+                        </Link>
                     </div>
 
                     <div className="mt-8 rounded-lg border border-dashed border-slate-300 p-8 text-center">
@@ -110,6 +119,6 @@ export function DashboardPage() {
                     </div>
                 </div>
             </section>
-        </div>
+        </PageContainer>
     )
 }

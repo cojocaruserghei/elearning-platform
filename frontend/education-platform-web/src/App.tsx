@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { AppLayout } from './components/layout/AppLayout'
 import { DashboardPage } from './pages/DashboardPage'
+import { CoursesPage } from './pages/CoursesPage'
 
 function PlaceholderPage({ title }: { title: string }) {
     return (
@@ -23,10 +24,7 @@ function AppRoutes() {
         <AppLayout>
             <Routes>
                 <Route path="/" element={<DashboardPage />} />
-                <Route
-                    path="/courses"
-                    element={<PlaceholderPage title={t('navigation.courses')} />}
-                />
+                <Route path="/courses" element={<CoursesPage />} />
                 <Route
                     path="/live-classes"
                     element={<PlaceholderPage title={t('navigation.liveClasses')} />}
