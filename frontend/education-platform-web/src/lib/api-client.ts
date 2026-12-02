@@ -1,4 +1,6 @@
 
+import { tokenStorage } from '../features/auth/token-storage'
+
 const API_BASE_URL =
     import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5000'
 
@@ -28,9 +30,14 @@ async function request<T>(
     options: ApiRequestOptions = {},
 ): Promise<T> {
     const headers = new Headers(options.headers)
+    const accessToken = tokenStorage.getAccessToken()
 
     if (options.body !== undefined) {
         headers.set('Content-Type', 'application/json')
+    }
+
+    if (accessToken) {
+        headers.set('Authorization', `Bearer ${accessToken}`)
     }
 
     const response = await fetch(`${API_BASE_URL}${path}`, {
