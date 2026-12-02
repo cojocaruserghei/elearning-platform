@@ -1,6 +1,8 @@
 import { Bell, Search } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 export function AppHeader() {
+    const { t } = useTranslation()
     return (
         <header className="flex h-18 items-center justify-between border-b border-slate-200 bg-white px-5 lg:px-8">
             <div>

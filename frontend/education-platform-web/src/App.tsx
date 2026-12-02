@@ -6,6 +6,7 @@ import {
     Video,
 } from 'lucide-react'
 import { AppLayout } from './components/layout/AppLayout'
+import { useTranslation } from 'react-i18next'
 
 const stats = [
     {
@@ -35,6 +36,7 @@ const stats = [
 ]
 
 function App() {
+    const { t } = useTranslation()
     return (
         <AppLayout>
             <div className="mx-auto max-w-7xl space-y-8">
