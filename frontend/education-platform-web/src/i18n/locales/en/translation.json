@@ -67,5 +67,14 @@
     "title": "Courses",
     "description": "Browse and manage your courses.",
     "emptyDescription": "There are no courses matching your search or filter."
+  },
+  "auth": {
+    "title": "Welcome back",
+    "description": "Sign in to continue to your education platform.",
+    "email": "Email address",
+    "password": "Password",
+    "signIn": "Sign in",
+    "signingIn": "Signing in...",
+    "invalidCredentials": "Invalid email or password."
   }
 }
