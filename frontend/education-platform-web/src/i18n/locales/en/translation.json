@@ -21,6 +21,11 @@
     "emptyClassesDescription": "Your upcoming live classes will appear here.",
     "emptyCoursesDescription": "Your enrolled courses will appear here."
   },
+  "roles": {
+    "admin": "Administrator",
+    "teacher": "Teacher",
+    "student": "Student"
+  },
   "common": {
     "search": "Search",
     "notifications": "Notifications",

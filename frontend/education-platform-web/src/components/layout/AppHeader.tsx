@@ -1,8 +1,10 @@
 
-import { Bell, Search, LogOut } from 'lucide-react'
+import { Bell, Search, LogOut, UserRound } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useLogout } from '../../features/auth/hooks/use-logout'
+import { useCurrentUser } from '../../features/auth/hooks/use-current-user'
+
 
 
 const pageTranslations: Record<string, { title: string; subtitle: string }> = {
@@ -35,6 +37,7 @@ const pageTranslations: Record<string, { title: string; subtitle: string }> = {
 export function AppHeader() {
     const { t, i18n } = useTranslation()
     const location = useLocation()
+    const { data: currentUser, isLoading, isError } = useCurrentUser()
 
     const currentPage = pageTranslations[location.pathname] ?? pageTranslations['/']
     const logout = useLogout()
@@ -86,17 +89,29 @@ export function AppHeader() {
                 </button>
 
                 <div className="flex items-center gap-2 border-l border-slate-200 pl-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 text-sm font-semibold text-indigo-700">
-                        SC
+                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 text-indigo-700">
+                        <UserRound size={18} />
                     </div>
 
                     <div className="hidden sm:block">
                         <p className="text-sm font-medium text-slate-800">
-                            {t('common.user', 'User')}
+                            {isLoading
+                                ? t('common.loading')
+                                : isError
+                                    ? t('common.user')
+                                    : t('common.user')}
                         </p>
 
                         <p className="text-xs text-slate-500">
-                            {t('common.administrator')}
+                            {isLoading
+                                ? ''
+                                : isError || !currentUser
+                                    ? ''
+                                    : currentUser.roles
+                                        .map(role =>
+                                            t(`common.roles.${role.toLowerCase()}`, role),
+                                        )
+                                        .join(', ')}
                         </p>
                     </div>
                 </div>
