@@ -3,7 +3,7 @@ import { Bell, Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 export function AppHeader() {
-    const { t } = useTranslation()
+    const { t, i18n } = useTranslation()
 
     return (
         <header className="flex h-18 items-center justify-between border-b border-slate-200 bg-white px-5 lg:px-8">
@@ -28,6 +28,19 @@ export function AppHeader() {
                         className="w-40 bg-transparent text-sm outline-none placeholder:text-slate-400"
                     />
                 </div>
+
+                <select
+                    aria-label={t('common.language')}
+                    value={i18n.resolvedLanguage ?? i18n.language}
+                    onChange={(event) => {
+                        void i18n.changeLanguage(event.target.value)
+                    }}
+                    className="rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm text-slate-700 outline-none transition hover:bg-slate-50 focus:border-indigo-500"
+                >
+                    <option value="en">English</option>
+                    <option value="ro">Română</option>
+                    <option value="ru">Русский</option>
+                </select>
 
                 <button
                     type="button"
