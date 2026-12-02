@@ -27,5 +27,22 @@
     "administrator": "Administrator",
     "language": "Language",
     "user": "User"
+  },
+  "pages": {
+    "courses": {
+      "subtitle": "Explore and manage your enrolled courses."
+    },
+    "liveClasses": {
+      "subtitle": "Join your virtual classrooms and interactive lessons."
+    },
+    "schedule": {
+      "subtitle": "Keep track of your upcoming classes and events."
+    },
+    "students": {
+      "subtitle": "View and manage student information."
+    },
+    "settings": {
+      "subtitle": "Manage your account and application preferences."
+    }
   }
 }

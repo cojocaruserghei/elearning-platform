@@ -27,5 +27,24 @@
     "administrator": "Administrator",
     "language": "Limbă",
     "user": "Utilizator"
+  },
+
+  "pages": {
+    "courses": {
+      "subtitle": "Explorează și gestionează cursurile la care ești înscris."
+    },
+    "liveClasses": {
+      "subtitle": "Participă la sălile de clasă virtuale și lecțiile interactive."
+    },
+    "schedule": {
+      "subtitle": "Urmărește lecțiile și evenimentele viitoare."
+    },
+    "students": {
+      "subtitle": "Vizualizează și gestionează informațiile despre studenți."
+    },
+    "settings": {
+      "subtitle": "Gestionează contul și preferințele aplicației."
+    }
   }
+
 }

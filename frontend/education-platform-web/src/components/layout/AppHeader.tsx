@@ -1,19 +1,50 @@
 
 import { Bell, Search } from 'lucide-react'
+import { useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+
+const pageTranslations: Record<string, { title: string; subtitle: string }> = {
+    '/': {
+        title: 'dashboard.title',
+        subtitle: 'dashboard.subtitle',
+    },
+    '/courses': {
+        title: 'navigation.courses',
+        subtitle: 'pages.courses.subtitle',
+    },
+    '/live-classes': {
+        title: 'navigation.liveClasses',
+        subtitle: 'pages.liveClasses.subtitle',
+    },
+    '/schedule': {
+        title: 'navigation.schedule',
+        subtitle: 'pages.schedule.subtitle',
+    },
+    '/students': {
+        title: 'navigation.students',
+        subtitle: 'pages.students.subtitle',
+    },
+    '/settings': {
+        title: 'navigation.settings',
+        subtitle: 'pages.settings.subtitle',
+    },
+}
 
 export function AppHeader() {
     const { t, i18n } = useTranslation()
+    const location = useLocation()
+
+    const currentPage = pageTranslations[location.pathname] ?? pageTranslations['/']
 
     return (
         <header className="flex h-18 items-center justify-between border-b border-slate-200 bg-white px-5 lg:px-8">
             <div>
                 <h1 className="text-lg font-semibold text-slate-900">
-                    {t('dashboard.title')}
+                    {t(currentPage.title)}
                 </h1>
 
                 <p className="hidden text-xs text-slate-500 sm:block">
-                    {t('dashboard.subtitle')}
+                    {t(currentPage.subtitle)}
                 </p>
             </div>
 
