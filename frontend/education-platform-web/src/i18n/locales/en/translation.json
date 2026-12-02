@@ -26,6 +26,10 @@
     "notifications": "Notifications",
     "administrator": "Administrator",
     "language": "Language",
+    "loading": "Loading...",
+    "error": "Something went wrong",
+    "unexpectedError": "An unexpected error occurred.",
+    "retry": "Try again",
     "user": "User"
   },
   "pages": {
@@ -57,6 +61,11 @@
     "updated": "Updated",
     "viewCourse": "View course",
     "noCourses": "No courses found",
+    "totalCourses": "Total courses: {{count}}",
+    "noDescription": "No description provided",
+    "updatedAt": "Updated {{date}}",
+    "title": "Courses",
+    "description": "Browse and manage your courses.",
     "emptyDescription": "There are no courses matching your search or filter."
   }
 }
