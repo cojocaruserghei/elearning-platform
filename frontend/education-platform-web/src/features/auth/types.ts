@@ -13,3 +13,9 @@ export interface TokenResponse {
 export interface RefreshTokenRequest {
     refreshToken: string
 }
+
+export interface CurrentUser {
+    userId: string
+    isAuthenticated: boolean
+    roles: string[]
+}
