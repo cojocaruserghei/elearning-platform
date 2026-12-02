@@ -1,7 +1,9 @@
 
-import { Bell, Search } from 'lucide-react'
+import { Bell, Search, LogOut } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { useLogout } from '../../features/auth/hooks/use-logout'
+
 
 const pageTranslations: Record<string, { title: string; subtitle: string }> = {
     '/': {
@@ -35,6 +37,7 @@ export function AppHeader() {
     const location = useLocation()
 
     const currentPage = pageTranslations[location.pathname] ?? pageTranslations['/']
+    const logout = useLogout()
 
     return (
         <header className="flex h-18 items-center justify-between border-b border-slate-200 bg-white px-5 lg:px-8">
@@ -97,6 +100,15 @@ export function AppHeader() {
                         </p>
                     </div>
                 </div>
+                <button
+                    type="button"
+                    onClick={logout}
+                    aria-label={t('common.logout')}
+                    title={t('common.logout')}
+                    className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-red-600"
+                >
+                    <LogOut size={18} />
+                </button>
             </div>
         </header>
     )

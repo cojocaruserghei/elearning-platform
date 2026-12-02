@@ -30,7 +30,8 @@
     "error": "Something went wrong",
     "unexpectedError": "An unexpected error occurred.",
     "retry": "Try again",
-    "user": "User"
+    "user": "User",
+    "logout": "Sign out"
   },
   "pages": {
     "courses": {

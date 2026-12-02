@@ -8,12 +8,19 @@ import { useLogin } from '../features/auth/hooks/use-login'
 import {tokenStorage} from "../features/auth/token-storage.ts";
 
 export function LoginPage() {
+
+
+
     const { t } = useTranslation()
     const navigate = useNavigate()
     const login = useLogin()
 
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
+
+    if (tokenStorage.getAccessToken()) {
+        return <Navigate to="/" replace />
+    }
 
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault()
