@@ -92,6 +92,7 @@ public sealed class LayerDependencyTests
     [InlineData("MediatR")]
     [InlineData("FluentValidation")]
     [InlineData("Npgsql")]
+    [InlineData("Hangfire")]
     public void Domain_ShouldNotDependOn_ExternalFrameworks(string namespaceName)
     {
         var result = Types.InAssembly(typeof(Course).Assembly)
@@ -106,6 +107,7 @@ public sealed class LayerDependencyTests
     [InlineData("Microsoft.EntityFrameworkCore")]
     [InlineData("Microsoft.AspNetCore")]
     [InlineData("Npgsql")]
+    [InlineData("Hangfire")]
     public void Application_ShouldNotDependOn_InfrastructureFrameworks(
         string namespaceName)
     {
@@ -120,6 +122,7 @@ public sealed class LayerDependencyTests
     [Theory]
     [InlineData("FastEndpoints")]
     [InlineData("Microsoft.AspNetCore.SignalR")]
+    [InlineData("Hangfire.Dashboard")]
     public void Infrastructure_ShouldNotDependOn_ApiFrameworks(
         string namespaceName)
     {

@@ -80,7 +80,8 @@ storage isn't built for that); enqueueing before save (runs jobs for rolled-back
 
 **Decision**: Application defines `IJob` (payload marker), `IJobHandler<TJob>`, `IRecurringJob` and
 `IJobScheduler` ([contracts/job-scheduler.md](./contracts/job-scheduler.md)). Infrastructure enqueues
-a call to a generic `JobDispatcher<TJob>.RunAsync(TJob job, CancellationToken)`. The dispatcher
+a call to a generic `JobDispatcher<TJob>.RunAsync(TJob job, PerformContext? context, CancellationToken)`
+(Hangfire fills in the context, which gives the job ID and retry count for tracing). The dispatcher
 resolves `IJobHandler<TJob>` from the job's scope, starts a trace span and logs the outcome.
 
 **Rationale**:

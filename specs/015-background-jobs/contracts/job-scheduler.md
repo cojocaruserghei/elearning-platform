@@ -63,7 +63,7 @@ services.AddRecurringJob<CleanupFailedJobs>(
 | Method | Does |
 |--------|------|
 | `AddBackgroundJobs(IConfiguration)` | Binds and validates `Jobs` options, adds Hangfire with `Hangfire.PostgreSql` (schema `hangfire`), the server when `Jobs:Server:Enabled`, `IJobScheduler`, the post-commit interceptor, `JobRetryFilter`, the recurring-job registrar and `jobs.cleanup-failed` |
-| `AddJob<TJob, THandler>(int maxAttempts = 5)` | Registers `IJobHandler<TJob>` as scoped and the attempt limit for `JobRetryFilter` |
+| `AddJob<TJob, THandler>(int? maxAttempts = null)` (null: `Jobs:DefaultMaxAttempts`) | Registers `IJobHandler<TJob>` as scoped and the attempt limit for `JobRetryFilter` |
 | `AddRecurringJob<T>(string id, string cron)` | Registers `T` as scoped and adds it to the registrar, which calls `AddOrUpdate` in UTC at startup and removes stale IDs. `Jobs:Recurring:<id>` in configuration overrides the cron (contracts/configuration.md) |
 
 Recurring job IDs are lowercase `<feature>.<action>` and stay stable: renaming one creates a new

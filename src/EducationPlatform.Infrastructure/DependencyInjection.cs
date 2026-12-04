@@ -5,6 +5,7 @@ using EducationPlatform.Application.Enrollments.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
 using EducationPlatform.Infrastructure.HealthChecks;
 using EducationPlatform.Infrastructure.Identity;
+using EducationPlatform.Infrastructure.Jobs;
 using EducationPlatform.Infrastructure.LiveClassrooms;
 using EducationPlatform.Infrastructure.LiveKit;
 using EducationPlatform.Infrastructure.Persistence;
@@ -101,6 +102,8 @@ public static class DependencyInjection
 
 
         services.AddScoped<IdentitySeeder>();
+
+        services.AddBackgroundJobs(configuration);
 
         return services;
     }

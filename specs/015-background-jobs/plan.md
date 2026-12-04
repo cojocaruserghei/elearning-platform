@@ -149,7 +149,7 @@ the source layout, as the constitution requires.
   in `TransactionCommittedAsync`; it clears them in `SaveChangesFailedAsync` and
   `TransactionRolledBackAsync`. A hand-over error is logged as Error and not thrown: the business change
   is already committed (research R3).
-- **Dispatch**: Hangfire runs `JobDispatcher<TJob>.RunAsync(job, CancellationToken)` in a new DI scope
+- **Dispatch**: Hangfire runs `JobDispatcher<TJob>.RunAsync(job, PerformContext?, CancellationToken)` in a new DI scope
   (`Hangfire.NetCore` job activator), so the handler gets its own `DbContext` and unit of work. The
   dispatcher starts `job.run`, calls the handler, records the outcome and rethrows failures so
   Hangfire retries.
