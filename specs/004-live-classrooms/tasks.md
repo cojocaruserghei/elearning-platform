@@ -1,0 +1,124 @@
+---
+
+description: "Task list for Live Classrooms (migrated)"
+---
+
+# Tasks: Live Classrooms
+
+**Input**: [spec.md](./spec.md), [plan.md](./plan.md)
+
+**Status**: migrated. Tasks T001–T032 describe work **already done**, rebuilt from the code and git
+history (`3f5b46f` … `96f367f`). "Done" means the code exists, **not** that it works. Nothing in this
+feature is tested, and Gap 1 means several hub tasks are probably broken at runtime. Tasks T033 and
+later are **open gaps**.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **US1** Join with video · **US2** Chat · **US3** Presence · **US4** Hands · **US5** Moderation
+
+---
+
+## Phase 1: Setup
+
+- [x] T001 LiveKit server in compose.yaml and infra/livekit/livekit.yaml
+- [x] T002 `LiveKitOptions` and `LiveKitOptionsValidator` in src/EducationPlatform.Infrastructure/LiveKit/ (commit `00fd6b8`)
+- [x] T003 SignalR with Redis backplane, and the `access_token` → `Authorization` middleware in src/EducationPlatform.Api/Program.cs
+- [x] T004 Redis connection for the presence and hand-raise stores (commit `f6afd2e`)
+
+---
+
+## Phase 2: Foundational
+
+- [x] T005 [P] `LiveClassroom` entity and `LiveClassroomStatus` in src/EducationPlatform.Domain/{Entities,Enums}/
+- [x] T006 [P] `ClassroomMessage` entity in src/EducationPlatform.Domain/Entities/ClassroomMessage.cs
+- [x] T007 [P] Application interfaces and DTOs in src/EducationPlatform.Application/LiveClassrooms/{Interfaces,DTO}/
+- [x] T008 `LiveClassroomConfiguration` (unique CourseSessionId) and `LiveClassroomRepository`; migration 20261201153055_AddLiveClassrooms.cs
+- [x] T009 `ClassroomMessageConfiguration` and `ClassroomMessageRepository` (last N, oldest first); migration 20261201180012_AddClassroomMessages.cs
+- [x] T010 `GetLiveClassroomQuery` and handler (access check) in src/EducationPlatform.Application/LiveClassrooms/UseCases/Queries/GetLiveClassroom/
+- [x] T011 Create the classroom when a session starts and close it when it completes (in 003, commit `3f5b46f`)
+
+---
+
+## Phase 3: User Story 1 - Join with video (P1)
+
+- [x] T012 [US1] `LiveKitClassroomConnectionTokenProvider` (grants, TTL, ws(s) URL) in src/EducationPlatform.Infrastructure/LiveKit/ (commit `5737704`)
+- [x] T013 [US1] `JoinLiveClassroomCommand` and handler in .../Commands/JoinLiveClassroom/ (commit `19ce511`). **Not used**; see T036
+- [x] T014 [US1] `POST /api/classrooms/{id}/join` in src/EducationPlatform.Api/Endpoints/LiveClassrooms/JoinLiveClassroomEndpoint.cs (commits `ee5c8f0`, `683d205`, `96f367f`)
+- [x] T015 [US1] `GET /api/classrooms/{id}` in src/EducationPlatform.Api/Endpoints/LiveClassrooms/GetLiveClassroomEndpoint.cs
+- [x] T016 [US1] Display name for participants (commit `938db57`, migration `AddUserDisplayName`)
+
+---
+
+## Phase 4: User Story 2 - Chat (P1)
+
+- [x] T017 [US2] `ClassroomHub` with connect-time checks and group membership in src/EducationPlatform.Api/Hubs/ClassroomHub.cs (commit `65c7966`)
+- [x] T018 [P] [US2] `SendClassroomMessage` command, handler and validator in .../Commands/SendClassroomMessage/ (commit `0291ea8`)
+- [x] T019 [P] [US2] `GetClassroomMessages` query and handler in .../Queries/GetClassroomMessages/
+- [x] T020 [US2] Hub `SendMessage` → `MessageReceived`; chat history sent on connect (commit `f646674`)
+
+---
+
+## Phase 5: User Story 3 - Presence (P2)
+
+- [x] T021 [US3] `RedisClassroomPresenceStore` with Lua add and remove in src/EducationPlatform.Infrastructure/LiveClassrooms/
+- [x] T022 [US3] Hub sends `ParticipantsUpdated` and `ParticipantJoined` on connect
+- [x] T023 [US3] Hub `OnDisconnectedAsync` → `ParticipantLeft`, and connection rollback when loading history fails (commits `987979d`, `0ff1be2`…`e99140e`)
+
+---
+
+## Phase 6: User Story 4 - Raise and lower hands (P2)
+
+- [x] T024 [US4] `RedisClassroomHandRaiseStore` (sorted set + hash, `ClearAsync`) in src/EducationPlatform.Infrastructure/LiveClassrooms/
+- [x] T025 [US4] Hub `RaiseHand` and `LowerHand` → `RaisedHandsUpdated` (commit `ab10afa`)
+- [x] T026 [US4] Lower the hand when the user's last connection leaves (commit `18ccc8c`)
+- [x] T027 [US4] Clear hands when the classroom closes (commit `97a8941`, in 003's Complete handler)
+
+---
+
+## Phase 7: User Story 5 - Moderation (P2)
+
+- [x] T028 [US5] Hub `LowerParticipantHand` (commit `aada76a`)
+- [x] T029 [US5] `LiveKitRoomService.RemoveParticipantAsync` (commit `12a1aeb`)
+- [x] T030 [US5] Hub `RemoveParticipant` → LiveKit removal, hand lowered, `ParticipantRemoved` (commit `31aea35`)
+- [x] T031 [US5] Moderator flag (`RoomAdmin`) in LiveKit tokens
+- [x] T032 [US5] Repeat the access and Open checks on every hub call (`GetActiveClassroomIdAsync`)
+
+**Checkpoint**: everything exists in code. **No part of it is checked by tests.**
+
+---
+
+## Phase 8: Open Gaps (found during migration)
+
+These are **not done**. Each one points to a gap in [spec.md](./spec.md#known-gaps).
+
+- [ ] T033 **CRITICAL** Move the hub's per-connection state (`_classroomId`, `_participantId`, `_displayName`) into `Context.Items` in ClassroomHub.cs, so method calls and `OnDisconnectedAsync` can see it (Gap 1)
+- [ ] T034 Hub tests: connect allowed and refused, `SendMessage`, `RaiseHand`, `LowerHand`, moderation, disconnect cleanup. These would have caught Gap 1, so write them first and confirm they **fail** before T033 (Gap 2)
+- [ ] T035 [P] Unit tests for `LiveClassroom`, `ClassroomMessage`, the 3 used handlers, both endpoints, and the token provider's claims (Gap 2)
+- [ ] T036 Make `JoinLiveClassroomEndpoint` send `JoinLiveClassroomCommand`, and agree on how a missing display name is handled: 400 or the user ID. Remove the duplicated logic (Gap 3)
+- [ ] T037 When a classroom closes, delete the LiveKit room (`RoomServiceClient.DeleteRoom`) and clear presence (Gap 4)
+- [ ] T038 Decide whether removed participants are blocked from joining again. If so, keep a ban list per classroom (Redis or database), check it in join and connect, and close their SignalR connection (Gap 5)
+- [ ] T039 [P] Give Redis presence and hand-raise keys an expiry, or sweep them when a classroom closes (Gap 6)
+- [ ] T040 [P] Add validators for the GetClassroomMessages limit, Join and GetLiveClassroom; rename `IsSuccess` to `Succeeded` (Gap 8)
+- [ ] T041 Move the access check into one Application service used by all four handlers (Gap 7)
+- [ ] T042 [P] Return ProblemDetails from the join and get endpoints (Gap 9)
+- [ ] T043 Decide whether chat history should be readable after class (an endpoint for Closed classrooms) (Gap 10)
+- [ ] T044 [P] Make `docs/SecretsInits` match `infra/livekit/livekit.yaml`, and consider loading the local LiveKit secret from `.env` instead of committing it (Gap 11)
+- [ ] T045 Classroom frontend: `@microsoft/signalr` and `livekit-client`, video grid, chat, hand queue, moderator controls, a `/live-classes` page. This is a new feature: `/speckit-specify` (Gap 12)
+- [ ] T046 Integration tests: Redis Lua scripts (presence first and last connection, hand queue order), and a two-instance SignalR backplane smoke test
+
+---
+
+## Dependencies & Execution Order
+
+- **Start with T034, then T033.** First write hub tests that show the bug, then fix it.
+- T035 can run alongside T034.
+- Do T036, T040, T041 and T042 after T035, so refactors are covered by tests.
+- T037 should be designed together with 003's T038 (how completion side effects are handled).
+- T038 and T043 need product decisions.
+- T045 depends on T033 (otherwise the client can't chat or raise hands) and on 003's T044 (schedule UI).
+- T046 shares integration-test setup with the other features' integration tasks.
+
+## Notes
+
+- Quality gates for any gap fix: `dotnet format`, `dotnet build`, unit tests, architecture tests.
+- The quality gates passing today **doesn't** show this feature works, because none of them cover it.

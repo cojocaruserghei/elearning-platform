@@ -1,0 +1,118 @@
+---
+
+description: "Task list for Course Sessions (migrated)"
+---
+
+# Tasks: Course Sessions
+
+**Input**: [spec.md](./spec.md), [plan.md](./plan.md)
+
+**Status**: migrated. Tasks T001–T030 describe work **already done**, rebuilt from the code and git
+history (`1ccb072` … `633ad7e`). Tasks T031 and later are **open gaps** found during migration.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **US1** Schedule · **US2** Edit/reschedule · **US3** Start/complete/cancel · **US4** Course sessions · **US5** My sessions
+
+---
+
+## Phase 1: Setup
+
+- [x] T001 `CourseSessions` DbSet in src/EducationPlatform.Infrastructure/Persistence/EducationPlatformDbContext.cs
+
+---
+
+## Phase 2: Foundational
+
+- [x] T002 [P] `CourseSession` entity in src/EducationPlatform.Domain/Entities/CourseSession.cs and `Course.Sessions` collection in Course.cs
+- [x] T003 [P] `CourseSessionStatus` enum in src/EducationPlatform.Domain/Enums/CourseSessionStatus.cs
+- [x] T004 [P] Domain tests (18) in tests/EducationPlatform.UnitTests/Domain/Entities/CourseSessionTests.cs
+- [x] T005 [P] `ICourseSessionRepository` and `CourseSessionWithCourse` in src/EducationPlatform.Application/CourseSessions/{Interfaces,DTO}/
+- [x] T006 `CourseSessionConfiguration` in src/EducationPlatform.Infrastructure/Persistence/Configurations/CourseSessionConfiguration.cs
+- [x] T007 `CourseSessionRepository` with course and enrollment joins in src/EducationPlatform.Infrastructure/Persistence/Repositories/CourseSessionRepository.cs
+- [x] T008 Migration src/EducationPlatform.Infrastructure/Persistence/Migrations/20261201134614_AddCourseSessions.cs
+
+---
+
+## Phase 3: User Story 1 - Schedule a session (P1)
+
+- [x] T009 [P] [US1] Command, Validator, Result, Error (`CourseArchived`) in src/EducationPlatform.Application/CourseSessions/UseCases/Commands/CreateCourseSession/
+- [x] T010 [US1] `CreateCourseSessionCommandHandler` in .../CreateCourseSession/CreateCourseSessionCommandHandler.cs
+- [x] T011 [US1] `POST /api/courses/{CourseId}/sessions` → 201 in src/EducationPlatform.Api/Endpoints/CourseSessions/CreateCourseSessionEndpoint.cs
+- [x] T012 [P] [US1] Handler tests (8) in tests/EducationPlatform.UnitTests/Application/CourseSessions/CreateCourseSessionCommandHandlerTests.cs
+- [x] T013 [P] [US1] Endpoint tests (4) in tests/EducationPlatform.UnitTests/Api/Endpoints/CourseSessions/CreateCourseSessionEndpointTests.cs
+
+---
+
+## Phase 4: User Story 4 - Course sessions list (P1)
+
+- [x] T014 [P] [US4] Query, Result, Error in src/EducationPlatform.Application/CourseSessions/UseCases/Queries/GetCourseSessions/
+- [x] T015 [US4] `GetCourseSessionsQueryHandler` (Admin / owner / Active enrollment) in .../GetCourseSessions/GetCourseSessionsQueryHandler.cs
+- [x] T016 [US4] `GET /api/courses/{CourseId}/sessions` in src/EducationPlatform.Api/Endpoints/CourseSessions/GetCourseSessionsEndpoint.cs
+- [x] T017 [P] [US4] Handler tests (11) in tests/EducationPlatform.UnitTests/Application/CourseSessions/GetCourseSessionsQueryHandlerTests.cs
+- [x] T018 [P] [US4] Endpoint tests (4) in tests/EducationPlatform.UnitTests/Api/Endpoints/CourseSessions/GetCourseSessionsEndpointTests.cs
+
+---
+
+## Phase 5: User Story 2 - Edit and reschedule (P2)
+
+- [x] T019 [P] [US2] Reschedule: Command, Handler, Validator, Result, Error in .../Commands/RescheduleCourseSession/
+- [x] T020 [P] [US2] Update details: Command, Handler, Validator, Result, Error in .../Commands/UpdateCourseSessionDetails/
+- [x] T021 [US2] `PUT .../sessions/{SessionId}/schedule` and `PUT .../sessions/{SessionId}` in src/EducationPlatform.Api/Endpoints/CourseSessions/{Reschedule,UpdateCourseSessionDetails}*Endpoint.cs
+
+---
+
+## Phase 6: User Story 3 - Start, complete, cancel (P1)
+
+- [x] T022 [P] [US3] Cancel: Command, Handler, Validator, Result, Error in .../Commands/CancelCourseSession/
+- [x] T023 [P] [US3] Start: Command, Handler (+ `LiveClassroom.Create`), Validator, Result, Error in .../Commands/StartCourseSession/
+- [x] T024 [P] [US3] Complete: Command, Handler (+ `classroom.Close`, `IClassroomHandRaiseStore.ClearAsync`), Validator, Result, Error in .../Commands/CompleteCourseSession/
+- [x] T025 [US3] `DELETE .../sessions/{SessionId}`, `POST .../start`, `POST .../complete` (+ SignalR `ClassroomClosed`) in src/EducationPlatform.Api/Endpoints/CourseSessions/
+- [x] T026 [US3] Clean up resources when a session completes (commit `633ad7e`)
+
+---
+
+## Phase 7: User Story 5 - My sessions (P2)
+
+- [x] T027 [P] [US5] Query, Result, Error in src/EducationPlatform.Application/CourseSessions/UseCases/Queries/GetMyCourseSessions/
+- [x] T028 [US5] `GetMyCourseSessionsQueryHandler` (role-scoped) in .../GetMyCourseSessions/GetMyCourseSessionsQueryHandler.cs
+- [x] T029 [US5] `GET /api/me/course-sessions` in src/EducationPlatform.Api/Endpoints/CourseSessions/GetMyCourseSessionsEndpoint.cs
+- [x] T030 [US5] Repository methods `GetAll/ByTeacher/ByStudentWithCoursesAsync` in CourseSessionRepository.cs
+
+**Checkpoint**: all five stories are delivered on the API. There is no frontend, and most commands
+are untested.
+
+---
+
+## Phase 8: Open Gaps (found during migration)
+
+These are **not done**. Each one points to a gap in [spec.md](./spec.md#known-gaps).
+
+- [ ] T031 [P] [US3] **Highest priority.** Handler tests for `StartCourseSession` (creates classroom; not Scheduled → error) and `CompleteCourseSession` (closes classroom, clears hands; no classroom; not Live → error) (Gap 1)
+- [ ] T032 [P] [US3] Handler tests for `CancelCourseSession` (Gap 1)
+- [ ] T033 [P] [US2] Handler tests for `RescheduleCourseSession` and `UpdateCourseSessionDetails`, including the wrong-course case (Gap 1)
+- [ ] T034 [P] [US5] Handler tests for `GetMyCourseSessions` for each role (Gap 1)
+- [ ] T035 [P] Return ProblemDetails with a title and detail for the five bare 409 responses (Update, Reschedule, Start, Complete, Cancel) (Gap 3)
+- [ ] T036 [P] Endpoint tests for the six untested endpoints, including the `ClassroomClosed` broadcast on Complete (Gap 2)
+- [ ] T037 [P] [US5] Rename `GetMyCourseSessionsResult.IsSuccess` to `Succeeded`, and drop the explicit `= 1` in `GetMyCourseSessionsError` (Gap 8)
+- [ ] T038 [US3] Move the `ClassroomClosed` broadcast behind an Application interface called from the Complete handler. Decide how to handle a Redis failure after the save, for example best-effort clearing with logging (Gap 9)
+- [ ] T039 [P] [US1] Return 201 from `CreateCourseSessionEndpoint` with a `Location` header (Gap 10)
+- [ ] T040 Decide the time rules (no past scheduling? a start window? auto-complete after `endsAt`? can Live sessions be cancelled?), then implement them. Product decision: `/speckit-clarify` (Gap 4)
+- [ ] T041 Decide whether overlapping sessions should be rejected, per course or per teacher (Gap 5)
+- [ ] T042 [P] Refuse changes to sessions of Archived courses (new `CourseArchived` errors for update, reschedule, start) or document why they are allowed (Gap 6)
+- [ ] T043 [US5] Add a date range and/or paging to "my sessions", and possibly a status filter (Gap 7)
+- [ ] T044 Schedule page and a sessions list on the course details page. This is a new feature: `/speckit-specify` (Gap 11)
+- [ ] T045 Integration tests: repository joins (Active-enrollment filter, course title) and start saving the session and classroom together (Gap 12)
+
+---
+
+## Dependencies & Execution Order
+
+- Do T031–T034 (handler tests) **before** T035, T037, T038 and T042, so those refactors are protected by tests.
+- T040 and T041 need product decisions. T043 may depend on T040 (for example, hiding past sessions).
+- T044 depends on 001's T041 and 002's T033 (frontend course and enrollment work).
+- T045 shares integration-test setup with 001's T042 and 002's T034.
+
+## Notes
+
+- Quality gates for any gap fix: `dotnet format`, `dotnet build`, unit tests, architecture tests.

@@ -1,0 +1,125 @@
+---
+
+description: "Task list for Identity & Users (migrated)"
+---
+
+# Tasks: Identity & Users
+
+**Input**: [spec.md](./spec.md), [plan.md](./plan.md)
+
+**Status**: migrated. Tasks T001–T029 describe work **already done**, rebuilt from the code and git
+history (`d8b121a` … `0d6d03a`). "Done" means the code exists. **No part of it is tested.** Tasks
+T030 and later are **open gaps**.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **US1** Register · **US2** Log in · **US3** Refresh · **US4** Current user · **US5** Admin views users · **US6** Admin changes roles and status
+
+---
+
+## Phase 1: Setup
+
+- [x] T001 ASP.NET Identity with `ApplicationUser : IdentityUser<Guid>` and `IdentityDbContext` (commit `d8b121a`); migration 20261129181545_InitialIdentity.cs
+- [x] T002 `AddBearerToken` (access 15 min, refresh 7 days), password and lockout options in src/EducationPlatform.Infrastructure/DependencyInjection.cs (commit `ff302fb`)
+- [x] T003 `IdentitySeeder`: roles in every environment, `Identity:DevelopmentUsers` in Development only, run at startup (commit `6706820`)
+- [x] T004 Authorization policies `AdminOnly`, `TeacherOrAdmin`, `AuthenticatedUser` in src/EducationPlatform.Api/Program.cs (commit `43d3fbc`)
+
+---
+
+## Phase 2: Foundational
+
+- [x] T005 [P] `ICurrentUser` in src/EducationPlatform.Application/Common/Interfaces/ and `CurrentUser` (claims) in src/EducationPlatform.Api/Services/CurrentUser.cs
+- [x] T006 [P] `IsActive` on `ApplicationUser`, default true; migration 20261130205228_AddUserAccountStatus.cs (commit `d9aa685`)
+- [x] T007 [P] `DisplayName` on `ApplicationUser` with backfill; migration 20261201164421_AddUserDisplayName.cs (commit `8e38fae`)
+- [x] T008 [P] `IUserProfileRepository` and `UserProfileRepository` for display names (commit `938db57`)
+- [x] T009 [P] `IdentityTeacherValidator` implementing 001's `ITeacherValidator` in src/EducationPlatform.Infrastructure/Identity/
+
+---
+
+## Phase 3: User Story 1 - Register (P1)
+
+- [x] T010 [US1] `POST /api/identity/register` creates the user and adds the Student role in one transaction, in src/EducationPlatform.Api/Endpoints/Identity/RegisterEndpoint.cs (commit `471e971`)
+- [x] T011 [US1] Optional display name, defaulting to the email (commit `8e38fae`)
+
+---
+
+## Phase 4: User Story 2 - Log in (P1)
+
+- [x] T012 [US2] `POST /api/identity/login` minimal API with the `IsActive` check and lockout, in src/EducationPlatform.Api/Program.cs (commit `5398200`)
+- [x] T013 [US2] Frontend `authApi.login`, `useLogin` and `tokenStorage` in frontend/education-platform-web/src/features/auth/ (commits `a9e8d7b`, `1da0270`)
+- [x] T014 [US2] Login page with translated errors, and a redirect for users who are already logged in, in src/pages/LoginPage.tsx (commits `74c2ba8`, `b291dd4`)
+
+---
+
+## Phase 5: User Story 3 - Refresh (P1)
+
+- [x] T015 [US3] `POST /api/identity/refresh` with expiry (`TimeProvider`), security-stamp and `IsActive` checks, in src/EducationPlatform.Api/Program.cs (commit `5398200`)
+- [x] T016 [US3] Shared refresh and a single retry on 401 in frontend/education-platform-web/src/lib/api-client.ts (commit `7189c86`)
+
+---
+
+## Phase 6: User Story 4 - Current user (P1)
+
+- [x] T017 [US4] `GET /api/identity/me` (claims only, "for testing purposes") (commit `e4a9605`)
+- [x] T018 [US4] `GET /api/users/me` with profile and roles in src/EducationPlatform.Api/Endpoints/Users/GetCurrentUserEndpoint.cs (commit `9d0c4e4`)
+- [x] T019 [US4] `currentUserApi` and `useCurrentUser` (5-minute stale time) (commit `5b12793`)
+- [x] T020 [US4] `ProtectedRoute` and `RoleProtectedRoute` (commits `a0da262`, `b0957e0`, `0d6d03a`)
+- [x] T021 [US4] `useLogout` (commit `6662cd8`)
+
+---
+
+## Phase 7: User Story 5 - Admin views users (P2)
+
+- [x] T022 [P] [US5] `GET /api/users` with paging (page size 1–100), ordered by email, in src/EducationPlatform.Api/Endpoints/Users/ListUsersEndpoint.cs (commit `4a33e48`)
+- [x] T023 [P] [US5] `GET /api/users/{id}` with lockout fields and roles in src/EducationPlatform.Api/Endpoints/Users/GetUserEndpoint.cs (commit `4a33e48`)
+
+---
+
+## Phase 8: User Story 6 - Admin changes roles and status (P2)
+
+- [x] T024 [US6] `POST /api/users/{id}/roles`: replace roles, block editing yourself, last-admin check, in src/EducationPlatform.Api/Endpoints/Users/UpdateUserRolesEndpoint.cs (commit `4a33e48`)
+- [x] T025 [US6] Update the security stamp when roles change (commits `c51d608`, `bde485d`)
+- [x] T026 [US6] Serializable transaction around the role change and the last-admin check
+- [x] T027 [US6] `PUT /api/users/{id}/status`: block deactivating yourself, last *active* admin check, in src/EducationPlatform.Api/Endpoints/Users/UpdateUserStatusEndpoint.cs (commit `e8577b7`)
+- [x] T028 [US6] Save `IsActive` and the new security stamp together
+- [x] T029 [US6] Refuse inactive users at login and refresh (commit `d9aa685`)
+
+**Checkpoint**: all six stories exist on the API, and stories 2–4 also exist in the frontend.
+**Nothing is checked by tests.**
+
+---
+
+## Phase 9: Open Gaps (found during migration)
+
+These are **not done**. Each one points to a gap in [spec.md](./spec.md#known-gaps).
+
+- [ ] T030 **CRITICAL** [US6] Write a test showing that removing Admin from the only active admin succeeds while an inactive admin exists, then count only **active** admins in `UpdateUserRolesEndpoint` (Gap 1)
+- [ ] T031 [P] Set `DisplayName` in `IdentitySeeder` (from configuration, or the email), and fill it in for existing dev users whose name is empty (Gap 2)
+- [ ] T032 [P] Tests before any refactor: register, login (inactive, locked out, wrong password), refresh (expired, changed stamp, inactive), role and status rules, `CurrentUser`, `IdentityTeacherValidator`, seeder. Use integration tests where `UserManager` is hard to mock (Gap 8)
+- [ ] T033 Decide how fast access must end. Options: a server-side logout that updates the security stamp, refresh-token rotation, and an `IsActive` or stamp check on each request (for example cached in Redis), or shorter access tokens. Product and security decision (Gap 3)
+- [ ] T034 Move the logic into Application use cases behind an `IIdentityService` interface: Register, Login, Refresh, GetCurrentUser, ListUsers, GetUser, UpdateUserRoles, UpdateUserStatus, each with Command or Query, Handler, Validator, Result and Error. Turn login and refresh into FastEndpoints classes. Do this after T032 (Gap 4)
+- [ ] T035 Return 409 (last admin) and 403 or 409 (editing yourself) with ProblemDetails, and refresh failures as 401 ProblemDetails. Update the frontend at the same time if it reads these errors (Gap 5)
+- [ ] T036 [P] Add rate limiting to login, register and refresh (ASP.NET `AddRateLimiter`), and decide on email confirmation (Gap 6)
+- [ ] T037 [P] Use one 401 message for every login failure, and consider a dummy password hash for unknown users so timing doesn't reveal them (Gap 7)
+- [ ] T038 [P] Remove `GET /api/identity/me` once nothing uses it, add `DTO/` request and response types, use `PUT` for roles (or record why `POST` is kept), and return stored role names. Contract change: Backend first, then Frontend (Gap 9)
+- [ ] T039 [US5] Add a search (email or display name), a role filter, display names and roles to the user list and detail, and an admin unlock endpoint (Gap 10)
+- [ ] T040 Registration, admin user-management and profile pages. This is a new feature: `/speckit-specify` (Gap 11)
+- [ ] T041 Decide whether tokens stay in `localStorage` or move to memory plus an HttpOnly refresh cookie. Platform, Backend and Frontend work together (Gap 12)
+- [ ] T042 [P] Remove `.AddApiEndpoints()` from DependencyInjection.cs, or record why it's kept (Gap 13)
+- [ ] T043 [P] Limit `DisplayName` to 256 characters in configuration (with a migration) and in register validation (Gap 14)
+
+---
+
+## Dependencies & Execution Order
+
+- **Start with T030** (small, critical, test first). T031 can run at the same time.
+- Do T032 before T034, T035 and T038, so refactors are covered by tests.
+- T033 and T041 are security decisions to make together: a cookie-based refresh token changes how logout and revocation work.
+- T035 and T038 change the API contract: the Backend agent goes first, then the Frontend agent updates `features/auth/types.ts`.
+- T040 depends on T038 (stable contracts) and on 001's T041 (frontend patterns).
+- T043 needs an EF migration in src/EducationPlatform.Infrastructure/Persistence/Migrations/.
+
+## Notes
+
+- Quality gates for any gap fix: `dotnet format`, `dotnet build`, unit tests, architecture tests. Also `npm run lint` and `npm run build` when the frontend changes.
+- Never commit development passwords. They belong in user secrets (`docs/SecretsInits`).

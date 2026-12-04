@@ -1,0 +1,98 @@
+---
+
+description: "Task list for Enrollments (migrated)"
+---
+
+# Tasks: Enrollments
+
+**Input**: [spec.md](./spec.md), [plan.md](./plan.md)
+
+**Status**: migrated. Tasks T001–T025 describe work **already done**, rebuilt from the code and git
+history (`727f50b` … `8ca648e`). Tasks T026 and later are **open gaps** found during migration.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **US1** Enroll · **US2** Withdraw · **US3** My enrollments
+
+---
+
+## Phase 1: Setup
+
+- [x] T001 `Enrollments` DbSet in src/EducationPlatform.Infrastructure/Persistence/EducationPlatformDbContext.cs
+
+---
+
+## Phase 2: Foundational
+
+- [x] T002 [P] `Enrollment` entity (`Create`, `Withdraw`, `Reactivate`, `Course` navigation) in src/EducationPlatform.Domain/Entities/Enrollment.cs
+- [x] T003 [P] `EnrollmentStatus` enum in src/EducationPlatform.Domain/Enums/EnrollmentStatus.cs
+- [x] T004 [P] Domain tests (8) in tests/EducationPlatform.UnitTests/Domain/Entities/EnrollmentTests.cs
+- [x] T005 [P] `IEnrollmentRepository` and `EnrollmentWithCourse` in src/EducationPlatform.Application/Enrollments/{Interfaces,DTO}/
+- [x] T006 `EnrollmentConfiguration` (unique (CourseId, StudentId), indexes, foreign keys with Restrict) in src/EducationPlatform.Infrastructure/Persistence/Configurations/EnrollmentConfiguration.cs
+- [x] T007 `EnrollmentRepository` with the paged projection in src/EducationPlatform.Infrastructure/Persistence/Repositories/EnrollmentRepository.cs
+- [x] T008 Migration src/EducationPlatform.Infrastructure/Persistence/Migrations/20261201120402_AddEnrollments.cs
+- [x] T009 Fix the leftover `CourseId1` relationship: migration 20261201210458_FixEnrollmentCourseRelationship.cs
+
+---
+
+## Phase 3: User Story 1 - Enroll (P1)
+
+- [x] T010 [P] [US1] `EnrollStudentCommand`, `Validator`, `Result`, `Error` in src/EducationPlatform.Application/Enrollments/UseCases/Commands/EnrollStudent/
+- [x] T011 [US1] `EnrollStudentCommandHandler` (Student only, Published only, reactivate if withdrawn) in .../EnrollStudent/EnrollStudentCommandHandler.cs
+- [x] T012 [US1] `DuplicateEnrollmentException` in src/EducationPlatform.Application/Enrollments/Exceptions/, raised from `SaveChangesAsync` in EducationPlatformDbContext.cs and caught by the handler
+- [x] T013 [US1] `POST /api/courses/{id}/enrollments` → 201 / 403 / 404 / 409 in src/EducationPlatform.Api/Endpoints/Enrollments/EnrollStudentEndpoint.cs
+- [x] T014 [P] [US1] Handler tests (11, including concurrent duplicate and reactivation) in tests/EducationPlatform.UnitTests/Application/Enrollments/EnrollStudentCommandHandlerTests.cs
+- [x] T015 [P] [US1] Endpoint tests (4) in tests/EducationPlatform.UnitTests/Api/Endpoints/Enrollments/EnrollStudentEndpointTests.cs
+
+**Checkpoint**: students can enroll, and duplicates are rejected even when requests race.
+
+---
+
+## Phase 4: User Story 2 - Withdraw (P1)
+
+- [x] T016 [P] [US2] Command, Validator, Result, Error in src/EducationPlatform.Application/Enrollments/UseCases/Commands/WithdrawEnrollment/
+- [x] T017 [US2] `WithdrawEnrollmentCommandHandler` in .../WithdrawEnrollment/WithdrawEnrollmentCommandHandler.cs
+- [x] T018 [US2] `DELETE /api/courses/{id}/enrollments` → 204 / 403 / 404 / 409 in src/EducationPlatform.Api/Endpoints/Enrollments/WithdrawEnrollmentEndpoint.cs
+- [x] T019 [P] [US2] Handler tests (7) in tests/EducationPlatform.UnitTests/Application/Enrollments/WithdrawEnrollmentCommandHandlerTests.cs
+- [x] T020 [P] [US2] Endpoint tests (4) in tests/EducationPlatform.UnitTests/Api/Endpoints/Enrollments/WithdrawEnrollmentEndpointTests.cs
+
+---
+
+## Phase 5: User Story 3 - My enrollments (P2)
+
+- [x] T021 [P] [US3] Query, Validator (page ≥ 1, size 1–100), Result in src/EducationPlatform.Application/Enrollments/UseCases/Queries/GetMyEnrollments/
+- [x] T022 [US3] `GetMyEnrollmentsQueryHandler` in .../GetMyEnrollments/GetMyEnrollmentsQueryHandler.cs
+- [x] T023 [US3] `GET /api/me/enrollments` (calculates TotalPages, catches UnauthorizedAccessException → 403) in src/EducationPlatform.Api/Endpoints/Enrollments/GetMyEnrollmentsEndpoint.cs
+- [x] T024 [P] [US3] Handler tests (5) in tests/EducationPlatform.UnitTests/Application/Enrollments/GetMyEnrollmentsQueryHandlerTests.cs
+- [x] T025 [P] [US3] Endpoint tests (4) in tests/EducationPlatform.UnitTests/Api/Endpoints/Enrollments/GetMyEnrollmentsEndpointTests.cs
+
+**Checkpoint**: all three stories are delivered on the API. There is no frontend.
+
+---
+
+## Phase 6: Open Gaps (found during migration)
+
+These are **not done**. Each one points to a gap in [spec.md](./spec.md#known-gaps).
+
+- [ ] T026 [US3] Replace the `UnauthorizedAccessException` in `GetMyEnrollmentsQueryHandler` with a result error, and drop the try/catch in `GetMyEnrollmentsEndpoint` (Gap 1)
+- [ ] T027 [P] [US3] Move the `TotalPages` calculation into `GetMyEnrollmentsResult` to match `GetCoursesResult` (Gap 2)
+- [ ] T028 [P] [US1] Return 201 from `EnrollStudentEndpoint` with `Send.CreatedAtAsync` and a `Location` header. First decide what URL it should point to (Gap 3)
+- [ ] T029 [P] [US1] Add an endpoint test for the `CourseNotAvailable` 409 response, separate from `AlreadyEnrolled` (Gap 8)
+- [ ] T030 Decide and specify what happens to enrollments when a course is unpublished or archived, then implement it. This needs a product decision; start with `/speckit-clarify` (Gap 5)
+- [ ] T031 Decide whether re-enrolling should keep the first enrollment date and withdrawal history (for example a separate `FirstEnrolledAt` or a history table) (Gap 4)
+- [ ] T032 Course roster for teachers and admins (`GET /api/courses/{id}/enrollments`). This is a new feature: `/speckit-specify` (Gap 6)
+- [ ] T033 Student frontend: enroll and withdraw buttons on the course details page, a "My courses" page, and a real dashboard count. This is a new feature: `/speckit-specify` (Gap 7)
+- [ ] T034 Integration test for the unique index and the concurrent-duplicate path against PostgreSQL (Gap 9)
+
+---
+
+## Dependencies & Execution Order
+
+- T026–T029 are independent of each other and can run in parallel.
+- T030 and T031 need product decisions before any code is written.
+- T032 and T033 are separate features. T033 also depends on the frontend work in 001 (course details page).
+- T034 shares integration-test setup with 001's T042.
+
+## Notes
+
+- Quality gates for any gap fix: `dotnet format`, `dotnet build`, unit tests, architecture tests.

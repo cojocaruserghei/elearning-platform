@@ -1,0 +1,283 @@
+# Feature Specification: Course Sessions
+
+**Feature Branch**: `feature/course_sessions` (historical; merged into `main`)
+
+**Created**: 2026-12-04
+
+**Status**: migrated
+
+**Input**: Reverse-engineered from existing code. Sources:
+- `src/EducationPlatform.Domain/Entities/CourseSession.cs`
+- `src/EducationPlatform.Application/CourseSessions/`
+- `src/EducationPlatform.Api/Endpoints/CourseSessions/`
+- `CourseSessionRepository`
+- the unit tests in `tests/EducationPlatform.UnitTests/**/CourseSessions/`
+
+**Depends on**:
+- [001-course-management](../001-course-management/spec.md): sessions belong to a course, and the course's teacher manages them.
+- [002-enrollments](../002-enrollments/spec.md): students see the sessions of courses they're actively enrolled in.
+
+**Used by**: LiveClassrooms (not yet migrated). Starting a session opens its live classroom, and
+completing it closes the classroom.
+
+> This spec describes what the system **does today**. Behavior that looks unintended or undefined is
+> listed under [Known Gaps](#known-gaps) rather than corrected here.
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Schedule a session (Priority: P1)
+
+A course's teacher, or an admin, adds a scheduled lesson to a course: a title, optional description,
+and start and end times.
+
+**Why this priority**: Sessions are the lessons of a course. Live classes can't happen without them.
+
+**Independent Test**: As the course's teacher, call `POST /api/courses/{courseId}/sessions` with a
+title and a valid time range. The response is 201 with a Scheduled session.
+
+**Acceptance Scenarios**:
+
+1. **Given** the owning Teacher or an Admin and a Draft or Published course, **When** they create a session with a title and `endsAt > startsAt`, **Then** a Scheduled session is created (201).
+2. **Given** an Archived course, **When** a session is created, **Then** 409 "Course is archived."
+3. **Given** `endsAt <= startsAt`, an empty title, a title over 200 characters, or a description over 4000 characters, **When** submitted, **Then** validation fails (400).
+4. **Given** another teacher's course or a Student, **When** they create a session, **Then** 403.
+5. **Given** a course ID that doesn't exist, **When** a session is created, **Then** 404.
+
+---
+
+### User Story 2 - Edit or reschedule a session (Priority: P2)
+
+The teacher or an admin changes a scheduled session's title and description, or moves it to a new
+time.
+
+**Why this priority**: Schedules change. A session that can't be moved has to be cancelled and
+created again.
+
+**Independent Test**: Reschedule a Scheduled session (`PUT .../sessions/{id}/schedule`) or edit its
+details (`PUT .../sessions/{id}`). Both return 204, and the list shows the new values.
+
+**Acceptance Scenarios**:
+
+1. **Given** a Scheduled session, **When** the owning Teacher or an Admin updates its title and description, **Then** they are saved trimmed (204).
+2. **Given** a Scheduled session, **When** they reschedule it with `endsAt > startsAt`, **Then** the new times are saved (204).
+3. **Given** a session that is Live, Completed or Cancelled, **When** someone edits or reschedules it, **Then** 409 (no message body).
+4. **Given** a session ID that belongs to a different course than the one in the URL, **When** someone acts on it, **Then** 404.
+
+---
+
+### User Story 3 - Run a session: start, complete, cancel (Priority: P1)
+
+The teacher or an admin starts a scheduled session, which opens its live classroom. Afterwards they
+complete it, which closes the classroom. A session that won't take place can be cancelled while it is
+still Scheduled.
+
+**Why this priority**: Starting a session is how a live class begins.
+
+**Independent Test**: Start a Scheduled session: 204, the session is Live, and a LiveClassroom exists.
+Complete it: 204, the session is Completed, the classroom is closed, and connected clients receive
+`ClassroomClosed`.
+
+**Acceptance Scenarios**:
+
+1. **Given** a Scheduled session, **When** the owning Teacher or an Admin starts it, **Then** it becomes Live and a new LiveClassroom is created for it (204).
+2. **Given** a Live session, **When** they complete it, **Then** it becomes Completed, its classroom is closed, the classroom's raised hands are cleared from Redis, and a SignalR `ClassroomClosed` message is sent to the `classroom-{id}` group (204).
+3. **Given** a Scheduled session, **When** they cancel it (`DELETE .../sessions/{id}`), **Then** it becomes Cancelled (204). The record is kept.
+4. **Given** a session that isn't Scheduled, **When** someone starts or cancels it, **Then** 409. **Given** a session that isn't Live, **When** someone completes it, **Then** 409.
+5. **Given** another teacher's course or a Student, **When** they try any of these, **Then** 403.
+
+---
+
+### User Story 4 - See a course's sessions (Priority: P1)
+
+Anyone involved in a course sees all of its sessions in time order: the teacher, an admin, or an
+actively enrolled student.
+
+**Why this priority**: This is how students find out when lessons take place.
+
+**Independent Test**: As an enrolled student, call `GET /api/courses/{courseId}/sessions`. The response
+is 200 with the sessions ordered by `startsAt`.
+
+**Acceptance Scenarios**:
+
+1. **Given** an Admin, **When** they request any course's sessions, including an archived course, **Then** all sessions are returned, earliest `startsAt` first.
+2. **Given** the owning Teacher, **When** they request the sessions, **Then** all sessions are returned. **Given** another teacher, **Then** 403.
+3. **Given** a Student with an **Active** enrollment, **When** they request the sessions, **Then** all sessions are returned, in every status.
+4. **Given** a Student who is not enrolled or has withdrawn, **When** they request the sessions, **Then** 403.
+5. **Given** a course ID that doesn't exist, **Then** 404. **Given** a course with no sessions, **Then** an empty list.
+
+---
+
+### User Story 5 - My schedule across courses (Priority: P2)
+
+Each user sees one combined list of sessions from all the courses they're part of, with each
+course's title.
+
+**Why this priority**: This is the data behind a "Schedule" page. The page itself isn't built yet.
+
+**Independent Test**: Call `GET /api/me/course-sessions` as each role and check the set returned.
+
+**Acceptance Scenarios**:
+
+1. **Given** an Admin, **When** they request their schedule, **Then** every session in the system is returned.
+2. **Given** a Teacher, **When** they request their schedule, **Then** sessions of all courses they own are returned.
+3. **Given** a Student, **When** they request their schedule, **Then** sessions of courses they're **actively** enrolled in are returned.
+4. **Given** any role, **Then** results are ordered by `startsAt` ascending, include every status, and are not paged.
+5. **Given** a user with no recognized role, **Then** 403.
+
+---
+
+### Edge Cases
+
+- A session can be created or rescheduled with a start time in the past. Nothing checks against the current time.
+- A session can be started at any time, even long before `startsAt` or after `endsAt`.
+- A Live session that is never completed stays Live forever. Nothing completes it automatically.
+- A Live session can't be cancelled. It can only be completed.
+- Sessions of a course may overlap each other. Nothing prevents it.
+- Only *creating* a session checks for an archived course. Existing sessions of an archived course can still be edited, rescheduled, started, completed or cancelled.
+- Students with an active enrollment still see sessions after the course is unpublished.
+- "Cancel" uses HTTP `DELETE`, but nothing is deleted; the session becomes Cancelled.
+- Each session can have only one live classroom (unique `CourseSessionId` in `LiveClassrooms`). Because only a Scheduled session can be started, a second classroom is never created.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: Only the owning Teacher of a course or an Admin MUST be able to create, edit, reschedule, start, complete or cancel its sessions.
+- **FR-002**: Creating a session MUST be refused for Archived courses. Draft and Published courses are allowed.
+- **FR-003**: A session MUST have a title (1–200 characters after trimming), an optional description (up to 4000 characters), and `endsAt` strictly after `startsAt`.
+- **FR-004**: New sessions MUST start as Scheduled.
+- **FR-005**: Editing, rescheduling, starting and cancelling MUST be allowed only while Scheduled. Completing MUST be allowed only while Live.
+- **FR-006**: Starting a session MUST create its LiveClassroom in the same save.
+- **FR-007**: Completing a session MUST close its LiveClassroom (if any), clear the classroom's raised hands, and tell connected clients `ClassroomClosed`.
+- **FR-008**: Every action on a session MUST check that the session belongs to the course in the URL, and answer 404 if it doesn't.
+- **FR-009**: The course session list MUST be visible to Admins, the owning Teacher, and students with an Active enrollment, ordered by `startsAt`.
+- **FR-010**: "My sessions" MUST return all sessions for Admin, sessions of own courses for Teacher, and sessions of actively enrolled courses for Student, with each course's title.
+- **FR-011**: Sessions MUST NOT be hard-deleted. Cancelling replaces deletion.
+- **FR-012**: All times MUST come from server UTC time (`TimeProvider`).
+
+### Key Entities
+
+- **CourseSession** (`Domain/Entities/CourseSession.cs`): ID, CourseId, Title, optional Description,
+  StartsAt, EndsAt, Status, CreatedAt, UpdatedAt. Methods: `Create`, `UpdateDetails`, `Reschedule`,
+  `Start`, `Complete`, `Cancel`. It belongs to **Course** (`Course.Sessions`).
+- **CourseSessionStatus** (enum): `Scheduled = 1`, `Live = 2`, `Completed = 3`, `Cancelled = 4`.
+- **CourseSessionWithCourse** (Application read model): a session plus its course title.
+- **LiveClassroom** (owned by the LiveClassrooms feature): created when a session starts and closed
+  when it completes.
+
+## Roles & Access *(mandatory)*
+
+| Action | Admin | Teacher | Student | Ownership rule |
+|--------|-------|---------|---------|----------------|
+| Create / edit / reschedule | ✅ | ✅ own course | ❌ (403) | `course.TeacherId == current user` |
+| Start / complete / cancel | ✅ | ✅ own course | ❌ (403) | same |
+| List a course's sessions | ✅ any course | ✅ own course | ✅ if Active enrollment | otherwise 403 |
+| My sessions | ✅ all | ✅ own courses | ✅ enrolled courses | — |
+
+All endpoints use the `AuthenticatedUser` policy. Role and ownership checks happen in the handlers.
+
+## Business Rules & State Transitions
+
+```text
+   create
+     │
+     ▼
+ Scheduled ── start ──► Live ── complete ──► Completed
+     │         (opens         (closes classroom,
+     │       LiveClassroom)    clears hands, notifies)
+   cancel
+     ▼
+ Cancelled
+
+ Scheduled only: edit details, reschedule
+```
+
+- **BR-001**: Start, cancel, edit and reschedule need Scheduled, or 409.
+- **BR-002**: Complete needs Live, or 409.
+- **BR-003**: Completed and Cancelled are final.
+- **BR-004**: The handlers return a typed error for each of these. The entity also throws
+  `InvalidOperationException` (state) or `ArgumentException` (time range or title) as a backstop.
+
+## API Surface
+
+| Operation | Route | Success | Failures |
+|-----------|-------|---------|----------|
+| Create | `POST /api/courses/{courseId}/sessions` | 201 + session | 400, 403, 404, 409 archived (ProblemDetails) |
+| List course sessions | `GET /api/courses/{courseId}/sessions` | 200 `{ sessions: [...] }` | 403, 404 |
+| Edit details | `PUT /api/courses/{courseId}/sessions/{sessionId}` | 204 | 400, 403, 404, 409 (bare) |
+| Reschedule | `PUT /api/courses/{courseId}/sessions/{sessionId}/schedule` | 204 | 400, 403, 404, 409 (bare) |
+| Start | `POST /api/courses/{courseId}/sessions/{sessionId}/start` | 204 | 403, 404, 409 (bare) |
+| Complete | `POST /api/courses/{courseId}/sessions/{sessionId}/complete` | 204 + SignalR `ClassroomClosed` | 403, 404, 409 (bare) |
+| Cancel | `DELETE /api/courses/{courseId}/sessions/{sessionId}` | 204 | 403, 404, 409 (bare) |
+| My sessions | `GET /api/me/course-sessions` | 200 `{ sessions: [...] }` | 403 |
+
+All endpoints use the `AuthenticatedUser` policy. "Course not found", "session not found" and
+"session belongs to another course" all return 404.
+
+## Data & Migrations
+
+- **Table**: `CourseSessions`, created by `20261201134614_AddCourseSessions`.
+- **Columns**: `Title` (required, max 200), `Description` (max 4000), `Status` (stored as an integer),
+  and the time columns.
+- **Foreign key**: `CourseId` → `Courses`, delete restricted (configured from `Course.Sessions`).
+- **Indexes**: `CourseId`, `StartsAt`.
+- **Database checks**: there is no check constraint for `EndsAt > StartsAt`. Only the validator and
+  the entity enforce it.
+- **Retention**: rows are never deleted.
+
+## Realtime Behavior
+
+- **Live updates**: completing a session sends `ClassroomClosed(classroomId)` to the SignalR group
+  `classroom-{classroomId:N}`, using `IHubContext<ClassroomHub>` in `CompleteCourseSessionEndpoint`.
+- **Video**: starting a session creates the `LiveClassroom` record. Creating the LiveKit room and
+  issuing tokens belong to the LiveClassrooms feature.
+
+## Frontend Experience
+
+**Not implemented.** The `/schedule` route renders a `PlaceholderPage`. No code calls the session
+endpoints, and the course details page doesn't list sessions.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: Every allowed status change in the diagram succeeds and every forbidden one returns 409. The domain tests cover this. **The Start, Complete, Cancel, Reschedule and Update handlers have no tests** (Gap 1).
+- **SC-002**: Starting a session always creates exactly one LiveClassroom, and completing it always closes the classroom.
+- **SC-003**: Students see sessions only for courses they're actively enrolled in. Covered for the course list by `GetCourseSessionsQueryHandlerTests`; not covered for "my sessions".
+- **SC-004**: An action never succeeds on a session through a different course's URL.
+
+## Assumptions
+
+- Teachers start and complete sessions by hand. Nothing does it automatically based on time.
+- Scheduling in the past is allowed, perhaps to record a lesson after it happened. Nothing documents
+  whether that is intended.
+- Admins see every session in "my sessions". That is fine while data is small, but there is no limit.
+
+## Known Gaps
+
+1. **Most handlers have no tests.** Only Create and GetCourseSessions have them. **Start** and
+   **Complete**, the two that change LiveClassrooms and Redis, have none. Neither do Cancel,
+   Reschedule, UpdateDetails or GetMyCourseSessions.
+2. **Most endpoints have no tests.** Only Create and GetCourseSessions have them.
+3. **Most 409 responses have no message.** Update, Reschedule, Start, Complete and Cancel answer with
+   a bare `Send.ErrorsAsync(409)`. Create and every Courses endpoint return ProblemDetails with a title
+   and detail.
+4. **No time rules.** Sessions can be scheduled in the past and started at any time. Nothing
+   completes or flags Live sessions whose `endsAt` has passed, and a Live session can't be cancelled.
+5. **No overlap check** between sessions of the same course or teacher.
+6. **The archived-course check only covers creating.** Sessions of an archived course can still be
+   edited, rescheduled, started, completed and cancelled.
+7. **"My sessions" has no limits.** There is no paging or date range; an Admin receives every session
+   in the system, and every role receives completed and cancelled sessions.
+8. **Inconsistent result naming.** `GetMyCourseSessionsResult` uses `IsSuccess`; every other result
+   uses `Succeeded`. `GetMyCourseSessionsError` is the only error enum with an explicit `= 1`.
+9. **Completion side effects are split up.**
+   - The SignalR `ClassroomClosed` message is sent from the endpoint, outside the handler. Calling the
+     handler from anywhere else would skip it.
+   - Raised hands are cleared from Redis *after* the database save. If Redis fails, the session is
+     Completed but stale raised hands remain, and the request still fails with an error.
+10. **The create response is built by hand.** It returns 201 without a `Location` header, by setting
+    the status and writing JSON directly.
+11. **No frontend.** `/schedule` is a placeholder, and the course details page doesn't list sessions.
+12. **No integration tests** for the repository joins (enrollment filter, course titles) or for
+    starting a session creating a classroom in the same database transaction.
