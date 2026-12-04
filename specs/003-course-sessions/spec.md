@@ -32,6 +32,11 @@ completing it closes the classroom.
 - Q: What happens to a session still Live after its end time? → A: Nothing automatic. It stays Live until the teacher or an admin completes it. This is intended.
 - Q: Should a session that overlaps another session be refused? → A: Yes, per teacher. Create and reschedule return 409 when the new time range overlaps another Scheduled or Live session of any course taught by the same teacher.
 - Q: Can sessions of an archived course still be changed? → A: No. Every session command (create, edit, reschedule, start, complete, cancel) returns 409 "Course is archived."
+- Q: What does the calendar (010) need from "my sessions"? → A: A required date range (at most 62 days), an optional status filter, ordering by `startsAt`, and `teacherDisplayName` and `liveClassroomId` on each item. *(Flow modeling 2026-12-04.)*
+- Q: Must the teacher explain a reschedule or cancellation? → A: Yes. A required reason of 1–500 characters, stored on the session and sent to students. *(Flow modeling 2026-12-04.)*
+- Q: Are students notified about session changes? → A: Always, on create, reschedule and cancel, in the app and by email (email opt-out applies). No "notify" checkbox. *(Flow modeling 2026-12-04.)*
+- Q: Is a session recorded? → A: Always. Starting a session starts the recording (013); a recording failure never blocks the start. *(Flow modeling 2026-12-04.)*
+- Q: What happens to invitations when the course starts? → A: The first time any session of a course starts, all Pending invitations (008) expire in the same save. *(Flow modeling 2026-12-04.)*
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -175,6 +180,11 @@ course's title.
 - **FR-010**: "My sessions" MUST return all sessions for Admin, sessions of own courses for Teacher, and sessions of actively enrolled courses for Student, with each course's title.
 - **FR-011**: Sessions MUST NOT be hard-deleted. Cancelling replaces deletion.
 - **FR-012**: All times MUST come from server UTC time (`TimeProvider`).
+- **FR-013**: `GET /api/me/course-sessions` MUST require `from` and `to` (span at most 62 days, else 400), accept an optional `status` filter, order by `startsAt`, and include `teacherDisplayName` and `liveClassroomId` (when Live) on each item. *(Flow modeling 2026-12-04; not implemented yet, see Gap 7.)*
+- **FR-014**: Reschedule and cancel MUST require a `reason` of 1–500 characters, stored as the session's `LastChangeReason`. *(Flow modeling 2026-12-04; not implemented yet, see Gap 13.)*
+- **FR-015**: Create, reschedule and cancel MUST notify the course's Active-enrollment students through an Application `ISessionChangeNotifier` called by the use case, stored in the same save ([011](../011-notifications/spec.md)). The notification carries the description (create) or the reason. *(Flow modeling 2026-12-04; not implemented yet, see Gap 14.)*
+- **FR-016**: Start MUST start the session recording through `ISessionRecorder` ([013](../013-session-recordings/spec.md)) after the session and classroom are saved. A recording failure MUST NOT fail the start. *(Flow modeling 2026-12-04; not implemented yet, see Gap 15.)*
+- **FR-017**: The first start of any session of a course MUST expire the course's Pending invitations ([008](../008-course-invitations/spec.md)) in the same save. *(Flow modeling 2026-12-04; not implemented yet, see Gap 15.)*
 
 ### Key Entities
 
@@ -307,3 +317,11 @@ endpoints, and the course details page doesn't list sessions.
 11. **No frontend.** `/schedule` is a placeholder, and the course details page doesn't list sessions.
 12. **No integration tests** for the repository joins (enrollment filter, course titles) or for
     starting a session creating a classroom in the same database transaction.
+13. **No change reason.** FR-014 requires a reason on reschedule and cancel: request fields, validators,
+    a `LastChangeReason` column and a migration.
+14. **Nobody is notified.** FR-015 needs `ISessionChangeNotifier` and 011.
+15. **Start has no side effects beyond the classroom.** FR-016 (recording, 013) and FR-017 (invitation
+    expiry, 008) are missing.
+
+> The frontend (Gap 11) is now specified in [007-course-management-ui](../007-course-management-ui/spec.md)
+> (teacher session management) and [010-schedule-ui](../010-schedule-ui/spec.md) (calendar).

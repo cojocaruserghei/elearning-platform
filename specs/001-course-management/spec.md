@@ -26,6 +26,9 @@
 - Q: Can an enrolled student still open a course after it is unpublished or archived? → A: Yes. Students with an Active enrollment can list and open the course, read-only, in any status. Other students see only Published courses.
 - Q: Can a course with actively enrolled students be unpublished? → A: Yes. Unpublishing stays allowed. It stops new enrollments, and enrolled students keep read-only access.
 - Q: Can an archived course be brought back? → A: Yes, by an admin only. Restoring moves the course back to Draft. Cancelled sessions stay cancelled, and enrollments are kept.
+- Q: Can a teacher delete a Draft created by mistake? → A: Yes, the owning teacher or an admin, only while the course is Draft and has no sessions, no enrollments and no materials (012). Otherwise 409 "archive it instead". *(Flow modeling 2026-12-04.)*
+- Q: Can the course description be formatted? → A: Yes, as Markdown, rendered safely. The 4000-character limit counts the Markdown source. *(Flow modeling 2026-12-04.)*
+- Q: What happens to pending invitations (008) when a course is unpublished or archived? → A: They are revoked for good, in the same save. *(Flow modeling 2026-12-04.)*
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -169,10 +172,13 @@ back to the list.
 - **FR-011**: The list response MUST include the total count, page number, page size and total pages.
 - **FR-012**: Viewing a single course MUST follow the same visibility rules as the list, and courses the user can't see MUST return 404.
 - **FR-013**: Status conflicts MUST return 409 with a ProblemDetails body that explains the rule.
-- **FR-014**: Courses MUST NOT be hard-deleted. Archiving takes their place.
+- **FR-014**: Courses MUST NOT be hard-deleted, except per FR-014a. Archiving takes their place.
+- **FR-014a**: The owning Teacher or an Admin MUST be able to delete a Draft course that has no sessions, no enrollments and no materials (`DELETE /api/courses/{id}` → 204). Otherwise 409 ProblemDetails "Course has content; archive it instead." *(Flow modeling 2026-12-04; not implemented yet, see Gap 15. UI in [007](../007-course-management-ui/spec.md).)*
 - **FR-015**: The frontend MUST show the paged list (10 per page) with loading, error with retry, and empty states, and a details page with a link back to the list.
 - **FR-016**: Course screens MUST be reachable only by signed-in users (`ProtectedRoute`) and appear in the navigation for Admin, Teacher and Student.
 - **FR-017**: All course screen text MUST go through i18next (`courses.*` and `common.*` keys).
+- **FR-018**: The course description MUST be treated as Markdown and rendered without raw HTML on every screen ([007](../007-course-management-ui/spec.md), [006](../006-public-course-catalog/spec.md)). *(Flow modeling 2026-12-04.)*
+- **FR-019**: Unpublishing or archiving a course MUST revoke all its Pending invitations ([008](../008-course-invitations/spec.md)) in the same save. *(Flow modeling 2026-12-04; not implemented yet, see Gap 16.)*
 
 ### Key Entities
 
@@ -317,3 +323,10 @@ Found while migrating. Gaps 1–10 are facts about the current code. Gaps 11–1
     get-by-ID queries.
 14. **Archiving can't be undone.** FR-007a requires an admin-only restore to Draft. The domain's
     `Course` has no method for it, and the `Archived` guard would need an exception for it.
+15. **Draft courses can't be deleted.** FR-014a allows deleting an empty Draft. There's no domain
+    method, use case or endpoint, and the repository has no "has sessions, enrollments or materials" check.
+16. **Unpublish and archive don't touch invitations.** FR-019 requires revoking Pending invitations.
+    This depends on 008's `CourseInvitation`.
+
+> Frontend course management (Gap 8) is now specified in [007-course-management-ui](../007-course-management-ui/spec.md).
+> The public catalog is [006-public-course-catalog](../006-public-course-catalog/spec.md).

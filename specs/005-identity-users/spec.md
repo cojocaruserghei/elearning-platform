@@ -35,6 +35,8 @@ of it has been checked by running it.
 - Q: Must a new user confirm their email before logging in? → A: No. Email confirmation is out of scope until the platform can send email.
 - Q: How many login, register and refresh attempts per IP address before a 429? → A: 10 per minute per IP, counted separately for each endpoint, with a `Retry-After` header.
 - Q: How does a user who forgot their password get back into their account? → A: Out of scope for now. There's no self-service or admin-driven recovery, and this is a known limitation.
+- Q: Does registering log the user in? → A: Yes. Register returns the same result as login (access token, and the refresh cookie once FR-006b is built), so the public catalog flow (006) continues without a second login. *(Flow modeling 2026-12-04.)*
+- Q: Where do profile fields (avatar, bio, preferred language, registration date) and the user pages belong? → A: In [014-user-profiles](../014-user-profiles/spec.md), which also takes over Gaps 10 and 11. *(Flow modeling 2026-12-04.)*
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -176,6 +178,7 @@ returns 200. The user's old refresh token is then refused.
 ### Functional Requirements
 
 - **FR-001**: Anyone MUST be able to register with an email and password. The account MUST get the Student role, and the email MUST be unique.
+- **FR-001a**: A successful registration MUST log the user in, returning the same result as login (FR-004, FR-006b). *(Flow modeling 2026-12-04; not implemented yet, see Gap 15.)*
 - **FR-002**: Passwords MUST be at least 12 characters and contain a digit, an uppercase letter and a lowercase letter.
 - **FR-003**: Login MUST refuse unknown, inactive and locked-out users, and wrong passwords, with 401. Five failures in a row MUST lock the account for 15 minutes.
 - **FR-003a**: Login, register and refresh MUST each allow at most 10 requests per minute per client IP (fixed window). Extra requests MUST get 429 with a `Retry-After` header. This is in addition to the per-account lockout. *(Clarified 2026-12-04; not implemented yet, see Gap 6.)*
@@ -288,3 +291,9 @@ The tables live in `EducationPlatformDbContext`, which extends
 12. **Tokens are stored in `localStorage`,** where any script on the page (for example after an XSS bug) can read them. FR-006b requires the access token in memory and the refresh token in an HttpOnly cookie.
 13. **Leftover registration.** `AddApiEndpoints()` is configured but never mapped.
 14. **`DisplayName` has no length limit,** in the database or in registration. `ClassroomMessages.SenderDisplayName` copies it into a 256-character column, so a user who registers with a longer name can't save chat messages.
+15. **Register doesn't log in.** `RegisterEndpoint` returns 200 with no tokens. FR-001a requires the
+    login result.
+
+> Gaps 10 and 11 (display name in user responses, user search, admin user pages, profile page) are now
+> specified in [014-user-profiles](../014-user-profiles/spec.md). The registration page is in
+> [006-public-course-catalog](../006-public-course-catalog/spec.md).

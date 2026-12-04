@@ -102,11 +102,12 @@ These are **not done**. Each one points to a gap in [spec.md](./spec.md#known-ga
 - [ ] T036 [P] Rate-limit login, register and refresh to 10 per minute per IP each, returning 429 with `Retry-After` (ASP.NET `AddRateLimiter`). Email confirmation is out of scope (FR-003a, decided 2026-12-04) (Gap 6)
 - [ ] T037 [P] Use one 401 message for every login failure, and consider a dummy password hash for unknown users so timing doesn't reveal them (Gap 7)
 - [ ] T038 [P] Remove `GET /api/identity/me` once nothing uses it, add `DTO/` request and response types, use `PUT` for roles (or record why `POST` is kept), and return stored role names. Contract change: Backend first, then Frontend (Gap 9)
-- [ ] T039 [US5] Add a search (email or display name), a role filter, display names and roles to the user list and detail, and an admin unlock endpoint. Password reset is out of scope (decided 2026-12-04) (Gap 10)
-- [ ] T040 Registration, admin user-management and profile pages. This is a new feature: `/speckit-specify` (Gap 11)
+- [ ] T039 [US5] Add a search (email or display name), a role filter, display names and roles to the user list and detail, and an admin unlock endpoint. Password reset is out of scope (decided 2026-12-04). Display name and search are now part of [014](../014-user-profiles/spec.md) FR-009 (Gap 10)
+- [ ] T040 Registration page with `returnTo`: specified in [006](../006-public-course-catalog/spec.md). Admin user-management and profile pages: specified in [014](../014-user-profiles/spec.md) (Gap 11)
 - [ ] T041 Move the refresh token into an HttpOnly, Secure, SameSite cookie (set by login and refresh, cleared by logout), keep the access token in memory, and allow credentialed CORS for the frontend origin. Backend changes the contract first, then Frontend updates `token-storage.ts` and `api-client.ts` (FR-006b, decided 2026-12-04) (Gap 12)
 - [ ] T042 [P] Remove `.AddApiEndpoints()` from DependencyInjection.cs, or record why it's kept (Gap 13)
 - [ ] T043 [P] Limit `DisplayName` to 256 characters in configuration (with a migration) and in register validation (Gap 14)
+- [ ] T044 Register returns the login result (FR-001a): reuse the login token issuing, and set the refresh cookie once T041 is done. Update the contract first, then the frontend register flow (flow modeling 2026-12-04) (Gap 15)
 
 ---
 

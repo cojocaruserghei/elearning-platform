@@ -95,7 +95,7 @@ These are **not done**. Each one points to a gap in [spec.md](./spec.md#known-ga
 - [ ] T034 Hub tests: connect allowed and refused, `SendMessage`, `RaiseHand`, `LowerHand`, moderation, disconnect cleanup. These would have caught Gap 1, so write them first and confirm they **fail** before T033 (Gap 2)
 - [ ] T035 [P] Unit tests for `LiveClassroom`, `ClassroomMessage`, the 3 used handlers, both endpoints, and the token provider's claims (Gap 2)
 - [ ] T036 Make `JoinLiveClassroomEndpoint` send `JoinLiveClassroomCommand`, and remove the duplicated logic. A missing display name becomes "Participant {first 4 chars of the user ID}" in join and in the hub, instead of 400 (FR-004a, decided 2026-12-04) (Gap 3)
-- [ ] T037 5 minutes after a classroom closes, delete the LiveKit room (`RoomServiceClient.DeleteRoom`) and clear presence. This needs a delayed task that survives an API restart; log failures (FR-014, decided 2026-12-04) (Gap 4)
+- [ ] T037 5 minutes after a classroom closes, delete the LiveKit room (`RoomServiceClient.DeleteRoom`) and clear presence. Use a delayed job from [015-background-jobs](../015-background-jobs/spec.md) so it survives an API restart; log failures (FR-014, decided 2026-12-04) (Gap 4)
 - [ ] T038 Block removed participants per classroom: keep a block list (Redis or database), check it in join (403) and hub connect (abort), close their SignalR connections, and add a moderator `AllowParticipant` hub method to lift the block (FR-011a, decided 2026-12-04) (Gap 5)
 - [ ] T039 [P] Give Redis presence and hand-raise keys an expiry, or sweep them when a classroom closes (Gap 6)
 - [ ] T040 [P] Add validators for the GetClassroomMessages limit, Join and GetLiveClassroom; rename `IsSuccess` to `Succeeded` (Gap 8)
@@ -105,6 +105,8 @@ These are **not done**. Each one points to a gap in [spec.md](./spec.md#known-ga
 - [ ] T044 [P] Make `docs/SecretsInits` match `infra/livekit/livekit.yaml`, and consider loading the local LiveKit secret from `.env` instead of committing it (Gap 11)
 - [ ] T045 Classroom frontend: `@microsoft/signalr` and `livekit-client`, video grid, chat, hand queue, moderator controls, a `/live-classes` page. This is a new feature: `/speckit-specify` (Gap 12)
 - [ ] T047 Student media permissions: tokens for students without publish rights, moderator `AllowMedia` and `RevokeMedia` hub methods using LiveKit `UpdateParticipant`, a `MediaPermissionsUpdated` broadcast, and keeping the grant for rejoins in the same classroom (FR-011b, decided 2026-12-04) (Gap 13)
+- [ ] T048 Include screen share sources (`SCREEN_SHARE`, `SCREEN_SHARE_AUDIO`) in the student permission grant and revoke from T047, with tests (FR-011c, flow modeling 2026-12-04) (Gap 13)
+- [ ] T049 Expose the recording status (013) in the classroom state and broadcast changes, so the UI can show REC (FR-016, needs 013) (Gap 14)
 - [ ] T046 Integration tests: Redis Lua scripts (presence first and last connection, hand queue order), and a two-instance SignalR backplane smoke test
 
 ---

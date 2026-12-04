@@ -28,6 +28,10 @@ accept enrollments.
 - Q: Who can see the list of students enrolled in a course? → A: The course's teacher and admins. They see a paged roster with each student's ID, display name, email, enrollment status and dates, including Withdrawn enrollments.
 - Q: Can a teacher or admin add or remove a student? → A: They can remove. The course's teacher or an admin can withdraw a student's Active enrollment. Enrolling stays self-service only.
 - Q: Can a student removed by a teacher or admin enroll again by themselves? → A: No, not until the teacher or an admin lifts the block. The enrollment records that staff removed the student, and the student's enroll attempts return 409 until the block is lifted.
+- Q: How do students learn that live sessions are recorded (013)? → A: The enroll step shows a notice that live sessions are recorded; enrolling means accepting it. No separate consent is stored. *(Flow modeling 2026-12-04.)*
+- Q: Does a valid invitation (008) override a removal block? → A: Yes. Enrolling with a valid invitation skips the block, clears it, and marks the invitation Accepted in the same save. *(Flow modeling 2026-12-04.)*
+- Q: Does the roster show student emails to teachers? → A: No. Only admins see emails. Teachers see display name and avatar. *(Flow modeling 2026-12-04.)*
+- Q: Can staff see all of one student's enrollments? → A: Yes. Admins, and teachers for students linked to their courses, can list every enrollment of a student, in every course and status ([014](../014-user-profiles/spec.md)). *(Flow modeling 2026-12-04.)*
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -128,8 +132,10 @@ paged list of the students and their enrollment status.
 ### Functional Requirements
 
 - **FR-001**: Only users with the Student role MUST be able to enroll, withdraw themselves, or list their own enrollments. The one exception is FR-006b.
+- **FR-001a**: The enroll step in the frontend MUST tell the student that live sessions are recorded ([013](../013-session-recordings/spec.md)). Enrolling counts as accepting it. *(Flow modeling 2026-12-04; frontend not built yet, see Gap 7.)*
 - **FR-006b**: The owning Teacher and Admins MUST be able to withdraw a student's Active enrollment in that course. FR-006 and FR-006a apply. Nobody but the student can enroll them. *(Clarified 2026-12-04; not implemented yet, see Gap 10.)*
 - **FR-006c**: An enrollment withdrawn by staff (FR-006b) MUST be marked as removed. While it's marked, the student's own enroll attempts MUST return 409. The owning Teacher or an Admin MUST be able to clear the mark, and the student can then enroll again under the normal rules. A student's own withdrawal never sets the mark. *(Clarified 2026-12-04; not implemented yet, see Gap 10.)*
+- **FR-006d**: Enrolling with a valid invitation ([008](../008-course-invitations/spec.md)) MUST skip the FR-006c block, clear it, and mark the invitation Accepted, all in the same save. An email invitation MUST only be used by an account with the invited email. *(Flow modeling 2026-12-04; not implemented yet, see Gap 12.)*
 - **FR-002**: Students MUST be able to enroll only in Published courses.
 - **FR-003**: The system MUST keep at most one enrollment record per (course, student). The database enforces this with a unique index.
 - **FR-004**: Enrolling while an Active enrollment exists MUST be rejected with 409. This applies even when two requests arrive at the same moment.
@@ -141,7 +147,8 @@ paged list of the students and their enrollment status.
 - **FR-009**: The "my enrollments" list MUST be paged (page ≥ 1, page size 1–100, default 20), ordered by `enrolledAt` descending then ID, and include course title and description.
 - **FR-009a**: Each "my enrollments" item MUST include the course's current status (`courseStatus`), so finished (Archived) courses can be shown differently. *(Clarified 2026-12-04; not implemented yet, see Gap 5.)*
 - **FR-009b**: Changing a course's status (publish, unpublish, archive, restore) MUST NOT change its enrollments.
-- **FR-009c**: The owning Teacher and Admins MUST be able to read a paged roster of a course's enrollments (Active and Withdrawn) with each student's ID, display name, email, status, `enrolledAt` and `withdrawnAt`. Everyone else gets 403. *(Clarified 2026-12-04; not implemented yet, see Gap 6.)*
+- **FR-009c**: The owning Teacher and Admins MUST be able to read a paged roster of a course's enrollments (Active and Withdrawn) with each student's ID, display name, avatar, status, `enrolledAt` and `withdrawnAt`. Only Admins also get each student's email ([014](../014-user-profiles/spec.md) FR-005). Everyone else gets 403. *(Clarified 2026-12-04; not implemented yet, see Gap 6.)*
+- **FR-009d**: Admins, and Teachers for a student who is or was enrolled in one of their courses, MUST be able to read a paged list of all of that student's enrollments in every course and status, with course title, course status, enrollment status and dates. Anyone else gets 404. *(Flow modeling 2026-12-04; not implemented yet, see Gap 11.)*
 - **FR-010**: Status conflicts MUST return 409 with a ProblemDetails body.
 - **FR-011**: All times MUST come from server UTC time (`TimeProvider`).
 
@@ -268,3 +275,10 @@ Translation keys that mention enrollments (`dashboard.enrolledCourses`,
     blocking them from enrolling again, and lifting the block. This needs a new field on
     `Enrollments` (migration), two endpoints, and a new 409 error on enroll. 004 has a similar open
     question about participants removed from a live classroom (004 T038).
+11. **No enrollments-by-student query.** FR-009d needs a paged list of one student's enrollments
+    for the profile page (014). Only "my enrollments" exists.
+12. **Enrolling ignores invitations.** FR-006d needs an optional invitation token on enroll, which
+    depends on 008.
+
+> The student enroll button and "My courses" (Gap 7) are now covered by
+> [006-public-course-catalog](../006-public-course-catalog/spec.md) and [007](../007-course-management-ui/spec.md)'s student view.

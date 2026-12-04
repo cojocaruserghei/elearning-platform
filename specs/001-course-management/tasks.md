@@ -101,12 +101,14 @@ These are **not done**. Each one points to a gap in [spec.md](./spec.md#known-ga
 - [ ] T038 [P] Seal `UpdateCourseDetailsCommandHandler`, `CreateCourseCommandValidator` and `CourseRepository` (Gap 6)
 - [ ] T039 [P] Merge `CourseValidatorsTests` and `CreateCourseCommandValidatorTests` into one file per validator (Gap 7)
 - [ ] T040 [P] Add the 13 missing `courses.*` keys to frontend/education-platform-web/src/i18n/locales/{ro,ru}/translation.json (Gap 9)
-- [ ] T041 Frontend course management actions (create, edit, publish, unpublish, archive) for Teacher and Admin. This is a new feature: start it with `/speckit-specify` (Gap 8)
+- [ ] T041 Frontend course management actions (create, edit, publish, unpublish, archive) for Teacher and Admin. Specified in [007-course-management-ui](../007-course-management-ui/spec.md) (Gap 8)
 - [ ] T042 Integration tests for paging, ordering and role filters against PostgreSQL in tests/EducationPlatform.IntegrationTests (Gap 10)
 - [ ] T043 [US2] Archive: return 409 ProblemDetails while any session is Live, and cancel all Scheduled sessions in the same save. Add handler tests for both (FR-006a, decided 2026-12-04) (Gap 11)
 - [ ] T044 Admin-only teacher reassignment: Command, Handler, Validator, Result, Error, a `Course.ReassignTeacher` domain method, an endpoint and tests. Check the new teacher with `ITeacherValidator`; Archived returns 409 (FR-006b, decided 2026-12-04) (Gap 12)
 - [ ] T045 [US4] [US5] Let students with an Active enrollment list and open Draft or Archived courses: repository join to Enrollments (002), handler changes, and tests. Update T033's Student case to match (FR-009, FR-012, decided 2026-12-04) (Gap 13)
 - [ ] T046 [US2] Admin-only restore from Archived to Draft: a `Course.Restore` domain method, a use case, an endpoint and tests. Cancelled sessions stay cancelled (FR-007a, decided 2026-12-04) (Gap 14)
+- [ ] T047 [US2] Delete an empty Draft: `Course` delete rule, a repository check for sessions, enrollments and materials, Command, Handler, Validator, Result, Error, `DELETE /api/courses/{id}` and tests (FR-014a, flow modeling 2026-12-04) (Gap 15)
+- [ ] T048 [US2] Revoke Pending invitations in the unpublish and archive handlers, in the same save, with tests (FR-019, flow modeling 2026-12-04) (Gap 16)
 
 ---
 
@@ -118,6 +120,8 @@ These are **not done**. Each one points to a gap in [spec.md](./spec.md#known-ga
 - T043 should land with 003's T042 (archived-course checks on session commands), so a course can't be archived with a session left stuck.
 - T045 touches the same query as T033; write T033's tests with the new Student rule.
 - T044 and T046 add routes; the Frontend reflects them only through T041.
+- T047's materials check needs 012; until 012 exists, check sessions and enrollments only.
+- T048 needs 008's `CourseInvitation` and lands with 008.
 
 ## Notes
 

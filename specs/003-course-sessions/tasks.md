@@ -100,9 +100,12 @@ These are **not done**. Each one points to a gap in [spec.md](./spec.md#known-ga
 - [ ] T040 Time rules (decided 2026-12-04): refuse a past `startsAt` on create and reschedule (400, FR-003a), and allow Start only from 15 minutes before `startsAt` until `endsAt` (409 ProblemDetails, FR-005a). No auto-complete. Whether Live sessions can be cancelled is still undecided (Gap 4)
 - [ ] T041 Refuse create and reschedule when the range overlaps another Scheduled or Live session of the same teacher across all their courses (409, FR-003b). Add a repository query; back-to-back sessions are allowed (Gap 5)
 - [ ] T042 [P] Add a `CourseArchived` error to every session command (update, reschedule, start, complete, cancel) per FR-002. Coordinate with 001 so archiving a course with a Live session is refused or handled (Gap 6)
-- [ ] T043 [US5] Add a date range and/or paging to "my sessions", and possibly a status filter (Gap 7)
+- [ ] T043 [US5] "My sessions" for the calendar (010): required `from` and `to` (max 62 days, 400 otherwise), optional `status`, ordered by `startsAt`, plus `teacherDisplayName` and `liveClassroomId`. Handler, endpoint and tests (FR-013, flow modeling 2026-12-04) (Gap 7)
 - [ ] T044 Schedule page and a sessions list on the course details page. This is a new feature: `/speckit-specify` (Gap 11)
 - [ ] T045 Integration tests: repository joins (Active-enrollment filter, course title) and start saving the session and classroom together (Gap 12)
+- [ ] T046 Required `reason` (1–500) on reschedule and cancel: requests, validators, a `CourseSession.LastChangeReason` column and migration, and tests (FR-014, flow modeling 2026-12-04) (Gap 13)
+- [ ] T047 `ISessionChangeNotifier` called by the create, reschedule and cancel handlers, with tests that it is called once per change (FR-015, needs 011) (Gap 14)
+- [ ] T048 Start: call `ISessionRecorder` after saving, ignoring and logging failures (FR-016, needs 013), and expire Pending invitations on the course's first start (FR-017, needs 008), with tests (Gap 15)
 
 ---
 
@@ -112,6 +115,7 @@ These are **not done**. Each one points to a gap in [spec.md](./spec.md#known-ga
 - T040–T042 were decided on 2026-12-04 (see the spec's Clarifications). Only cancelling a Live session is still open. T043 may depend on T040 (for example, hiding past sessions).
 - T044 depends on 001's T041 and 002's T033 (frontend course and enrollment work).
 - T045 shares integration-test setup with 001's T042 and 002's T034.
+- T046 has no dependency. T047 needs 011, and T048 needs 013 and 008; the interfaces can be added first with no-op implementations.
 
 ## Notes
 

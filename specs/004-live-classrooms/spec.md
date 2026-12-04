@@ -35,6 +35,9 @@ of it has been checked by running it.
 - Q: Can students read a class's chat after it ends? → A: Yes, read-only. The course's teacher, admins and actively enrolled students can read a Closed classroom's chat through a paged REST endpoint. Nobody can post.
 - Q: Who can turn on camera and microphone in a live class? → A: Teachers and admins always can. Students join with publishing off, and can publish only after a moderator allows them. A moderator can take the permission back.
 - Q: What happens when a user with no display name joins a live class? → A: They join under a generic name built from their user ID, `Participant` plus the first 4 characters of the ID (for example "Participant 1a2b"). Joining and connecting are no longer refused for a missing name.
+- Q: Can students share their screen? → A: Yes, under the same moderator permission as camera and microphone. Moderators can always share and can stop a student's share. *(Flow modeling 2026-12-04.)*
+- Q: Do participants see that the class is recorded (013)? → A: Yes. A REC indicator is shown in the classroom while recording. No join-time consent step; consent comes with enrolling (002 FR-001a). *(Flow modeling 2026-12-04.)*
+- Q: Which mechanism runs the 5-minute room deletion (FR-014)? → A: The shared background-job mechanism ([015](../015-background-jobs/spec.md)). *(Flow modeling 2026-12-04.)*
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -171,10 +174,12 @@ from the LiveKit room, their hand is lowered, and they receive `ParticipantRemov
 - **FR-011**: Removing a participant MUST disconnect them from the LiveKit room and notify them with `ParticipantRemoved`.
 - **FR-011a**: A removed participant MUST be blocked from that classroom: join returns 403, hub connections are aborted, and their existing hub connections are closed. Only a moderator of that classroom can lift the block. The block applies only to that classroom. *(Clarified 2026-12-04; not implemented yet, see Gap 5.)*
 - **FR-011b**: Students MUST join without permission to publish audio or video. A moderator MUST be able to allow a connected student to publish, and to take that back. The change applies to the student's current LiveKit session (participant permission update) and to any new token they get by rejoining in the same classroom. Everyone is told through the hub. *(Clarified 2026-12-04; not implemented yet, see Gap 13.)*
+- **FR-011c**: The FR-011b permission MUST also cover screen sharing (LiveKit sources `SCREEN_SHARE` and `SCREEN_SHARE_AUDIO`). Moderators MUST always be able to share, and MUST be able to stop a student's share by revoking the permission. *(Flow modeling 2026-12-04; not implemented yet, see Gap 13.)*
 - **FR-012**: When a user's last connection closes, their hand MUST be lowered and others told with `ParticipantLeft`.
 - **FR-013**: Chat messages MUST be kept. They are never deleted (foreign key restricted).
 - **FR-014**: 5 minutes after a classroom closes, the system MUST delete its LiveKit room, ending video for everyone, and clear the classroom's Redis presence. The delay needs a scheduled or background task, which survives a restart of the API instance that closed the classroom. *(Clarified 2026-12-04; not implemented yet, see Gap 4.)*
 - **FR-015**: The course's teacher, admins and actively enrolled students MUST be able to read a Closed classroom's chat, paged and oldest first, through REST. Nobody can post to a Closed classroom. *(Clarified 2026-12-04; not implemented yet, see Gap 10.)*
+- **FR-016**: The classroom MUST show a REC indicator to everyone while the session's recording ([013](../013-session-recordings/spec.md)) is in the Recording state. *(Flow modeling 2026-12-04; not implemented yet, see Gap 14.)*
 
 ### Key Entities
 
@@ -336,3 +341,5 @@ The SignalR backplane is Redis (`AddStackExchangeRedis`), so this works across s
 13. **Everyone can publish media.** Every LiveKit token allows audio and video publishing. FR-011b
     requires students to join without publishing, and moderators to allow and revoke it (LiveKit
     `UpdateParticipant` permissions, plus token grants on rejoin).
+    FR-011c extends this to screen share sources.
+14. **No recording indicator.** FR-016 needs the recording status from 013 in the classroom state and UI.

@@ -80,10 +80,12 @@ These are **not done**. Each one points to a gap in [spec.md](./spec.md#known-ga
 - [ ] T029 [P] [US1] Add an endpoint test for the `CourseNotAvailable` 409 response, separate from `AlreadyEnrolled` (Gap 8)
 - [ ] T030 Enrollments stay Active on any course status change (decided 2026-12-04). Add `courseStatus` to "my enrollments" items (FR-009a), and refuse withdrawing from Archived courses with 409 `CourseArchived` (FR-006a), with handler and endpoint tests (Gap 5)
 - [ ] T031 Decide whether re-enrolling should keep the first enrollment date and withdrawal history (for example a separate `FirstEnrolledAt` or a history table) (Gap 4)
-- [ ] T032 Course roster for the owning teacher and admins: paged, Active and Withdrawn, with display name, email and `isBlocked` from Identity (005). Query, handler, endpoint and tests (FR-009c, decided 2026-12-04) (Gap 6)
-- [ ] T033 Student frontend: enroll and withdraw buttons on the course details page, a "My courses" page, and a real dashboard count. This is a new feature: `/speckit-specify` (Gap 7)
+- [ ] T032 Course roster for the owning teacher and admins: paged, Active and Withdrawn, with display name, avatar and `isBlocked` from Identity (005); email for Admins only (updated by flow modeling 2026-12-04). Query, handler, endpoint and tests (FR-009c, decided 2026-12-04) (Gap 6)
+- [ ] T033 Student frontend: enroll and withdraw buttons on the course details page, a "My courses" page, and a real dashboard count, plus the recording notice (FR-001a). Enroll from the catalog is specified in [006](../006-public-course-catalog/spec.md) (Gap 7)
 - [ ] T034 Integration test for the unique index and the concurrent-duplicate path against PostgreSQL (Gap 9)
 - [ ] T035 Staff removal: a removal mark on `Enrollment` (domain method and EF migration), a "remove student" command and endpoint for the owning teacher and admins, a "lift block" command and endpoint, and a new 409 error on enroll for blocked students. Include tests (FR-006b, FR-006c, decided 2026-12-04) (Gap 10)
+- [ ] T036 Enrollments by student for Admins and linked Teachers: Query, Handler, `GET /api/users/{id}/enrollments` and tests (FR-009d, flow modeling 2026-12-04) (Gap 11)
+- [ ] T037 Enroll with an invitation: optional `invitationToken` on enroll, email match check, skip and clear the removal block, mark the invitation Accepted in the same save, with tests (FR-006d, flow modeling 2026-12-04) (Gap 12)
 
 ---
 
@@ -94,6 +96,7 @@ These are **not done**. Each one points to a gap in [spec.md](./spec.md#known-ga
 - T032 should come before T035, since the roster shows blocked students and is where staff remove them.
 - T033 is a separate feature, and also depends on the frontend work in 001 (course details page).
 - T034 shares integration-test setup with 001's T042.
+- T036 is needed by 014's profile page. T037 needs 008's `CourseInvitation` and should come after T035.
 
 ## Notes
 
