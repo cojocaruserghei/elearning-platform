@@ -36,7 +36,9 @@ public sealed class GetCoursesQueryValidatorTests
 
     [Theory]
     [InlineData(1, 1)]
+    [InlineData(1, 10)]
     [InlineData(1, 100)]
+    [InlineData(2, 100)]
     [InlineData(5, 20)]
     public void Validate_WhenPaginationIsValid_ShouldPass(
         int pageNumber,

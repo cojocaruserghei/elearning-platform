@@ -21,7 +21,7 @@ public sealed class CreateCourseCommandHandler(
         if (!currentUser.IsAuthenticated || currentUser.UserId is null)
         {
             return CreateCourseResult.Failure(
-                "Authentication is required.");
+                CreateCourseError.Forbidden);
         }
 
         Guid teacherId;
@@ -32,7 +32,7 @@ public sealed class CreateCourseCommandHandler(
                 request.TeacherId == Guid.Empty)
             {
                 return CreateCourseResult.Failure(
-                    "An administrator must specify a teacher.");
+                    CreateCourseError.TeacherRequired);
             }
 
             teacherId = request.TeacherId.Value;
@@ -42,7 +42,7 @@ public sealed class CreateCourseCommandHandler(
             if (request.TeacherId is not null)
             {
                 return CreateCourseResult.Failure(
-                    "Teachers cannot assign courses to other users.");
+                    CreateCourseError.TeacherAssignmentNotAllowed);
             }
 
             teacherId = currentUser.UserId.Value;
@@ -50,14 +50,14 @@ public sealed class CreateCourseCommandHandler(
         else
         {
             return CreateCourseResult.Failure(
-                "You are not authorized to create courses.");
+                CreateCourseError.Forbidden);
         }
 
         if (!await teacherValidator.IsActiveTeacherAsync(
                 teacherId, cancellationToken))
         {
             return CreateCourseResult.Failure(
-                "The assigned teacher does not exist, is inactive, or does not have the Teacher role.");
+                CreateCourseError.InvalidTeacher);
         }
 
         var now = timeProvider.GetUtcNow();

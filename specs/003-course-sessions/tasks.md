@@ -113,8 +113,8 @@ These are **not done**. Each one points to a gap in [spec.md](./spec.md#known-ga
 
 - Do T031–T034 (handler tests) **before** T035, T037, T038 and T042, so those refactors are protected by tests.
 - T040–T042 were decided on 2026-12-04 (see the spec's Clarifications). Only cancelling a Live session is still open. T043 may depend on T040 (for example, hiding past sessions).
-- T044 depends on 001's T041 and 002's T033 (frontend course and enrollment work).
-- T045 shares integration-test setup with 001's T042 and 002's T034.
+- T044 depends on 007 (course management UI) and 002's T033 (frontend course and enrollment work).
+- T045 shares integration-test setup with 001's T060 and 002's T034.
 - T046 has no dependency. T047 needs 011, and T048 needs 013 and 008; the interfaces can be added first with no-op implementations.
 
 ## Notes

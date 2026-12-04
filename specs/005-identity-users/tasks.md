@@ -117,7 +117,7 @@ These are **not done**. Each one points to a gap in [spec.md](./spec.md#known-ga
 - Do T032 before T034, T035 and T038, so refactors are covered by tests.
 - Build T033 and T041 together: the refresh cookie and its revocation share the same logout and refresh endpoints.
 - T035 and T038 change the API contract: the Backend agent goes first, then the Frontend agent updates `features/auth/types.ts`.
-- T040 depends on T038 (stable contracts) and on 001's T041 (frontend patterns).
+- T040 depends on T038 (stable contracts) and on 007 (course management UI, frontend patterns).
 - T043 needs an EF migration in src/EducationPlatform.Infrastructure/Persistence/Migrations/.
 
 ## Notes

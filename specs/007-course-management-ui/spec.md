@@ -9,7 +9,7 @@
 **Input**: Flow modeling, 2026-12-04: "as teacher you can create a new course, this will be kept in draft
 from start. When creating you can add title, description" and "as teacher can open it's course and edit
 details, send invitations to specific students, view enrolled students, send invitations to emails".
-This is the frontend feature that [001 T041](../001-course-management/tasks.md) set aside.
+This is the frontend feature that [001 Gap 8](../001-course-management/spec.md#known-gaps) set aside.
 
 **Depends on**:
 - [001-course-management](../001-course-management/spec.md): create, edit, publish, unpublish, archive, and the new Draft delete (001 FR-014a).
@@ -45,7 +45,7 @@ created as Draft and they return to the list.
 2. **Given** the form, **When** the title is empty or over 200 characters, or the description over 4000, **Then** the form shows the error before sending, with a character counter.
 3. **Given** valid input from a Teacher, **When** saved, **Then** the course is created as Draft, the list is refreshed, and the user is back on `/courses` with a "Course created" toast.
 4. **Given** an Admin, **Then** the form also has a required teacher picker listing active teachers (`GET /api/users/teachers`, see FR-010).
-5. **Given** a server error with ProblemDetails (001 T034), **Then** the message is shown on the form and the input is kept.
+5. **Given** a server error with ProblemDetails (001 T039), **Then** the message is shown on the form and the input is kept.
 
 ---
 
@@ -136,7 +136,7 @@ The owner sees the roster, removes students or lifts a block, and manages invita
 - **FR-006**: Every destructive or status-changing action MUST ask for confirmation.
 - **FR-007**: Delete MUST be offered only for Draft courses and MUST handle the 409 from 001 FR-014a.
 - **FR-008**: Session times MUST be entered and shown in browser local time and sent as UTC.
-- **FR-009**: All text MUST be translated in en, ro and ru, including the 13 `courses.*` keys still missing in ro and ru (001 T040).
+- **FR-009**: All text MUST be translated in en, ro and ru, including the 13 `courses.*` keys still missing in ro and ru (001 T071).
 - **FR-010**: Admins creating a course MUST pick the teacher from active teachers. The backend MUST provide `GET /api/users/teachers?search=` (AdminOnly, Active users in the Teacher role, display name and ID, paged).
 
 ### Key Entities

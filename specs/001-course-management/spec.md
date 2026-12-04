@@ -60,7 +60,7 @@ The owning teacher or an administrator controls when a course becomes visible to
 (publish), takes it back to Draft (unpublish), or retires it for good (archive).
 
 **Why this priority**: Publishing is how a course reaches students. Archiving is how it is retired,
-because courses are never deleted.
+because a course can be deleted only while it is an empty Draft (FR-014a).
 
 **Independent Test**: Create a Draft course and publish it. A student can now see it. Unpublish it,
 and the student can't see it any more. Archive it, and every further change is refused.
@@ -150,6 +150,7 @@ back to the list.
 - Unpublishing returns a course to Draft. There is no separate "Unpublished" status. It is allowed even when students are actively enrolled. Their enrollments stay Active, and they keep read-only access (clarified 2026-12-04).
 - Only an Admin can bring a course back from Archived, and only to Draft (FR-007a). Today no operation does this, so archiving is permanent.
 - An archived course still appears in its teacher's list and the admin list.
+- Archiving at the same moment as a session of the course is started or changed: whichever save comes second gets 409 and changes nothing (FR-006a). The result is either an Archived course whose sessions are Cancelled, or a Live session and a course that is still not archived.
 - A user with no recognized role gets an empty list and 404 for any single course.
 
 ## Requirements *(mandatory)*
@@ -162,7 +163,7 @@ back to the list.
 - **FR-004**: Every new course MUST start in Draft status.
 - **FR-005**: Only the owning teacher or an Admin MUST be able to update, publish, unpublish or archive a course.
 - **FR-006**: The system MUST allow publishing only from Draft, unpublishing only from Published, and archiving from any status except Archived.
-- **FR-006a**: Archiving MUST be refused (409 ProblemDetails) while any session of the course is Live. When archiving succeeds, every Scheduled session of the course MUST be cancelled in the same save (see 003). *(Clarified 2026-12-04; not implemented yet, see Gap 11.)*
+- **FR-006a**: Archiving MUST be refused (409 ProblemDetails) while any session of the course is Live. When archiving succeeds, every Scheduled session of the course MUST be cancelled in the same save (see 003). If a session of the course is started or changed while it is being archived, the later of the two saves MUST fail (409), so a course is never left Archived with a Live session. *(Clarified 2026-12-04; not implemented yet, see Gap 11.)*
 - **FR-006b**: An Admin MUST be able to reassign a Draft or Published course to another active user in the Teacher role. The new teacher is checked the same way as at creation (400 if the user doesn't exist, is inactive, or isn't a Teacher), and `updatedAt` is refreshed. Teachers can't reassign (403). The previous teacher then sees the course as any other teacher's course (404). Sessions and enrollments stay with the course. *(Clarified 2026-12-04; not implemented yet, see Gap 12.)*
 - **FR-007**: The system MUST refuse any change to an Archived course, except an Admin restoring it (FR-007a).
 - **FR-007a**: An Admin MUST be able to restore an Archived course to Draft. Restoring doesn't reopen cancelled sessions or change enrollments. Teachers can't restore (403), and restoring a course that isn't Archived returns 409. *(Clarified 2026-12-04; not implemented yet, see Gap 14.)*
@@ -173,7 +174,7 @@ back to the list.
 - **FR-012**: Viewing a single course MUST follow the same visibility rules as the list, and courses the user can't see MUST return 404.
 - **FR-013**: Status conflicts MUST return 409 with a ProblemDetails body that explains the rule.
 - **FR-014**: Courses MUST NOT be hard-deleted, except per FR-014a. Archiving takes their place.
-- **FR-014a**: The owning Teacher or an Admin MUST be able to delete a Draft course that has no sessions, no enrollments and no materials (`DELETE /api/courses/{id}` → 204). Otherwise 409 ProblemDetails "Course has content; archive it instead." *(Flow modeling 2026-12-04; not implemented yet, see Gap 15. UI in [007](../007-course-management-ui/spec.md).)*
+- **FR-014a**: The owning Teacher or an Admin MUST be able to delete a Draft course that has no sessions, no enrollments and no materials (`DELETE /api/courses/{id}` → 204). Otherwise 409 ProblemDetails: "Course has content; archive it instead." when it has sessions, enrollments or materials, and "Only draft courses can be deleted." when it isn't Draft. *(Flow modeling 2026-12-04; not implemented yet, see Gap 15. UI in [007](../007-course-management-ui/spec.md).)*
 - **FR-015**: The frontend MUST show the paged list (10 per page) with loading, error with retry, and empty states, and a details page with a link back to the list.
 - **FR-016**: Course screens MUST be reachable only by signed-in users (`ProtectedRoute`) and appear in the navigation for Admin, Teacher and Student.
 - **FR-017**: All course screen text MUST go through i18next (`courses.*` and `common.*` keys).
@@ -199,6 +200,7 @@ back to the list.
 | Archive | ✅ | ✅ own only | ❌ (403) | not when already Archived; not while a session is Live |
 | Restore from Archived *(clarified, not built)* | ✅ | ❌ (403) | ❌ (403) | only from Archived, to Draft |
 | Reassign teacher *(clarified, not built)* | ✅ | ❌ (403) | ❌ (403) | new owner must be an active Teacher; not when Archived |
+| Delete *(clarified, not built)* | ✅ | ✅ own only | ❌ (403) | Draft only, with no sessions, enrollments or materials |
 
 ## Business Rules & State Transitions
 
@@ -239,8 +241,9 @@ back to the list.
 | Publish | `POST /api/courses/{id}/publish` | TeacherOrAdmin | 200 | 403, 404, 409 |
 | Unpublish | `POST /api/courses/{id}/unpublish` | TeacherOrAdmin | 200 | 403, 404, 409 |
 | Archive | `POST /api/courses/{id}/archive` | TeacherOrAdmin | 200 | 403, 404, 409 (incl. Live session, clarified) |
-| Restore *(clarified, not built; route to be fixed in the plan)* | e.g. `POST /api/courses/{id}/restore` | AdminOnly | 200 | 403, 404, 409 not archived |
-| Reassign teacher *(clarified, not built; route to be fixed in the plan)* | e.g. `PUT /api/courses/{id}/teacher` | AdminOnly | 200 | 400 invalid teacher, 403, 404, 409 archived |
+| Restore *(clarified, not built)* | `POST /api/courses/{id:guid}/restore` | AdminOnly | 200 | 403, 404, 409 not archived |
+| Reassign teacher *(clarified, not built)* | `PUT /api/courses/{id:guid}/teacher` | AdminOnly | 200 | 400 invalid teacher, 403, 404, 409 archived |
+| Delete *(clarified, not built)* | `DELETE /api/courses/{id:guid}` | TeacherOrAdmin | 204 | 403, 404, 409 not Draft or has content |
 
 Each course is returned with: `id`, `title`, `description`, `teacherId`, `status` (as a string),
 `createdAt`, `updatedAt`.
@@ -253,7 +256,8 @@ Each course is returned with: `id`, `title`, `description`, `teacherId`, `status
 - **Foreign keys**: `TeacherId` → `AspNetUsers.Id`. Delete is restricted, so a teacher who owns
   courses can't be deleted.
 - **Indexes**: `IX_Courses_TeacherId` and `IX_Courses_Status`, matching the role filters.
-- **Retention**: courses are never deleted. Archived rows stay in the table.
+- **Retention**: courses are never deleted, except an empty Draft with no sessions, enrollments or
+  materials (FR-014a). Archived rows stay in the table.
 
 ## Frontend Experience
 

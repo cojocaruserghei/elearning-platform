@@ -95,7 +95,7 @@ These are **not done**. Each one points to a gap in [spec.md](./spec.md#known-ga
 - T030, T032 and T035 were decided on 2026-12-04. T031 (keeping enrollment history) still needs a product decision.
 - T032 should come before T035, since the roster shows blocked students and is where staff remove them.
 - T033 is a separate feature, and also depends on the frontend work in 001 (course details page).
-- T034 shares integration-test setup with 001's T042.
+- T034 shares integration-test setup with 001's T060.
 - T036 is needed by 014's profile page. T037 needs 008's `CourseInvitation` and should come after T035.
 
 ## Notes
