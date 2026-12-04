@@ -1,7 +1,9 @@
 using EducationPlatform.Application.Common.Interfaces;
+using EducationPlatform.Application.Common.Jobs;
 using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
+using EducationPlatform.Application.LiveClassrooms.Jobs.DeleteClassroomRoom;
 using EducationPlatform.Domain.Enums;
 using MediatR;
 
@@ -14,9 +16,13 @@ public sealed class CompleteCourseSessionCommandHandler(
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
     ILiveClassroomRepository liveClassroomRepository,
-    IClassroomHandRaiseStore classroomHandRaiseStore)
+    IClassroomHandRaiseStore classroomHandRaiseStore,
+    IJobScheduler jobScheduler)
     : IRequestHandler<CompleteCourseSessionCommand, CompleteCourseSessionResult>
 {
+    // Spec 004 FR-014: the LiveKit room is deleted this long after the classroom closes.
+    public static readonly TimeSpan RoomDeletionDelay = TimeSpan.FromMinutes(5);
+
     public async Task<CompleteCourseSessionResult> Handle(
         CompleteCourseSessionCommand request,
         CancellationToken cancellationToken)
@@ -78,7 +84,15 @@ public sealed class CompleteCourseSessionCommandHandler(
         var classroom = await liveClassroomRepository
             .GetByCourseSessionIdAsync(session.Id, cancellationToken);
 
-        classroom?.Close(now);
+        if (classroom is not null)
+        {
+            classroom.Close(now);
+
+            // Handed to the job storage only after the save below succeeds.
+            jobScheduler.Schedule(
+                new DeleteClassroomRoomJob(classroom.Id),
+                now.Add(RoomDeletionDelay));
+        }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

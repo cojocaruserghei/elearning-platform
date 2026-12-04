@@ -127,6 +127,34 @@ public sealed class RedisClassroomPresenceStore(
             .ToArray();
     }
 
+    public async Task ClearAsync(
+        Guid classroomId,
+        CancellationToken cancellationToken = default)
+    {
+        if (classroomId == Guid.Empty)
+            throw new ArgumentException(
+                "Classroom ID cannot be empty.",
+                nameof(classroomId));
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var database = redis.GetDatabase();
+        var participantsKey = GetParticipantsKey(classroomId);
+
+        var participantIds = await database.HashKeysAsync(participantsKey);
+
+        RedisKey[] keys =
+        [
+            participantsKey,
+            .. participantIds.Select(participantId =>
+                GetParticipantConnectionsKey(
+                    classroomId,
+                    Guid.Parse(participantId.ToString())))
+        ];
+
+        await database.KeyDeleteAsync(keys);
+    }
+
     private static RedisKey GetParticipantsKey(Guid classroomId)
         => $"{KeyPrefix}:{classroomId:N}:participants";
 

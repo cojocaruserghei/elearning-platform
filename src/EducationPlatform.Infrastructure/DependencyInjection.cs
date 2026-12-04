@@ -3,6 +3,7 @@ using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Application.Enrollments.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
+using EducationPlatform.Application.LiveClassrooms.Jobs.DeleteClassroomRoom;
 using EducationPlatform.Infrastructure.HealthChecks;
 using EducationPlatform.Infrastructure.Identity;
 using EducationPlatform.Infrastructure.Jobs;
@@ -46,8 +47,10 @@ public static class DependencyInjection
             .Bind(configuration.GetSection(LiveKitOptions.SectionName))
             .ValidateOnStart();
 
-        services.AddDbContext<EducationPlatformDbContext>(options =>
-            options.UseNpgsql(postgresConnectionString));
+        // The interceptor hands background jobs to Hangfire after the save or transaction commits.
+        services.AddDbContext<EducationPlatformDbContext>((provider, options) =>
+            options.UseNpgsql(postgresConnectionString)
+                .AddInterceptors(provider.GetRequiredService<PendingJobsInterceptor>()));
 
         services.AddScoped<ICourseRepository, CourseRepository>();
         services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
@@ -104,6 +107,7 @@ public static class DependencyInjection
         services.AddScoped<IdentitySeeder>();
 
         services.AddBackgroundJobs(configuration);
+        services.AddJob<DeleteClassroomRoomJob, DeleteClassroomRoomJobHandler>(maxAttempts: 5);
 
         return services;
     }

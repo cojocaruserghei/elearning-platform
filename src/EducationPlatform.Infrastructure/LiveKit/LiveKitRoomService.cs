@@ -36,10 +36,39 @@ public sealed class LiveKitRoomService(
 
         var request = new RoomParticipantIdentity
         {
-            Room = $"classroom-{classroomId:N}",
+            Room = GetRoomName(classroomId),
             Identity = participantId.ToString("N")
         };
 
         await _roomServiceClient.RemoveParticipant(request);
     }
+
+    public async Task DeleteRoomAsync(
+        Guid classroomId,
+        CancellationToken cancellationToken = default)
+    {
+        if (classroomId == Guid.Empty)
+        {
+            throw new ArgumentException(
+                "Classroom ID cannot be empty.",
+                nameof(classroomId));
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        try
+        {
+            await _roomServiceClient.DeleteRoom(new DeleteRoomRequest
+            {
+                Room = GetRoomName(classroomId)
+            });
+        }
+        catch (TwirpException exception) when (exception.Status == 404)
+        {
+            // Already gone (closed by LiveKit's empty timeout or an earlier run): nothing to do.
+        }
+    }
+
+    private static string GetRoomName(Guid classroomId) =>
+        $"classroom-{classroomId:N}";
 }

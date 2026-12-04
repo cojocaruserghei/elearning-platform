@@ -1,3 +1,4 @@
+using EducationPlatform.Application.Common.Jobs;
 using Hangfire;
 using Hangfire.PostgreSql;
 using Microsoft.Extensions.Configuration;
@@ -23,7 +24,11 @@ public static class JobsServiceCollectionExtensions
 
         var section = configuration.GetSection(JobsOptions.SectionName);
 
-        GetOrAddRegistry(services);
+        var registry = GetOrAddRegistry(services);
+
+        services.AddScoped<HangfireJobScheduler>();
+        services.AddScoped<IJobScheduler>(provider => provider.GetRequiredService<HangfireJobScheduler>());
+        services.AddScoped<PendingJobsInterceptor>();
 
         services.AddSingleton<IValidateOptions<JobsOptions>, JobsOptionsValidator>();
         services.AddOptions<JobsOptions>()
@@ -50,6 +55,8 @@ public static class JobsServiceCollectionExtensions
 
             // Succeeded and Deleted jobs expire after this; Failed jobs are cleaned up separately (FR-008).
             storage.Entry.JobExpirationTimeout = options.SucceededRetention;
+
+            UseRetryFilter(new JobRetryFilter(registry, options.DefaultMaxAttempts));
         });
 
         if (section.GetValue("Server:Enabled", defaultValue: true))
@@ -65,6 +72,40 @@ public static class JobsServiceCollectionExtensions
         }
 
         return services;
+    }
+
+    /// <summary>
+    /// Registers a one-off job type and its handler. <paramref name="maxAttempts"/> is the total number
+    /// of runs before the job is marked Failed; <c>null</c> uses <c>Jobs:DefaultMaxAttempts</c>.
+    /// </summary>
+    public static IServiceCollection AddJob<TJob, THandler>(
+        this IServiceCollection services,
+        int? maxAttempts = null)
+        where TJob : IJob
+        where THandler : class, IJobHandler<TJob>
+    {
+        GetOrAddRegistry(services).AddJob(typeof(TJob), maxAttempts);
+        services.AddScoped<IJobHandler<TJob>, THandler>();
+        return services;
+    }
+
+    /// <summary>
+    /// Makes <see cref="JobRetryFilter"/> the only retry filter: Hangfire's global
+    /// <see cref="AutomaticRetryAttribute"/> would otherwise also run (research R5).
+    /// </summary>
+    public static void UseRetryFilter(JobRetryFilter retryFilter)
+    {
+        var existing = GlobalJobFilters.Filters
+            .Select(filter => filter.Instance)
+            .Where(instance => instance is AutomaticRetryAttribute or JobRetryFilter)
+            .ToList();
+
+        foreach (var instance in existing)
+        {
+            GlobalJobFilters.Filters.Remove(instance);
+        }
+
+        GlobalJobFilters.Filters.Add(retryFilter);
     }
 
     /// <summary>
