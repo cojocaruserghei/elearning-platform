@@ -1,94 +1,92 @@
-# Contract: Job Scheduler (Application ↔ Infrastructure)
+# Contract: Job Scheduler
 
-This feature has no HTTP endpoints. Its contract is the set of Application-layer interfaces other
-features use, and the registration API used at startup. Everything here lives in
-`src/EducationPlatform.Application/Common/Jobs/` unless stated otherwise.
+The interfaces every feature uses to run background work. They live in
+`src/EducationPlatform.Application/Common/Jobs/` and contain no Hangfire types (constitution I,
+FR-001). Infrastructure implements them with Hangfire ([research R4](../research.md)).
 
-## Scheduling a delayed job
+## Application interfaces
 
 ```csharp
-public interface IJobScheduler
+namespace EducationPlatform.Application.Common.Jobs;
+
+/// Marker for a job payload. Records with IDs and simple values only (data-model.md).
+public interface IJob;
+
+/// Runs one job. Throw to request a retry; return normally on success.
+/// Must be idempotent: a job can run more than once (FR-003).
+public interface IJobHandler<in TJob> where TJob : IJob
 {
-    // Adds a job to the current unit of work. Nothing is written until the caller's
-    // IUnitOfWork.SaveChangesAsync succeeds, so the job and the business change commit together.
-    // Returns false when dedupKey is given and a job with that key already exists
-    // (checked against the database and the current unit of work).
-    Task<bool> ScheduleAsync<TPayload>(
-        TPayload payload,
-        DateTimeOffset runAt,
-        string? dedupKey = null,
-        CancellationToken cancellationToken = default)
-        where TPayload : IJobPayload;
+    Task HandleAsync(TJob job, CancellationToken cancellationToken);
 }
 
-// Marker for payload records. Payloads carry IDs only (no emails, tokens or free text).
-public interface IJobPayload;
-```
-
-**Rules**
-
-- Must be called inside a request or job scope that later calls `IUnitOfWork.SaveChangesAsync`.
-- If the save fails, the job is not stored (FR-002).
-- `TPayload` must be registered (below), otherwise `InvalidOperationException`.
-- A duplicate `dedupKey` caught only at save time (a race) surfaces as the existing
-  `UniqueConstraintViolationException` with constraint `IX_ScheduledJobs_DedupKey`; callers that use
-  dedup keys treat it as "already scheduled".
-
-## Handling a job
-
-```csharp
-public interface IJobHandler<in TPayload> where TPayload : IJobPayload
-{
-    // Runs in its own DI scope. Throw to request a retry. Must be idempotent (FR-003):
-    // a job can run more than once after a crash or a lost lease.
-    Task HandleAsync(TPayload payload, JobContext context, CancellationToken cancellationToken);
-}
-
-public sealed record JobContext(
-    Guid JobId,
-    int Attempt,          // 1-based
-    int MaxAttempts,
-    DateTimeOffset ScheduledFor);
-```
-
-**Rules**
-
-- Handlers re-check current state and permissions instead of trusting the state at scheduling time
-  (security checklist CHK003).
-- `cancellationToken` is cancelled on shutdown or when the lease is lost; handlers should pass it on.
-- Handlers may schedule follow-up jobs; the worker saves the handler's unit of work after a
-  successful run.
-
-## Recurring jobs
-
-```csharp
+/// A recurring job. Runs once per cron occurrence across all instances, never overlapping itself.
+/// Not retried: the next occurrence does the work (research R5).
 public interface IRecurringJob
 {
-    // occurrence is the scheduled UTC time this run stands for (not "now").
-    Task RunAsync(DateTimeOffset occurrence, CancellationToken cancellationToken);
+    Task RunAsync(CancellationToken cancellationToken);
+}
+
+/// Hands jobs to the background mechanism after the current unit of work commits (FR-002).
+/// Calls before SaveChangesAsync are buffered; a failed save discards them.
+public interface IJobScheduler
+{
+    void Enqueue<TJob>(TJob job) where TJob : IJob;
+
+    void Schedule<TJob>(TJob job, DateTimeOffset runAt) where TJob : IJob;
 }
 ```
 
-## Registration (startup)
+Rules for callers:
 
-In `src/EducationPlatform.Infrastructure/Jobs/JobsServiceCollectionExtensions.cs`:
+- Call `IJobScheduler`, then `IUnitOfWork.SaveChangesAsync` as usual. Jobs are handed over only when the
+  save succeeds; a use case that never saves never hands anything over.
+- Compute `runAt` from the injected `TimeProvider`, never the system clock.
+- Don't rely on `ICurrentUser` in a job handler: it runs outside any request, as no user.
+- Work that must not be lost if the process stops right after commit also needs an outbox row and a
+  sweep (research R3).
+
+## Registration
+
+Feature registrations go in `src/EducationPlatform.Infrastructure/DependencyInjection.cs`, next to the
+other registrations of that feature:
 
 ```csharp
-services.AddBackgroundJobs(configuration)                       // worker, planner, store, options
-    .AddJob<DeleteClassroomRoomJob, DeleteClassroomRoomJobHandler>(
-        name: "classroom.delete-room", maxAttempts: 5)
-    .AddRecurringJob<CleanupFinishedJobs>(
-        name: "jobs.cleanup", cron: "0 30 3 * * *");          // 03:30:00 UTC daily
+services.AddBackgroundJobs(configuration);   // once: Hangfire, storage, server, scheduler, cleanup
+
+services.AddJob<DeleteClassroomRoomJob, DeleteClassroomRoomJobHandler>(maxAttempts: 5);
+
+services.AddRecurringJob<CleanupFailedJobs>(
+    id: "jobs.cleanup-failed",
+    cron: "0 3 * * *");                      // UTC, minute granularity (FR-005)
 ```
 
-- `name` is stored in `ScheduledJobs.Type` and must never change once used.
-- Startup fails if two registrations share a name or a cron expression is invalid.
+| Method | Does |
+|--------|------|
+| `AddBackgroundJobs(IConfiguration)` | Binds and validates `Jobs` options, adds Hangfire with `Hangfire.PostgreSql` (schema `hangfire`), the server when `Jobs:Server:Enabled`, `IJobScheduler`, the post-commit interceptor, `JobRetryFilter`, the recurring-job registrar and `jobs.cleanup-failed` |
+| `AddJob<TJob, THandler>(int maxAttempts = 5)` | Registers `IJobHandler<TJob>` as scoped and the attempt limit for `JobRetryFilter` |
+| `AddRecurringJob<T>(string id, string cron)` | Registers `T` as scoped and adds it to the registrar, which calls `AddOrUpdate` in UTC at startup and removes stale IDs |
 
-## Jobs this feature ships
+Recurring job IDs are lowercase `<feature>.<action>` and stay stable: renaming one creates a new
+recurring job and removes the old one at the next start.
 
-| Name | Kind | Payload / schedule | Handler behavior |
-|------|------|--------------------|------------------|
-| `jobs.cleanup` | Recurring, `0 30 3 * * *` | — | Deletes `Succeeded` older than 7 days and `Failed` older than 30 days, in batches of 1,000 (FR-008). |
-| `classroom.delete-room` | Delayed | `DeleteClassroomRoomJob(Guid ClassroomId)`, 5 min after close | Deletes the LiveKit room `classroom-{id:N}` (a missing room counts as success) and clears the classroom's Redis presence (004 FR-014). |
+## Infrastructure types (not part of the contract)
 
-Jobs from 008, 009, 011, 012, 013 and 014 are registered by those features using this contract.
+| Type | Role |
+|------|------|
+| `HangfireJobScheduler` | Scoped `IJobScheduler`; buffers calls |
+| `PendingJobsInterceptor` | EF interceptor; after a successful save or commit calls `IBackgroundJobClient.Enqueue/Schedule` for buffered jobs; clears them on failure |
+| `JobDispatcher<TJob>` | Hangfire entry point for one-off jobs; resolves `IJobHandler<TJob>`, traces and logs |
+| `RecurringJobDispatcher<T>` | Hangfire entry point for recurring jobs; `[DisableConcurrentExecution]`, no retries |
+| `JobRetryFilter` | Global filter; per-job attempt limits, Hangfire's backoff |
+| `RecurringJobRegistrar` | Hosted service; `AddOrUpdate` for registered recurring jobs, removes stale ones |
+| `CleanupFailedJobs` | `IRecurringJob`; deletes Failed jobs older than 30 days |
+| `JobsTelemetry` | `ActivitySource` and `Meter` named `EducationPlatform.Jobs` |
+
+## Initial registrations
+
+| Job | Kind | Registered by |
+|-----|------|---------------|
+| `DeleteClassroomRoomJob` | One-off, 5 attempts | 015 (first consumer, 004 FR-014) |
+| `jobs.cleanup-failed` | Recurring, `0 3 * * *` | 015 |
+
+Other features add theirs with the same methods (spec, Initial jobs).

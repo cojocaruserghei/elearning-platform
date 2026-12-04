@@ -9,7 +9,8 @@
 **Input**: Flow modeling, 2026-12-04. Several features need work that runs later, on a schedule, or
 outside the request: 004 room deletion 5 minutes after close (FR-014), 008 invitation expiry, 009 email
 sending, 011 morning digest and cleanup, 012 virus scanning, 014 avatar scanning. There is no background
-work mechanism today. This spec defines one shared mechanism so each feature doesn't build its own.
+work mechanism today. This spec defines one shared mechanism, built on **Hangfire** with PostgreSQL
+storage, so each feature doesn't build its own.
 
 **Used by**: [004](../004-live-classrooms/spec.md), [008](../008-course-invitations/spec.md),
 [009](../009-email-delivery/spec.md), [011](../011-notifications/spec.md),
@@ -21,6 +22,9 @@ work mechanism today. This spec defines one shared mechanism so each feature doe
 ### Session 2026-12-04
 
 - Q: What must the mechanism guarantee? → A: Jobs survive an API restart, run once even with several API instances, retry on failure, and recurring jobs are idempotent.
+- Q: Which technology runs background jobs? → A: Hangfire, with its PostgreSQL storage (`Hangfire.PostgreSql`) in the existing database, and a Hangfire server inside each API instance. A custom job table was considered and dropped.
+- Q: Can a job be stored in the same transaction as the business change? → A: No. Hangfire uses its own connection. Jobs are handed to Hangfire right **after** the change commits. Work that must not be lost if the process stops in between is recorded in the feature's own table and picked up by a recurring job (outbox pattern, as 009 does with `OutgoingEmails`).
+- Q: Is there a jobs dashboard? → A: Hangfire's dashboard, in Development only for now. Other environments keep it off until an Admin can be authenticated on a browser page (bearer tokens aren't sent when navigating, and 005's refresh cookie is meant only for the refresh endpoint); then it opens for Admins only. *(Assumption, not confirmed.)*
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -35,10 +39,11 @@ deleted about 5 minutes after closing.
 
 **Acceptance Scenarios**:
 
-1. **Given** a use case calls `IJobScheduler.Schedule(job, runAt)` in its unit of work, **When** it saves, **Then** the job is stored in the same transaction.
-2. **Given** `runAt` has passed, **Then** exactly one instance runs the job.
-3. **Given** the API restarts before `runAt`, **Then** the job still runs after restart.
-4. **Given** the job throws, **Then** it is retried with backoff up to its retry limit, then marked Failed and logged.
+1. **Given** a use case calls `IJobScheduler.Schedule(payload, runAt)` and then saves, **When** the save succeeds, **Then** the job is handed to Hangfire.
+2. **Given** the save fails, **Then** no job is handed to Hangfire.
+3. **Given** `runAt` has passed, **Then** exactly one instance runs the job.
+4. **Given** the API restarts before `runAt`, **Then** the job still runs after restart.
+5. **Given** the job throws, **Then** Hangfire retries it with growing delays up to its retry limit, then marks it Failed and the failure is logged.
 
 ---
 
@@ -46,40 +51,50 @@ deleted about 5 minutes after closing.
 
 Jobs run on a schedule, such as the digest at 07:00 UTC and cleanup jobs daily.
 
+**Independent Test**: Run two API instances and confirm a recurring job runs once per occurrence.
+
 **Acceptance Scenarios**:
 
-1. **Given** a recurring job with a cron schedule in UTC, **Then** it runs once per occurrence across all instances (distributed lock).
-2. **Given** an instance is down at the scheduled time, **Then** another instance runs it; if all were down, the job runs once when one starts, if within its catch-up window (default 1 hour).
+1. **Given** a recurring job with a cron schedule in UTC, **Then** it runs once per occurrence across all instances.
+2. **Given** all instances were down at the scheduled time, **Then** the job runs once when an instance starts, however many occurrences were missed. A job for which a late run is useless (for example the digest after noon) checks the time itself and does nothing.
+3. **Given** a recurring job is still running when its next occurrence arrives, **Then** the next run waits or is skipped; two runs of the same recurring job never overlap.
 
 ---
 
-### User Story 3 - Queued work (Priority: P1)
+### User Story 3 - Queued work and recovery (Priority: P1)
 
-Items such as pending emails and unscanned files are picked up and processed in batches.
+Items such as pending emails and unscanned files are picked up and processed in batches, and work
+interrupted by a crash is picked up again.
+
+**Independent Test**: Stop an API instance while a job is running and confirm another instance finishes it.
 
 **Acceptance Scenarios**:
 
-1. **Given** Pending rows, **Then** a worker claims a batch with a lease (row lock or `ClaimedUntil`), processes it, and releases or completes each item.
-2. **Given** a worker dies mid-batch, **Then** the lease expires and another worker picks the items up.
+1. **Given** a feature's own table with Pending rows, **Then** a recurring sweep processes them in batches, and two instances never process the same row at once (the feature claims a row with a conditional status update before working on it).
+2. **Given** an instance dies while running a job, **Then** another instance runs the job again after Hangfire's invisibility timeout.
+3. **Given** the API shuts down normally, **Then** running jobs get a grace period and unfinished ones are run again later.
 
 ### Edge Cases
 
-- Clock differences between instances: all times come from the database or `TimeProvider` in UTC.
-- A job runs longer than its lock: the lock is renewed while running; on loss the job stops.
-- Thousands of due jobs at once: processed in batches with a configurable concurrency.
+- Clock differences between instances: due times are stored by Hangfire; application code uses `TimeProvider` in UTC.
+- A job runs longer than Hangfire's invisibility timeout: the timeout is set longer than the longest expected job (FR-009).
+- Thousands of due jobs at once: Hangfire's worker count limits concurrency per instance.
+- A job type or payload type is renamed while jobs of that type are stored: the stored jobs fail. Renames need the old jobs to finish first.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: The Application layer MUST expose `IJobScheduler` (delayed jobs) and a way to register recurring jobs; the implementation lives in Infrastructure.
-- **FR-002**: Jobs MUST be stored durably in PostgreSQL in the same transaction as the business change that scheduled them.
+- **FR-001**: The Application layer MUST expose `IJobScheduler` (delayed and immediate jobs) and the job handler interfaces; Hangfire types MUST NOT appear in Domain or Application. The implementation lives in Infrastructure.
+- **FR-002**: Jobs MUST be stored durably by Hangfire in PostgreSQL and handed over only after the business change that scheduled them commits. Work that must not be lost between commit and hand-over MUST use a feature-owned table drained by a recurring job.
 - **FR-003**: Each job occurrence MUST run at most once at a time and at least once eventually; job handlers MUST be idempotent.
-- **FR-004**: Failed jobs MUST retry with exponential backoff up to a per-job limit, then be marked Failed with the error logged.
-- **FR-005**: Recurring schedules MUST be defined in UTC.
+- **FR-004**: Failed jobs MUST retry with growing delays up to a per-job limit, then be marked Failed with the error logged.
+- **FR-005**: Recurring schedules MUST be cron expressions in UTC, with one-minute granularity at most. Work that needs to start sooner is enqueued after commit and backed by a sweep.
 - **FR-006**: The mechanism MUST work with several API instances behind a load balancer.
 - **FR-007**: Job runs MUST be traced and logged through ServiceDefaults (OpenTelemetry), with job type and outcome.
-- **FR-008**: Completed job records MUST be deleted after 7 days; Failed after 30.
+- **FR-008**: Succeeded jobs MUST be deleted after 7 days; Failed jobs after 30 days.
+- **FR-009**: Hangfire settings (worker count, polling intervals, invisibility timeout, dashboard) MUST come from configuration.
+- **FR-010**: The Hangfire dashboard MUST be off outside Development until it can be restricted to Admins.
 
 ### Initial jobs
 
@@ -87,15 +102,18 @@ Items such as pending emails and unscanned files are picked up and processed in 
 |-----|------|------------|
 | Delete LiveKit room and clear presence 5 minutes after close | Delayed | 004 FR-014 |
 | Stop recording if still running after close | Delayed | 013 |
-| Send pending emails | Queue, every 15 s | 009 |
+| Send one email from `OutgoingEmails` | Immediate, after commit | 009 |
+| Sweep `OutgoingEmails` for Pending rows missed by the immediate job | Recurring, every minute | 009 |
 | Morning digest | Recurring, 07:00 UTC | 011 |
 | Delete old notifications and emails | Recurring, daily | 009, 011 |
-| Scan pending materials and avatars | Queue, every 30 s | 012, 014 |
+| Scan one uploaded material or avatar | Immediate, after commit | 012, 014 |
+| Sweep for unscanned materials and avatars | Recurring, every minute | 012, 014 |
 | Mark Pending invitations Expired for started courses (safety sweep) | Recurring, hourly | 008 |
+| Delete Failed Hangfire jobs older than 30 days | Recurring, daily | 015 |
 
 ## Data & Migrations
 
-- **New or changed data**: tables for jobs and locks, from the library chosen in the plan, or a small custom `ScheduledJobs` table with `Type`, `PayloadJson`, `RunAt`, `Status`, `Attempts`, `ClaimedUntil`, `LastError`.
+- **New or changed data**: Hangfire's own tables in a separate `hangfire` schema of the existing database, created and upgraded by `Hangfire.PostgreSql` on startup. No EF Core migration; EF must not map or touch that schema.
 - **Retention / deletion**: FR-008.
 
 ## Success Criteria *(mandatory)*
@@ -104,8 +122,10 @@ Items such as pending emails and unscanned files are picked up and processed in 
 
 - **SC-001**: A delayed job runs within 30 seconds of its due time, including after an API restart.
 - **SC-002**: With two API instances, no recurring job runs twice for the same occurrence (tested).
+- **SC-003**: No job is handed to Hangfire when the business change it belongs to fails to save (tested).
 
 ## Assumptions
 
-- The plan chooses between a library (e.g. Quartz.NET with the PostgreSQL job store, or Hangfire with PostgreSQL storage) and a small custom hosted service with a Redis or PostgreSQL lock. The requirements above are the same either way.
-- No admin dashboard for jobs in this version.
+- Hangfire (`Hangfire.Core`, `Hangfire.AspNetCore`) and the community `Hangfire.PostgreSql` storage are acceptable dependencies (licences: LGPL-3.0 for Hangfire, MIT for the storage).
+- The dashboard rule in the Clarifications is an assumption until confirmed.
+- Hangfire's job storage holds job arguments as JSON; arguments are IDs only, never emails or tokens.

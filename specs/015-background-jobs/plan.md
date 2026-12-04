@@ -6,35 +6,36 @@
 
 ## Summary
 
-Add one shared, durable job mechanism for delayed, recurring and retried work. A small custom job
-store in PostgreSQL (`ScheduledJobs`), written in the same EF transaction as the business change,
-is processed by a hosted worker in each API instance. Workers claim rows with
-`FOR UPDATE SKIP LOCKED` and a lease. Recurring jobs become ordinary rows with a unique
-per-occurrence key. The first consumer is 004 FR-014: delete the LiveKit room 5 minutes after a
-classroom closes. Details and rejected alternatives (Hangfire, Quartz, Redis) are in
+Add one shared, durable job mechanism for delayed, recurring and retried work, built on **Hangfire**
+with `Hangfire.PostgreSql` storage in a `hangfire` schema of the existing database. A Hangfire server
+runs in every API instance. Application code uses small interfaces (`IJobScheduler`, `IJobHandler<T>`,
+`IRecurringJob`); Infrastructure maps them to Hangfire through generic dispatchers that add tracing,
+logging and per-job retry limits. Jobs are handed to Hangfire after the business change commits (an EF
+interceptor); must-not-lose work uses a feature outbox plus a sweep. The first consumer is 004
+FR-014: delete the LiveKit room 5 minutes after a classroom closes. Decisions are in
 [research.md](./research.md).
 
 ## Technical Context
 
 **Language/Version**: C# on .NET 11 (`net11.0`, SDK per `global.json`)
 
-**Primary Dependencies**: EF Core 11 + Npgsql (existing), `Microsoft.Extensions.Hosting` `BackgroundService` (existing), **Cronos** (NEW, cron parsing with seconds, research R4), **Microsoft.Extensions.TimeProvider.Testing** (NEW, tests only), **Testcontainers.PostgreSql** (NEW, integration tests only, research R9), LiveKit SDK (existing, for the first consumer)
+**Primary Dependencies**: **Hangfire.Core**, **Hangfire.AspNetCore** (NEW, 1.8.x), **Hangfire.PostgreSql** (NEW, 1.20.x, research R1), EF Core 11 + Npgsql (existing), **Testcontainers.PostgreSql** (NEW, integration tests only), LiveKit SDK (existing, for the first consumer)
 
-**Storage**: PostgreSQL 17, new table `ScheduledJobs` ([data-model.md](./data-model.md)); Redis only for the 004 presence clean-up done by the first consumer
+**Storage**: PostgreSQL 17; Hangfire's tables in schema `hangfire`, created by Hangfire ([data-model.md](./data-model.md)); Redis only for the 004 presence clean-up done by the first consumer
 
-**Testing**: xUnit + Moq + `FakeTimeProvider` for unit tests; Testcontainers PostgreSQL for the claim query, dedup index, leases and two concurrent workers; architecture tests unchanged
+**Testing**: xUnit + Moq for unit tests (mock `IBackgroundJobClient`); Testcontainers PostgreSQL with a real `BackgroundJobServer` for restart, two servers, failed save and crash recovery; architecture tests extended so Application and Domain can't reference `Hangfire`
 
-**Target Platform**: the existing API process (Kestrel, orchestrated by Aspire AppHost); every instance runs a worker unless `Jobs:Enabled = false`
+**Target Platform**: the existing API process (Kestrel, orchestrated by Aspire AppHost); every instance runs a Hangfire server unless `Jobs:Server:Enabled = false`
 
 **Project Type**: Web application (Clean Architecture backend). No frontend changes.
 
-**Layers touched**: Application (interfaces in `Common/Jobs`, payload and handler for the first consumer, a change to `CompleteCourseSessionCommandHandler`), Infrastructure (store, worker, planner, configuration, migration, LiveKit and presence additions), Api (`appsettings.json` section only). Domain: none.
+**Layers touched**: Application (interfaces in `Common/Jobs`, payload and handler for the first consumer, a change to `CompleteCourseSessionCommandHandler`), Infrastructure (Hangfire setup, scheduler, interceptor, dispatchers, retry filter, registrar, cleanup, LiveKit and presence additions), Api (`Program.cs` dashboard mapping, `appsettings*.json`). Domain: none.
 
-**Schema change**: Yes: migration `AddScheduledJobs`
+**Schema change**: No EF migration. Hangfire manages the `hangfire` schema itself (research R2).
 
-**Performance Goals**: a due job starts within 30 s, including after restart (SC-001); the claim query stays under 50 ms with 100,000 rows thanks to the filtered index
+**Performance Goals**: a due delayed job starts within 30 s, including after restart (SC-001); polling every 5 s gives about 10 s
 
-**Constraints**: no double run per recurring occurrence across instances (SC-002); jobs commit with their business change (FR-002); clock only through `TimeProvider`
+**Constraints**: no double run per recurring occurrence across instances (SC-002); no hand-over when the save fails (SC-003); clock only through `TimeProvider`; job payloads hold IDs only
 
 **Scale/Scope**: up to a few thousand jobs per hour (digest at 07:00 UTC, emails, scans); 1–4 API instances
 
@@ -44,12 +45,12 @@ classroom closes. Details and rejected alternatives (Hangfire, Quartz, Redis) ar
 
 Pre-research and post-design results are the same.
 
-- [x] **I. Layers**: interfaces in Application (`Common/Jobs`) with no infrastructure types; implementations in Infrastructure; nothing references Api. Architecture tests stay green.
-- [x] **II. Domain**: no Domain change. `ScheduledJob` is an Infrastructure persistence record, like 009's `OutgoingEmail` (justified in data-model.md).
-- [x] **III. Use cases**: no new use case folders. `CompleteCourseSessionCommandHandler` gains an `IJobScheduler` call before its existing save; handlers keep `TimeProvider` and `ICurrentUser`. Job handlers are not MediatR use cases (they have no caller to return a `Result` to) and throw to request a retry, which is the job contract (see Complexity Tracking).
-- [x] **IV. Endpoints**: no endpoints.
-- [x] **V. Persistence**: `ScheduledJobConfiguration` as an `IEntityTypeConfiguration`; store behind `IJobScheduler`; migration `AddScheduledJobs`.
-- [x] **VI. Tests**: unit tests for the scheduler, retry and backoff, planner occurrence calculation, worker outcomes, the first consumer's handler and the changed complete handler; integration tests for SQL behavior.
+- [x] **I. Layers**: interfaces in Application (`Common/Jobs`) with no Hangfire types; Hangfire only in Infrastructure and Api (dashboard). An architecture test keeps `Hangfire` out of Domain and Application.
+- [x] **II. Domain**: no Domain change.
+- [x] **III. Use cases**: no new use case folders. `CompleteCourseSessionCommandHandler` gains an `IJobScheduler.Schedule` call before its existing save; handlers keep `TimeProvider` and `ICurrentUser`. Job handlers are not MediatR use cases (no caller to return a `Result` to) and throw to request a retry (Complexity Tracking).
+- [x] **IV. Endpoints**: no endpoints. The dashboard is middleware, Development only (FR-010).
+- [x] **V. Persistence**: no EF entity or migration; Hangfire's schema is outside EF. The post-commit interceptor is registered with the existing `DbContext` options.
+- [x] **VI. Tests**: unit tests for the scheduler and interceptor, dispatchers, retry filter, registrar, cleanup, the first consumer's handler and the changed complete handler; integration tests for Hangfire behavior on PostgreSQL.
 - [x] **VII. Frontend**: not touched.
 - [x] **VIII. Realtime**: LiveKit room deletion added in `Infrastructure/LiveKit/LiveKitRoomService.cs`; presence clear added to the Redis presence store. `ClassroomHub` unchanged.
 - [x] **Quality gates**: `dotnet format`, `dotnet build`, unit, integration and architecture tests.
@@ -63,13 +64,13 @@ Pre-research and post-design results are the same.
 ```text
 specs/015-background-jobs/
 ├── plan.md              # This file
-├── research.md          # Phase 0: decisions R1–R10
-├── data-model.md        # Phase 1: ScheduledJob, states, indexes
+├── research.md          # Phase 0: decisions R1–R12
+├── data-model.md        # Phase 1: Hangfire schema, states, payload rules, retention
 ├── quickstart.md        # Phase 1: validation guide
 ├── contracts/
 │   ├── job-scheduler.md # Application interfaces and registration
 │   └── configuration.md # Jobs options
-└── tasks.md             # Phase 2 (/speckit-tasks, not created yet)
+└── tasks.md             # Phase 2 (/speckit-tasks)
 ```
 
 ### Source Code (repository root)
@@ -78,11 +79,10 @@ specs/015-background-jobs/
 src/
 ├── EducationPlatform.Application/
 │   ├── Common/Jobs/                                             # NEW
-│   │   ├── IJobScheduler.cs
-│   │   ├── IJobPayload.cs
+│   │   ├── IJob.cs
 │   │   ├── IJobHandler.cs
 │   │   ├── IRecurringJob.cs
-│   │   └── JobContext.cs
+│   │   └── IJobScheduler.cs
 │   ├── LiveClassrooms/
 │   │   ├── Interfaces/ILiveKitRoomService.cs                    # MODIFIED: DeleteRoomAsync
 │   │   ├── Interfaces/IClassroomPresenceStore.cs                # MODIFIED: ClearAsync
@@ -94,78 +94,95 @@ src/
 ├── EducationPlatform.Infrastructure/
 │   ├── Jobs/                                                    # NEW
 │   │   ├── JobsOptions.cs, JobsOptionsValidator.cs
-│   │   ├── JobRegistry.cs                                       # name ↔ payload/handler map
 │   │   ├── JobsServiceCollectionExtensions.cs                   # AddBackgroundJobs, AddJob, AddRecurringJob
-│   │   ├── EfJobScheduler.cs                                    # IJobScheduler on the scoped DbContext
-│   │   ├── JobStore.cs                                          # claim, renew, complete, fail (raw SQL)
-│   │   ├── JobWorker.cs                                         # BackgroundService
-│   │   ├── RecurringJobPlanner.cs                               # BackgroundService
-│   │   ├── RetryPolicy.cs
-│   │   ├── JobsTelemetry.cs                                     # ActivitySource + Meter
-│   │   └── CleanupFinishedJobs.cs                               # recurring jobs.cleanup
-│   ├── Persistence/
-│   │   ├── Jobs/ScheduledJob.cs, ScheduledJobStatus.cs          # NEW
-│   │   ├── Configurations/ScheduledJobConfiguration.cs          # NEW
-│   │   ├── EducationPlatformDbContext.cs                        # MODIFIED: DbSet<ScheduledJob>
-│   │   └── Migrations/<timestamp>_AddScheduledJobs.cs           # NEW
+│   │   ├── JobRegistry.cs                                       # attempt limits, recurring definitions
+│   │   ├── HangfireJobScheduler.cs                              # IJobScheduler, buffers calls
+│   │   ├── PendingJobsInterceptor.cs                            # hand-over after save or commit
+│   │   ├── JobDispatcher.cs                                     # JobDispatcher<TJob>
+│   │   ├── RecurringJobDispatcher.cs                            # RecurringJobDispatcher<T>
+│   │   ├── JobRetryFilter.cs
+│   │   ├── RecurringJobRegistrar.cs                             # hosted service
+│   │   ├── CleanupFailedJobs.cs                                 # recurring jobs.cleanup-failed
+│   │   └── JobsTelemetry.cs                                     # ActivitySource + Meter
+│   ├── EducationPlatform.Infrastructure.csproj                  # MODIFIED: Hangfire packages
 │   ├── LiveKit/LiveKitRoomService.cs                            # MODIFIED: DeleteRoomAsync
 │   ├── LiveClassrooms/RedisClassroomPresenceStore.cs            # MODIFIED: ClearAsync
-│   └── DependencyInjection.cs                                   # MODIFIED: AddBackgroundJobs + registrations
-├── EducationPlatform.Api/appsettings.json                       # MODIFIED: Jobs section
+│   └── DependencyInjection.cs                                   # MODIFIED: AddBackgroundJobs, interceptor, registrations
+├── EducationPlatform.Api/
+│   ├── Program.cs                                               # MODIFIED: dashboard when enabled
+│   ├── appsettings.json                                         # MODIFIED: Jobs section
+│   └── appsettings.Development.json                             # MODIFIED: dashboard on
 └── EducationPlatform.ServiceDefaults/Extensions.cs              # MODIFIED (Platform): AddSource/AddMeter
 
 tests/
 ├── EducationPlatform.UnitTests/
 │   ├── Infrastructure/Jobs/                                     # NEW
-│   │   ├── EfJobSchedulerTests.cs
-│   │   ├── RetryPolicyTests.cs
-│   │   ├── RecurringJobPlannerTests.cs
-│   │   └── JobWorkerTests.cs
+│   │   ├── PendingJobsInterceptorTests.cs
+│   │   ├── JobDispatcherTests.cs
+│   │   ├── JobRetryFilterTests.cs
+│   │   ├── RecurringJobRegistrarTests.cs
+│   │   └── JobsOptionsValidatorTests.cs
 │   └── Application/
 │       ├── LiveClassrooms/DeleteClassroomRoomJobHandlerTests.cs # NEW
 │       └── CourseSessions/CompleteCourseSessionCommandHandlerTests.cs  # NEW (none exists; also 003 Gap 1)
+├── EducationPlatform.ArchitectureTests/                         # MODIFIED: no Hangfire in Domain/Application
 └── EducationPlatform.IntegrationTests/
     ├── PostgresFixture.cs                                       # NEW (Testcontainers)
-    └── Jobs/JobStoreTests.cs                                    # NEW: claim, SKIP LOCKED, dedup, lease, cleanup
+    └── Jobs/
+        ├── DelayedJobTests.cs                                   # restart survival, failed save (SC-001, SC-003)
+        ├── RecurringJobTests.cs                                 # two servers (SC-002), no overlap
+        └── RecoveryTests.cs                                     # invisibility timeout, shutdown requeue
 ```
 
-**Structure Decision**: Backend only. The shared contract sits in `Application/Common/Jobs` next to
-`IUnitOfWork`, because every feature uses it. The job record and worker are in
-`Infrastructure/Jobs` and `Infrastructure/Persistence/Jobs`, because they are persistence and hosting
-concerns, not business entities. `tests/.../Infrastructure/Jobs` is a new test folder; unit tests
-mirror the source layout, as the constitution requires.
+**Structure Decision**: Backend only, apart from the ServiceDefaults line. The shared contract sits
+in `Application/Common/Jobs` next to `IUnitOfWork`, because every feature uses it. All Hangfire code
+is in `Infrastructure/Jobs`; the only Hangfire call in Api is the dashboard mapping, because
+middleware belongs to the host. `tests/.../Infrastructure/Jobs` is a new test folder; unit tests mirror
+the source layout, as the constitution requires.
 
 ## Design Notes
 
-- **Transactional scheduling**: `EfJobScheduler` adds a `ScheduledJob` to the scoped
-  `EducationPlatformDbContext`. The caller's existing `SaveChangesAsync` commits it (FR-002).
-- **Claim** (in `JobStore`, raw SQL through the same `DbContext` connection):
-  `UPDATE "ScheduledJobs" SET … WHERE "Id" IN (SELECT "Id" … WHERE ("Status" = Pending AND "RunAt" <= @now) OR ("Status" = Running AND "ClaimedUntil" < @now) ORDER BY "RunAt" LIMIT @batch FOR UPDATE SKIP LOCKED) RETURNING …`.
-- **Running**: each job runs in a new DI scope, so the handler gets its own `DbContext`, unit of work
-  and `ICurrentUser` (a system user with no roles; handlers don't rely on it).
-- **Outcome**: success marks `Succeeded` in the handler's scope after saving the handler's own changes;
-  failure records `LastError` and reschedules or fails per `RetryPolicy` in a separate short transaction.
-- **Planner**: every `PlannerInterval`, for each recurring job, compute occurrences between
-  `max(lastCheck, now − CatchUpWindow)` and `now` with Cronos, and insert them with
-  `ON CONFLICT ("DedupKey") DO NOTHING`.
-- **Shutdown**: the worker stops claiming, cancels running handlers after a 20 s grace period, and
-  leaves their leases to expire.
-- **First consumer**: `CompleteCourseSessionCommandHandler` schedules `DeleteClassroomRoomJob` for
-  `closedAt + 5 min` with dedup key `classroom.delete-room:{classroomId}`, before its existing
-  `SaveChangesAsync`. The handler calls `ILiveKitRoomService.DeleteRoomAsync` (a missing room counts
-  as success) and `IClassroomPresenceStore.ClearAsync`.
+- **Post-commit hand-over**: `HangfireJobScheduler` (scoped) stores `Enqueue` and `Schedule` calls.
+  `PendingJobsInterceptor` (scoped, added in `AddDbContext((sp, o) => o.AddInterceptors(...))`) hands
+  them to `IBackgroundJobClient` in `SavedChangesAsync` when no explicit transaction is open, otherwise
+  in `TransactionCommittedAsync`; it clears them in `SaveChangesFailedAsync` and
+  `TransactionRolledBackAsync`. A hand-over error is logged as Error and not thrown: the business change
+  is already committed (research R3).
+- **Dispatch**: Hangfire runs `JobDispatcher<TJob>.RunAsync(job, CancellationToken)` in a new DI scope
+  (Hangfire.AspNetCore activator), so the handler gets its own `DbContext` and unit of work. The
+  dispatcher starts `job.run`, calls the handler, records the outcome and rethrows failures so
+  Hangfire retries.
+- **Retries**: `JobRetryFilter` is added to `GlobalJobFilters` in place of the default
+  `AutomaticRetryAttribute`; it looks up the attempt limit for the payload type in `JobRegistry`.
+  `RecurringJobDispatcher<T>` has 0 attempts and deletes on failure.
+- **Recurring**: `RecurringJobRegistrar` (hosted service) calls `AddOrUpdate` with UTC and
+  `MisfireHandlingMode.Relaxed` for each registered job and removes stored recurring IDs that are no
+  longer registered. `[DisableConcurrentExecution(timeoutInSeconds: 60)]` on the recurring dispatcher
+  prevents overlap.
+- **Shutdown**: Hangfire's `ShutdownTimeout` (20 s) cancels the token passed to handlers and requeues
+  unfinished jobs.
+- **First consumer**: `CompleteCourseSessionCommandHandler` calls
+  `jobScheduler.Schedule(new DeleteClassroomRoomJob(classroom.Id), now + 5 min)` when a classroom is
+  closed, before its existing `SaveChangesAsync`. The handler calls
+  `ILiveKitRoomService.DeleteRoomAsync` (a missing room counts as success) and
+  `IClassroomPresenceStore.ClearAsync`.
 
 ## Complexity Tracking
 
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |-----------|------------|-------------------------------------|
-| New NuGet: Cronos | Cron schedules in UTC with seconds (FR-005, 07:00 UTC digest, 15 s email polling) | Hand-written parsing is error-prone; `TimeSpan`-only schedules can't express "daily at 07:00 UTC" |
-| New test NuGets: Testcontainers.PostgreSql, Microsoft.Extensions.TimeProvider.Testing | `SKIP LOCKED`, unique indexes and leases need real PostgreSQL (SC-002); controlled clock for backoff and catch-up | Mocks can't prove database locking; a shared local database makes tests order-dependent |
-| Job handlers throw to signal failure instead of returning `Result.Failure` | The worker must retry on any failure, including unexpected ones; there is no HTTP caller to map errors for | A `Result` return would still need exception handling for crashes, giving two failure paths for the same retry decision |
-| Raw SQL for claim and recurring insert | `FOR UPDATE SKIP LOCKED` and `ON CONFLICT DO NOTHING` aren't expressible in LINQ | LINQ read-then-update races between instances |
+| New NuGets: Hangfire.Core, Hangfire.AspNetCore, Hangfire.PostgreSql | Durable delayed and recurring jobs, retries, distributed locks and crash recovery across instances (FR-002–FR-006) | A custom job table means owning claim SQL, leases and a cron planner; Quartz needs more configuration and has no dashboard (research R1) |
+| New test NuGet: Testcontainers.PostgreSql | Restart survival, two servers and recovery need real PostgreSQL with real Hangfire storage (SC-001–SC-003) | Mocks can't show locking or invisibility timeouts; a shared local database makes tests order-dependent |
+| Jobs handed over after commit, not in the same transaction | Hangfire uses its own connection (research R3) | Enqueueing before save runs jobs for rolled-back changes; must-not-lose work gets an outbox and sweep instead |
+| Job handlers throw to signal failure instead of returning `Result.Failure` | Hangfire retries on exceptions; there is no HTTP caller to map errors for | A `Result` return would still need exception handling for crashes, giving two failure paths for the same retry decision |
 
 ## Follow-ups for Other Specs
 
 - **004**: T037 is delivered by this plan's first consumer; mark it done when 015 is implemented.
-- **008, 009, 011, 012, 013, 014**: register their jobs with `AddJob` and `AddRecurringJob` using
+- **009, 012, 014**: store work in their own table (outbox), `Enqueue` an immediate job after commit
+  and register a one-minute sweep with `AddRecurringJob`.
+- **008, 011, 013**: register their jobs with `AddJob` and `AddRecurringJob` using
   [contracts/job-scheduler.md](./contracts/job-scheduler.md).
+- **Later**: to open the dashboard outside Development, add a way to authenticate an Admin on a
+  browser page (005's refresh cookie is limited to the refresh endpoint), then replace the local-only
+  filter with an Admin-only one (015 FR-010).

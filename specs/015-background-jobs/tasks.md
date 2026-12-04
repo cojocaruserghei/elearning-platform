@@ -1,6 +1,6 @@
 ---
 
-description: "Task list for Background Jobs"
+description: "Task list for Background Jobs (Hangfire)"
 ---
 
 # Tasks: Background Jobs
@@ -9,14 +9,14 @@ description: "Task list for Background Jobs"
 
 **Prerequisites**: plan.md (required), spec.md (required for user stories), research.md, data-model.md, contracts/
 
-**Tests**: Included. Constitution Principle VI expects unit tests for new handlers and services, and SC-001 and SC-002 can only be shown with integration tests against PostgreSQL (research R9).
+**Tests**: Included. Constitution Principle VI expects unit tests for new handlers and services, and SC-001 to SC-003 can only be shown with integration tests against PostgreSQL and a real Hangfire server (research R11).
 
-**Organization**: Tasks are grouped by user story. Ownership (AGENTS.md): all tasks are **Backend** except T008 (**Platform**).
+**Organization**: Tasks are grouped by user story. Ownership (AGENTS.md): all tasks are **Backend** except T007 (**Platform**) and the docs part of T042 (**Platform**).
 
 ## Format: `[ID] [P?] [Story] Description`
 
 - **[P]**: Can run in parallel (different files, no dependencies on incomplete tasks)
-- **[Story]**: US1 Delayed jobs · US2 Recurring jobs · US3 Queued work (leases and recovery)
+- **[Story]**: US1 Delayed jobs · US2 Recurring jobs · US3 Queued work and recovery
 
 ## Commands
 
@@ -26,9 +26,10 @@ dotnet test tests/EducationPlatform.UnitTests/EducationPlatform.UnitTests.csproj
 dotnet test tests/EducationPlatform.IntegrationTests/EducationPlatform.IntegrationTests.csproj
 dotnet test tests/EducationPlatform.ArchitectureTests/EducationPlatform.ArchitectureTests.csproj
 dotnet format EducationPlatform.slnx --verify-no-changes
-dotnet ef migrations add AddScheduledJobs --project src/EducationPlatform.Infrastructure --output-dir Persistence/Migrations
 docker compose up -d   # postgres, redis, livekit
 ```
+
+No EF migration is created by this feature (data-model.md).
 
 ---
 
@@ -37,60 +38,56 @@ docker compose up -d   # postgres, redis, livekit
 **Purpose**: Dependencies and test infrastructure
 
 - [ ] T001 Start local services with `docker compose up -d`, confirm the `education-platform-db` and `redis` user secrets, and confirm the baseline is green (`dotnet build EducationPlatform.slnx` and unit tests)
-- [ ] T002 [P] Add the `Cronos` package (research R4) to src/EducationPlatform.Infrastructure/EducationPlatform.Infrastructure.csproj
-- [ ] T003 [P] Add `Microsoft.Extensions.TimeProvider.Testing` to tests/EducationPlatform.UnitTests/EducationPlatform.UnitTests.csproj
-- [ ] T004 [P] Add `Testcontainers.PostgreSql`, `Microsoft.Extensions.TimeProvider.Testing` and a project reference to src/EducationPlatform.Infrastructure in tests/EducationPlatform.IntegrationTests/EducationPlatform.IntegrationTests.csproj, and delete tests/EducationPlatform.IntegrationTests/UnitTest1.cs
-- [ ] T005 Create a shared PostgreSQL 17 Testcontainers fixture that applies all EF migrations and gives each test a clean database in tests/EducationPlatform.IntegrationTests/PostgresFixture.cs (reusable later by 001 T042 and 002 T034)
+- [ ] T002 [P] Add `Hangfire.Core`, `Hangfire.AspNetCore` (1.8.x) and `Hangfire.PostgreSql` (1.20.x) to src/EducationPlatform.Infrastructure/EducationPlatform.Infrastructure.csproj, and check the build shows no Npgsql downgrade warning (research R1)
+- [ ] T003 [P] Add `Testcontainers.PostgreSql`, `Hangfire.Core`, `Hangfire.PostgreSql` and a project reference to src/EducationPlatform.Infrastructure in tests/EducationPlatform.IntegrationTests/EducationPlatform.IntegrationTests.csproj, and delete tests/EducationPlatform.IntegrationTests/UnitTest1.cs
+- [ ] T004 Create a shared PostgreSQL 17 Testcontainers fixture that applies all EF migrations and gives each test a clean database in tests/EducationPlatform.IntegrationTests/PostgresFixture.cs (reusable later by 001 T042 and 002 T034)
 
 ---
 
 ## Phase 2: Foundational (Blocking Prerequisites)
 
-**Purpose**: Contracts, storage and options that every story needs
+**Purpose**: Contracts, options, Hangfire setup and the dispatcher that every story needs
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T006 [P] Add `IJobPayload`, `IJobHandler<TPayload>`, `IJobScheduler`, `IRecurringJob` and `JobContext` exactly as in contracts/job-scheduler.md in src/EducationPlatform.Application/Common/Jobs/ (one file per type)
-- [ ] T007 [P] Add `JobsOptions` and `JobsOptionsValidator` (all keys, defaults and allowed ranges from contracts/configuration.md; validated on start like `LiveKitOptions`) in src/EducationPlatform.Infrastructure/Jobs/JobsOptions.cs and JobsOptionsValidator.cs
-- [ ] T008 [P] (Platform) Register the `EducationPlatform.Jobs` activity source and meter (`AddSource`, `AddMeter`) in src/EducationPlatform.ServiceDefaults/Extensions.cs
-- [ ] T009 [P] Add `JobsTelemetry` with the `EducationPlatform.Jobs` `ActivitySource` and `Meter` (counters for succeeded, failed and retried runs; tags `job.type`, `job.attempt`, outcome) per research R8 in src/EducationPlatform.Infrastructure/Jobs/JobsTelemetry.cs
-- [ ] T010 [P] Add the `ScheduledJob` persistence record and `ScheduledJobStatus` enum (data-model.md `ScheduledJob.Id`, `.Type`, `.PayloadJson`, `.RunAt`, `.Status`, `.Attempts`, `.MaxAttempts`, `.ClaimedBy`, `.ClaimedUntil`, `.DedupKey`, `.LastError`, `.CreatedAt`, `.CompletedAt`) in src/EducationPlatform.Infrastructure/Persistence/Jobs/ScheduledJob.cs and ScheduledJobStatus.cs
-- [ ] T011 Add `ScheduledJobConfiguration` with the column types, lengths and the three filtered indexes from data-model.md (`ScheduledJob.Type`, `.PayloadJson` as `jsonb`, `.ClaimedBy`, `.DedupKey`, `.LastError`, Indexes section) in src/EducationPlatform.Infrastructure/Persistence/Configurations/ScheduledJobConfiguration.cs, and add `DbSet<ScheduledJob>` to src/EducationPlatform.Infrastructure/Persistence/EducationPlatformDbContext.cs (depends on T010)
-- [ ] T012 Create the migration `AddScheduledJobs` with `dotnet ef migrations add AddScheduledJobs --project src/EducationPlatform.Infrastructure --output-dir Persistence/Migrations` and check that the generated indexes match data-model.md (depends on T011)
-- [ ] T013 Add `JobRegistry` mapping each stable name to its payload type, handler type and `MaxAttempts` (data-model.md `ScheduledJob.Type`, `ScheduledJob.MaxAttempts` range 1–20), failing at startup on duplicate names, in src/EducationPlatform.Infrastructure/Jobs/JobRegistry.cs
-- [ ] T014 [P] Unit tests for `JobsOptionsValidator` (each out-of-range key, base delay above max delay) and `JobRegistry` (duplicate name, unknown type lookup, `MaxAttempts` outside 1–20) in tests/EducationPlatform.UnitTests/Infrastructure/Jobs/JobsOptionsValidatorTests.cs and JobRegistryTests.cs
+- [ ] T005 [P] Add `IJob`, `IJobHandler<TJob>`, `IRecurringJob` and `IJobScheduler` exactly as in contracts/job-scheduler.md in src/EducationPlatform.Application/Common/Jobs/ (one file per type)
+- [ ] T006 [P] Add `JobsOptions` and `JobsOptionsValidator` (all keys, defaults and allowed ranges from contracts/configuration.md; reject `Dashboard:Enabled` outside Development; validated on start like `LiveKitOptions`) in src/EducationPlatform.Infrastructure/Jobs/JobsOptions.cs and JobsOptionsValidator.cs
+- [ ] T007 [P] (Platform) Register the `EducationPlatform.Jobs` activity source and meter (`AddSource`, `AddMeter`) in src/EducationPlatform.ServiceDefaults/Extensions.cs
+- [ ] T008 [P] Add `JobsTelemetry` with the `EducationPlatform.Jobs` `ActivitySource` and `Meter` (span `job.run`; counters `jobs.succeeded`, `jobs.failed`; tags `job.type`, `job.id`, `job.attempt`, `job.outcome`) per research R10 in src/EducationPlatform.Infrastructure/Jobs/JobsTelemetry.cs
+- [ ] T009 [P] Add an architecture test that Domain and Application don't depend on `Hangfire` in tests/EducationPlatform.ArchitectureTests/ (next to the existing layer tests)
+- [ ] T010 Add `JobRegistry` holding the attempt limit per payload type and the recurring definitions (id, type, cron), failing at startup on duplicate payload types or recurring IDs and on invalid cron expressions, in src/EducationPlatform.Infrastructure/Jobs/JobRegistry.cs
+- [ ] T011 Implement `JobDispatcher<TJob>.RunAsync(TJob job, CancellationToken)`: resolve `IJobHandler<TJob>` from the current scope, start `job.run` with the Hangfire job ID and retry count, call the handler, count the outcome, log failures at Error with type and job ID but no payload, and rethrow, in src/EducationPlatform.Infrastructure/Jobs/JobDispatcher.cs (depends on T005, T008)
+- [ ] T012 Add `AddBackgroundJobs(configuration)` in src/EducationPlatform.Infrastructure/Jobs/JobsServiceCollectionExtensions.cs: bind and validate options; `AddHangfire` with `UsePostgreSqlStorage` on `education-platform-db` (schema, `PrepareSchemaIfNecessary`, `InvisibilityTimeout`, `QueuePollInterval`), `UseRecommendedSerializerSettings` and `JobExpirationTimeout = SucceededRetention`; `AddHangfireServer` with `WorkerCount`, `SchedulePollingInterval` and `ShutdownTimeout` when `Server:Enabled`; register `JobRegistry`. Call it from src/EducationPlatform.Infrastructure/DependencyInjection.cs (depends on T002, T006, T010)
+- [ ] T013 [P] Add the `Jobs` section with the defaults from contracts/configuration.md to src/EducationPlatform.Api/appsettings.json, and `Jobs:Dashboard:Enabled = true` to src/EducationPlatform.Api/appsettings.Development.json
+- [ ] T014 [P] Unit tests for `JobsOptionsValidator` (each out-of-range key, `Schema = public`, dashboard outside Development), `JobRegistry` (duplicates, invalid cron) and `JobDispatcher` (calls the handler; rethrows and counts a failure; the log has no payload) in tests/EducationPlatform.UnitTests/Infrastructure/Jobs/JobsOptionsValidatorTests.cs, JobRegistryTests.cs and JobDispatcherTests.cs
 
-**Checkpoint**: `dotnet build` and architecture tests pass; the migration applies in the T005 fixture.
+**Checkpoint**: `dotnet build` and architecture tests pass; the API starts and Hangfire creates the `hangfire` schema; the server appears in the log.
 
 ---
 
 ## Phase 3: User Story 1 - Delayed jobs (Priority: P1) 🎯 MVP
 
-**Goal**: A use case schedules work for later in its own transaction; exactly one instance runs it when due, also after a restart, with retries on failure. First consumer: delete the LiveKit room 5 minutes after a classroom closes (004 FR-014).
+**Goal**: A use case schedules work for later; the job is handed to Hangfire only after the save succeeds, runs once when due (also after a restart), and is retried on failure. First consumer: delete the LiveKit room 5 minutes after a classroom closes (004 FR-014).
 
 **Independent Test**: Complete a session, restart the API within 5 minutes, and confirm the room is deleted about 5 minutes after closing (quickstart.md §2).
 
 ### Tests for User Story 1
 
-- [ ] T015 [P] [US1] Unit tests for `EfJobScheduler`: the row is only added to the context (not saved), `RunAt` and `CreatedAt` come from `TimeProvider`, an existing `DedupKey` returns `false`, an unregistered payload throws, and a payload over 16 KB throws (data-model.md `ScheduledJob.DedupKey`, `.PayloadJson`) in tests/EducationPlatform.UnitTests/Infrastructure/Jobs/EfJobSchedulerTests.cs
-- [ ] T016 [P] [US1] Unit tests for `RetryPolicy`: delays grow as `2^attempt × base` up to the cap with at most 10% jitter, and the last attempt returns "fail" (research R5) in tests/EducationPlatform.UnitTests/Infrastructure/Jobs/RetryPolicyTests.cs
-- [ ] T017 [P] [US1] Unit tests for `JobWorker` outcomes with a fake `IJobStore` and `FakeTimeProvider`: success marks `Succeeded`, a throw reschedules with the policy delay, the last attempt marks `Failed` and logs the type and ID without the payload, and an unknown type fails the job (data-model.md `ScheduledJob.Status`, `.Attempts`, `.LastError`) in tests/EducationPlatform.UnitTests/Infrastructure/Jobs/JobWorkerTests.cs
-- [ ] T018 [P] [US1] Unit tests for `DeleteClassroomRoomJobHandler`: it deletes room `classroom-{id:N}` and clears presence; a missing room counts as success; a LiveKit error is rethrown so the job retries, in tests/EducationPlatform.UnitTests/Application/LiveClassrooms/DeleteClassroomRoomJobHandlerTests.cs
-- [ ] T019 [P] [US1] Unit tests for `CompleteCourseSessionCommandHandler`: success schedules `DeleteClassroomRoomJob` at `closedAt + 5 min` with key `classroom.delete-room:{classroomId}` before the save; nothing is scheduled when there is no classroom; plus each existing `Error` value (also closes part of 003 Gap 1) in tests/EducationPlatform.UnitTests/Application/CourseSessions/CompleteCourseSessionCommandHandlerTests.cs
-- [ ] T020 [US1] Integration tests in the T005 fixture: a job saved with a business change is claimable; a rolled-back save leaves no job (FR-002); a claimed job is not claimed again before its lease ends; a job due in the past runs at the next poll, in tests/EducationPlatform.IntegrationTests/Jobs/JobStoreTests.cs
+- [ ] T015 [P] [US1] Unit tests for `HangfireJobScheduler` and `PendingJobsInterceptor` with a mocked `IBackgroundJobClient.Create(Job, IState)`: nothing is handed over before the save; after a successful save `Enqueue` gives `EnqueuedState` and `Schedule` gives `ScheduledState` at `runAt`; a failed save clears the buffer; with an explicit transaction hand-over waits for commit and a rollback clears it; a hand-over error is logged and not thrown, in tests/EducationPlatform.UnitTests/Infrastructure/Jobs/PendingJobsInterceptorTests.cs
+- [ ] T016 [P] [US1] Unit tests for `JobRetryFilter`: the attempt limit comes from `JobRegistry` (default `DefaultMaxAttempts`), a failure with attempts left moves the job to `ScheduledState` with a growing delay, and the last failure leaves it `Failed` (research R5), in tests/EducationPlatform.UnitTests/Infrastructure/Jobs/JobRetryFilterTests.cs
+- [ ] T017 [P] [US1] Unit tests for `DeleteClassroomRoomJobHandler`: it deletes room `classroom-{id:N}` and clears presence; a missing room counts as success; a LiveKit error is rethrown so the job retries, in tests/EducationPlatform.UnitTests/Application/LiveClassrooms/DeleteClassroomRoomJobHandlerTests.cs
+- [ ] T018 [P] [US1] Unit tests for `CompleteCourseSessionCommandHandler`: success calls `IJobScheduler.Schedule(DeleteClassroomRoomJob, now + 5 min)` before the save, using `TimeProvider`; nothing is scheduled when there is no classroom; plus each existing `Error` value (also closes part of 003 Gap 1), in tests/EducationPlatform.UnitTests/Application/CourseSessions/CompleteCourseSessionCommandHandlerTests.cs
+- [ ] T019 [US1] Integration tests in the T004 fixture with a real `BackgroundJobServer`: a scheduled test job runs within 30 s of its due time after the first server is disposed and a new one started (SC-001); a save that throws hands over no job and the `hangfire` schema has none (SC-003); a throwing job is retried and ends `Failed` after its limit, in tests/EducationPlatform.IntegrationTests/Jobs/DelayedJobTests.cs
 
 ### Implementation for User Story 1
 
-- [ ] T021 [P] [US1] Implement `EfJobScheduler : IJobScheduler`, adding a `ScheduledJob` (UUIDv7 `Id`, `Status = Pending`, `MaxAttempts` from the registry) to the scoped `EducationPlatformDbContext` without saving, and checking `DedupKey` against the database and tracked entries (data-model.md `ScheduledJob.Id`, `.DedupKey`, `.PayloadJson`; contracts/job-scheduler.md) in src/EducationPlatform.Infrastructure/Jobs/EfJobScheduler.cs
-- [ ] T022 [P] [US1] Implement `RetryPolicy` (research R5; options `RetryBaseDelay`, `RetryMaxDelay`) in src/EducationPlatform.Infrastructure/Jobs/RetryPolicy.cs
-- [ ] T023 [US1] Implement `IJobStore` and `JobStore` with raw SQL on the context's connection: `ClaimDueAsync(now, batch, workerId, lease)` using `FOR UPDATE SKIP LOCKED` (plan.md Design Notes), `MarkSucceededAsync`, `RescheduleAsync(nextRunAt, error)` and `MarkFailedAsync(error)`, with `LastError` truncated to 2000 characters (data-model.md `ScheduledJob.Status`, `.Attempts`, `.ClaimedBy`, `.ClaimedUntil`, `.LastError`, `.CompletedAt`, State transitions) in src/EducationPlatform.Infrastructure/Jobs/JobStore.cs
-- [ ] T024 [US1] Implement `JobWorker : BackgroundService`: poll every `PollingInterval` while `Enabled`, claim up to `BatchSize`, run each job in a new DI scope with up to `MaxConcurrency` at once, deserialize the payload through `JobRegistry`, call the handler, save the handler's unit of work, then record the outcome through `JobStore` and `RetryPolicy`, with a `job.run` span and counters from `JobsTelemetry` (depends on T013, T022, T023) in src/EducationPlatform.Infrastructure/Jobs/JobWorker.cs
-- [ ] T025 [US1] Add `AddBackgroundJobs(configuration)` and `AddJob<TPayload, THandler>(name, maxAttempts)` (options binding and validation, registry, `IJobScheduler`, `IJobStore`, `JobWorker` as a hosted service) in src/EducationPlatform.Infrastructure/Jobs/JobsServiceCollectionExtensions.cs, and call it from src/EducationPlatform.Infrastructure/DependencyInjection.cs
-- [ ] T026 [P] [US1] Add the `Jobs` section with the defaults from contracts/configuration.md to src/EducationPlatform.Api/appsettings.json
-- [ ] T027 [P] [US1] Add `DeleteRoomAsync(Guid classroomId, CancellationToken)` to src/EducationPlatform.Application/LiveClassrooms/Interfaces/ILiveKitRoomService.cs and implement it with `RoomServiceClient.DeleteRoom` for room `classroom-{id:N}`, treating "not found" as success, in src/EducationPlatform.Infrastructure/LiveKit/LiveKitRoomService.cs
-- [ ] T028 [P] [US1] Add `ClearAsync(Guid classroomId, CancellationToken)` to src/EducationPlatform.Application/LiveClassrooms/Interfaces/IClassroomPresenceStore.cs and implement it by deleting the classroom's presence keys in src/EducationPlatform.Infrastructure/LiveClassrooms/RedisClassroomPresenceStore.cs
-- [ ] T029 [US1] Add the `DeleteClassroomRoomJob(Guid ClassroomId)` payload and `DeleteClassroomRoomJobHandler` (calls T027 and T028; idempotent) in src/EducationPlatform.Application/LiveClassrooms/Jobs/DeleteClassroomRoom/, and register it as `classroom.delete-room` with `maxAttempts: 5` in src/EducationPlatform.Infrastructure/DependencyInjection.cs (depends on T025, T027, T028)
-- [ ] T030 [US1] Inject `IJobScheduler` into src/EducationPlatform.Application/CourseSessions/UseCases/Commands/CompleteCourseSession/CompleteCourseSessionCommandHandler.cs and schedule `DeleteClassroomRoomJob` at `closedAt + 5 minutes` with key `classroom.delete-room:{classroomId}` before the existing `SaveChangesAsync` (004 FR-014; depends on T029)
+- [ ] T020 [US1] Implement `HangfireJobScheduler : IJobScheduler` (scoped, buffers calls) and `PendingJobsInterceptor` (`SaveChangesInterceptor` + `IDbTransactionInterceptor`) that hands buffered jobs to `IBackgroundJobClient` as `JobDispatcher<TJob>` calls after a successful save or commit and clears them on failure or rollback (plan.md Design Notes, research R3) in src/EducationPlatform.Infrastructure/Jobs/HangfireJobScheduler.cs and PendingJobsInterceptor.cs; register both and add the interceptor to the `EducationPlatformDbContext` options in src/EducationPlatform.Infrastructure/DependencyInjection.cs (depends on T011, T012)
+- [ ] T021 [US1] Implement `JobRetryFilter` and add it to `GlobalJobFilters` in place of the default `AutomaticRetryAttribute` in src/EducationPlatform.Infrastructure/Jobs/JobRetryFilter.cs and JobsServiceCollectionExtensions.cs (depends on T010, T012)
+- [ ] T022 [US1] Add `AddJob<TJob, THandler>(int maxAttempts = 5)` (scoped handler, attempt limit in `JobRegistry`) in src/EducationPlatform.Infrastructure/Jobs/JobsServiceCollectionExtensions.cs
+- [ ] T023 [P] [US1] Add `DeleteRoomAsync(Guid classroomId, CancellationToken)` to src/EducationPlatform.Application/LiveClassrooms/Interfaces/ILiveKitRoomService.cs and implement it with `RoomServiceClient.DeleteRoom` for room `classroom-{id:N}`, treating "not found" as success, in src/EducationPlatform.Infrastructure/LiveKit/LiveKitRoomService.cs
+- [ ] T024 [P] [US1] Add `ClearAsync(Guid classroomId, CancellationToken)` to src/EducationPlatform.Application/LiveClassrooms/Interfaces/IClassroomPresenceStore.cs and implement it by deleting the classroom's presence keys in src/EducationPlatform.Infrastructure/LiveClassrooms/RedisClassroomPresenceStore.cs
+- [ ] T025 [US1] Add the `DeleteClassroomRoomJob(Guid ClassroomId) : IJob` payload and `DeleteClassroomRoomJobHandler` (calls T023 and T024; idempotent) in src/EducationPlatform.Application/LiveClassrooms/Jobs/DeleteClassroomRoom/, and register it with `AddJob<DeleteClassroomRoomJob, DeleteClassroomRoomJobHandler>(maxAttempts: 5)` in src/EducationPlatform.Infrastructure/DependencyInjection.cs (depends on T022, T023, T024)
+- [ ] T026 [US1] Inject `IJobScheduler` into src/EducationPlatform.Application/CourseSessions/UseCases/Commands/CompleteCourseSession/CompleteCourseSessionCommandHandler.cs and call `Schedule(new DeleteClassroomRoomJob(classroom.Id), now + 5 minutes)` when a classroom is closed, before the existing `SaveChangesAsync` (004 FR-014; depends on T020, T025)
 
 **Checkpoint**: Delayed jobs work end to end; quickstart.md §2 and §4 pass. 004 T037 is done.
 
@@ -98,60 +95,57 @@ docker compose up -d   # postgres, redis, livekit
 
 ## Phase 4: User Story 2 - Recurring jobs (Priority: P1)
 
-**Goal**: Jobs run on UTC cron schedules, once per occurrence across all instances, with catch-up after downtime.
+**Goal**: Jobs run on UTC cron schedules, once per occurrence across all instances, never overlapping, and once after downtime.
 
-**Independent Test**: Run two API instances and confirm one `jobs.cleanup` row per occurrence (quickstart.md §3).
+**Independent Test**: Run two API instances and confirm one `jobs.cleanup-failed` run per occurrence (quickstart.md §3).
 
 ### Tests for User Story 2
 
-- [ ] T031 [P] [US2] Unit tests for occurrence calculation in `RecurringJobPlanner` with `FakeTimeProvider`: occurrences between the last check and now, occurrences older than the catch-up window skipped and logged, cases just inside and just outside the window, and the dedup key format `recurring:{name}:{occurrenceUtc:O}` (data-model.md `RecurringJobRegistration.Cron`, `.CatchUpWindow`; `ScheduledJob.DedupKey`) in tests/EducationPlatform.UnitTests/Infrastructure/Jobs/RecurringJobPlannerTests.cs
-- [ ] T032 [P] [US2] Unit tests for `CleanupFinishedJobs`: deletes `Succeeded` older than `SucceededRetention` and `Failed` older than `FailedRetention` by `CompletedAt`, in batches (data-model.md `ScheduledJob.Status`, `.CompletedAt`), in tests/EducationPlatform.UnitTests/Infrastructure/Jobs/CleanupFinishedJobsTests.cs
-- [ ] T033 [US2] Integration test: two planners insert the same occurrence and only one row exists (`ON CONFLICT DO NOTHING` on `IX_ScheduledJobs_DedupKey`), and a recurring row runs once, in tests/EducationPlatform.IntegrationTests/Jobs/RecurringJobTests.cs
+- [ ] T027 [P] [US2] Unit tests for `RecurringJobRegistrar` with a mocked `IRecurringJobManager` and a fake storage connection: `AddOrUpdate` is called for each registered job with its cron, `TimeZoneInfo.Utc` and `MisfireHandlingMode.Relaxed`; stored IDs that are no longer registered are removed, in tests/EducationPlatform.UnitTests/Infrastructure/Jobs/RecurringJobRegistrarTests.cs
+- [ ] T028 [P] [US2] Unit tests for `RecurringJobDispatcher<T>`: it calls `IRecurringJob.RunAsync`, traces and logs a failure; and reflection checks that `RunAsync` carries `[DisableConcurrentExecution]` and zero retries with delete on failure, in tests/EducationPlatform.UnitTests/Infrastructure/Jobs/RecurringJobDispatcherTests.cs
+- [ ] T029 [P] [US2] Unit tests for `CleanupFailedJobs`: deletes Failed jobs older than `FailedRetention` through the monitoring API in pages, and keeps newer ones (FR-008), in tests/EducationPlatform.UnitTests/Infrastructure/Jobs/CleanupFailedJobsTests.cs
+- [ ] T030 [US2] Integration tests with two `BackgroundJobServer`s on one database: a recurring job with cron `* * * * *` runs once per minute, not twice (SC-002); a slow recurring job doesn't overlap its next occurrence; a job missed while no server ran runs once at start, in tests/EducationPlatform.IntegrationTests/Jobs/RecurringJobTests.cs
 
 ### Implementation for User Story 2
 
-- [ ] T034 [US2] Add `AddRecurringJob<TJob>(name, cron, catchUpWindow?, maxAttempts = 3)` that parses the cron with Cronos (seconds format, UTC) and fails startup on invalid expressions or duplicate names (data-model.md `RecurringJobRegistration.Name`, `.Cron`, `.CatchUpWindow`, `.MaxAttempts`) in src/EducationPlatform.Infrastructure/Jobs/JobsServiceCollectionExtensions.cs and src/EducationPlatform.Infrastructure/Jobs/JobRegistry.cs
-- [ ] T035 [US2] Add `JobStore.InsertOccurrencesAsync` using `INSERT … ON CONFLICT ("DedupKey") DO NOTHING` in src/EducationPlatform.Infrastructure/Jobs/JobStore.cs
-- [ ] T036 [US2] Implement `RecurringJobPlanner : BackgroundService` running every `PlannerInterval` while `Enabled`, computing occurrences per research R3 and inserting them through T035 (depends on T034, T035) in src/EducationPlatform.Infrastructure/Jobs/RecurringJobPlanner.cs
-- [ ] T037 [US2] Let `JobWorker` run recurring rows by calling `IRecurringJob.RunAsync(occurrence)`, with the occurrence read from the row's `RunAt`, in src/EducationPlatform.Infrastructure/Jobs/JobWorker.cs
-- [ ] T038 [US2] Implement `CleanupFinishedJobs : IRecurringJob` deleting in batches of 1,000 (FR-008) in src/EducationPlatform.Infrastructure/Jobs/CleanupFinishedJobs.cs, and register it as `jobs.cleanup` with cron `0 30 3 * * *` in src/EducationPlatform.Infrastructure/DependencyInjection.cs
+- [ ] T031 [US2] Implement `RecurringJobDispatcher<T>` with `[DisableConcurrentExecution(timeoutInSeconds: 60)]` and `[AutomaticRetry(Attempts = 0, OnAttemptsExceeded = AttemptsExceededAction.Delete)]` in src/EducationPlatform.Infrastructure/Jobs/RecurringJobDispatcher.cs
+- [ ] T032 [US2] Add `AddRecurringJob<T>(string id, string cron)` (scoped `T`, definition in `JobRegistry`) in src/EducationPlatform.Infrastructure/Jobs/JobsServiceCollectionExtensions.cs
+- [ ] T033 [US2] Implement `RecurringJobRegistrar : IHostedService` (research R6) in src/EducationPlatform.Infrastructure/Jobs/RecurringJobRegistrar.cs and register it in `AddBackgroundJobs` (depends on T031, T032)
+- [ ] T034 [US2] Implement `CleanupFailedJobs : IRecurringJob` (research R8) in src/EducationPlatform.Infrastructure/Jobs/CleanupFailedJobs.cs, and register it in `AddBackgroundJobs` as `jobs.cleanup-failed` with cron `0 3 * * *`
 
 **Checkpoint**: Recurring jobs run once per occurrence with two instances; quickstart.md §3 passes.
 
 ---
 
-## Phase 5: User Story 3 - Queued work: leases and recovery (Priority: P1)
+## Phase 5: User Story 3 - Queued work and recovery (Priority: P1)
 
-**Goal**: Batches are claimed with a lease; a dead worker's jobs are picked up by another; long jobs keep their lease; shutdown is clean.
+**Goal**: A job fetched by a dead instance runs again on another; normal shutdown requeues unfinished jobs; features have a documented outbox-and-sweep pattern.
 
-**Independent Test**: Kill a worker mid-run and confirm another worker finishes the job after the lease expires (integration test T040).
+**Independent Test**: Stop a server mid-job and confirm another server finishes it (integration test T035).
 
 ### Tests for User Story 3
 
-- [ ] T039 [P] [US3] Unit tests for lease renewal in `JobWorker` with `FakeTimeProvider`: renewal every `LeaseDuration / 3`, cancellation of the handler when renewal finds the lease taken, and a 20-second shutdown grace period, in tests/EducationPlatform.UnitTests/Infrastructure/Jobs/JobWorkerLeaseTests.cs
-- [ ] T040 [US3] Integration tests: two workers claiming concurrently get disjoint batches (`SKIP LOCKED`); a `Running` row past `ClaimedUntil` is reclaimed and its `Attempts` increases; renewal fails when `ClaimedBy` changed (data-model.md `ScheduledJob.ClaimedBy`, `.ClaimedUntil`, `.Attempts`) in tests/EducationPlatform.IntegrationTests/Jobs/JobLeaseTests.cs
+- [ ] T035 [US3] Integration tests with `InvisibilityTimeout` of a few seconds: a job whose server is stopped without cleanup while running is run again by a second server after the timeout; a job running at normal shutdown gets a cancelled token and is run again later; a handler that observes the token stops within `ShutdownTimeout`, in tests/EducationPlatform.IntegrationTests/Jobs/RecoveryTests.cs
 
 ### Implementation for User Story 3
 
-- [ ] T041 [US3] Add `JobStore.RenewLeaseAsync(jobId, workerId, until)` that updates only when `ClaimedBy` still matches and returns whether it succeeded (data-model.md `ScheduledJob.ClaimedBy`, `.ClaimedUntil`) in src/EducationPlatform.Infrastructure/Jobs/JobStore.cs
-- [ ] T042 [US3] Add lease renewal and lost-lease cancellation to each running job, a unique worker ID (`{machine}:{processId}:{guid}`), and graceful shutdown (stop claiming, cancel handlers after 20 s) in src/EducationPlatform.Infrastructure/Jobs/JobWorker.cs (depends on T041)
-- [ ] T043 [US3] Document the pattern for feature-owned queues (a recurring job every N seconds that claims its own rows with a lease, as 009 `OutgoingEmails` and 012 scans will do) in specs/015-background-jobs/contracts/job-scheduler.md
+- [ ] T036 [US3] Make sure `JobDispatcher` and `RecurringJobDispatcher` pass Hangfire's cancellation token to handlers and treat `OperationCanceledException` at shutdown as "requeue", not as a failure, in src/EducationPlatform.Infrastructure/Jobs/JobDispatcher.cs and RecurringJobDispatcher.cs
+- [ ] T037 [US3] Document the outbox-and-sweep pattern for features (own table with `Status`, write in the business transaction, `Enqueue` an immediate job, one-minute sweep, claim a row with a conditional update before working on it), as 009 `OutgoingEmails` and 012/014 scans will use it, in specs/015-background-jobs/contracts/job-scheduler.md
 
-**Checkpoint**: All three stories work; integration tests prove SC-002.
+**Checkpoint**: All three stories work; integration tests prove SC-001 to SC-003.
 
 ---
 
 ## Phase 6: Polish & Quality Gates
 
-**Purpose**: Make sure the feature passes every gate in the constitution
+**Purpose**: Dashboard, docs and every gate in the constitution
 
-- [ ] T044 [P] Add a "due but unclaimed" gauge to `JobsTelemetry` and check the spans and counters in the Aspire dashboard (quickstart.md §5) in src/EducationPlatform.Infrastructure/Jobs/JobsTelemetry.cs
-- [ ] T045 [P] Update specs/004-live-classrooms/tasks.md to mark T037 done and point it to this feature, and add the `Jobs` settings to docs/ (Platform)
-- [ ] T046 `dotnet format EducationPlatform.slnx --verify-no-changes`
-- [ ] T047 `dotnet build EducationPlatform.slnx` and unit tests
-- [ ] T048 Integration tests: `dotnet test tests/EducationPlatform.IntegrationTests/EducationPlatform.IntegrationTests.csproj`
-- [ ] T049 Architecture tests: `dotnet test tests/EducationPlatform.ArchitectureTests/EducationPlatform.ArchitectureTests.csproj`
-- [ ] T050 Run quickstart.md §2–§4 against two running API instances
+- [ ] T038 Map the dashboard in src/EducationPlatform.Api/Program.cs only when `Jobs:Dashboard:Enabled`, at `Jobs:Dashboard:Path`, with `LocalRequestsOnlyAuthorizationFilter` (FR-010, research R9)
+- [ ] T039 [P] Check the `job.run` spans and counters in the Aspire dashboard (quickstart.md §6)
+- [ ] T040 `dotnet format EducationPlatform.slnx --verify-no-changes`
+- [ ] T041 `dotnet build EducationPlatform.slnx`, unit tests, integration tests and architecture tests
+- [ ] T042 [P] Update specs/004-live-classrooms/tasks.md to mark T037 done and point it to this feature, and add the `Jobs` settings and the dashboard URL to docs/ (Platform)
+- [ ] T043 Run quickstart.md §2–§4 against two running API instances, and confirm an EF migration generated afterwards would be empty
 
 ---
 
@@ -159,32 +153,33 @@ docker compose up -d   # postgres, redis, livekit
 
 ### Phase Dependencies
 
-- **Setup (Phase 1)**: no dependencies. T005 needs T004.
-- **Foundational (Phase 2)**: needs Setup. Blocks all stories. T011 → T012; T013 needs T010.
-- **US1 (Phase 3)**: needs Phase 2. It delivers the worker, so it is the MVP.
-- **US2 (Phase 4)**: needs US1's `JobWorker` (T024) and `JobStore` (T023).
-- **US3 (Phase 5)**: needs US1's `JobWorker` and `JobStore`. Can run in parallel with US2, except that T037 and T042 both edit `JobWorker.cs`: do them one after the other.
-- **Polish (Phase 6)**: after the stories you ship.
+- **Setup (Phase 1)**: no dependencies. T004 needs T003.
+- **Foundational (Phase 2)**: needs Setup. Blocks all stories. T011 needs T005 and T008; T012 needs T002, T006 and T010.
+- **US1 (Phase 3)**: needs Foundational. MVP.
+- **US2 (Phase 4)**: needs Foundational only; can run in parallel with US1 except that T021/T022 and T032/T033 all edit `JobsServiceCollectionExtensions.cs`: do them one after the other.
+- **US3 (Phase 5)**: needs US1 (T020) and US2 (T031), because it tests and changes both dispatchers.
+- **Polish (Phase 6)**: after the stories it checks.
 
 ### Within Each User Story
 
-- Tests first, failing before implementation.
-- US1: T021, T022 [P] → T023 → T024 → T025 → T027, T028 [P] → T029 → T030.
+- Tests first; they fail before the implementation.
+- US1: T020, T021 → T022 → T023, T024 [P] → T025 → T026.
+- US2: T031, T032 → T033 → T034.
 
 ### Parallel Opportunities
 
-- Setup: T002, T003, T004 together.
-- Foundational: T006, T007, T008, T009, T010 together; then T011 → T012; T014 after T007 and T013.
-- US1 tests: T015–T019 together. US1 implementation: T021, T022, T026, T027, T028 together.
-- US2 tests T031, T032 together; US3 test T039 alongside them.
+- Setup: T002, T003 together.
+- Foundational: T005, T006, T007, T008, T009, T013 together; then T010 → T011 → T012; T014 after T006, T010 and T011.
+- US1 tests: T015–T018 together. US1 implementation: T023, T024 together.
+- US2 tests: T027, T028, T029 together.
 
 ### Parallel Example: User Story 1
 
 ```text
-Tests together:   T015 EfJobSchedulerTests · T016 RetryPolicyTests · T017 JobWorkerTests
-                  T018 DeleteClassroomRoomJobHandlerTests · T019 CompleteCourseSessionCommandHandlerTests
-Code together:    T021 EfJobScheduler · T022 RetryPolicy · T026 appsettings · T027 DeleteRoomAsync · T028 ClearAsync
-Then in order:    T023 JobStore → T024 JobWorker → T025 registration → T029 handler → T030 complete handler
+Tests together:   T015 PendingJobsInterceptorTests · T016 JobRetryFilterTests
+                  T017 DeleteClassroomRoomJobHandlerTests · T018 CompleteCourseSessionCommandHandlerTests
+Code together:    T023 DeleteRoomAsync · T024 ClearAsync
+Then in order:    T020 scheduler + interceptor → T021 retry filter → T022 AddJob → T025 handler → T026 complete handler
 ```
 
 ---
@@ -193,22 +188,19 @@ Then in order:    T023 JobStore → T024 JobWorker → T025 registration → T02
 
 ### MVP First (User Story 1 Only)
 
-1. Phase 1 Setup and Phase 2 Foundational.
-2. Phase 3 (US1): delayed jobs plus room deletion after a class.
-3. **Stop and validate**: quickstart.md §2 (restart) and §4 (retries).
-4. Other features can now schedule delayed jobs.
+1. Phase 1 and Phase 2.
+2. Phase 3 (US1): delayed jobs and the 004 room deletion.
+3. **Stop and validate** with quickstart.md §2 and §4.
 
 ### Incremental Delivery
 
-1. US1 → delayed jobs (unblocks 004, 008 expiry).
-2. US2 → recurring jobs (unblocks the 011 digest and all cleanup jobs).
-3. US3 → leases and recovery (needed before running more than one instance in production, and before 009 and 012 build their queues).
+1. US1 → room deletion works; 004 T037 done.
+2. US2 → recurring jobs; unblocks 009, 011, 012, 014 sweeps and digests.
+3. US3 → recovery proven; outbox pattern documented for 009, 012, 014.
+4. Polish → dashboard (Development), docs, all gates.
 
----
+### Notes
 
-## Notes
-
-- [P] tasks = different files, no dependencies.
-- Specs stay on `develop`; implementation work goes on a `feature/background_jobs` branch.
-- Never read the clock directly: use `TimeProvider` everywhere, including the SQL `now` parameter (research R7).
-- Job payloads carry IDs only, never emails or tokens (research R6).
+- Job payloads hold IDs only (data-model.md); review every new `IJob` for personal data.
+- Don't rename or move an `IJob` type or a dispatcher while jobs of it are stored (spec Edge Cases).
+- Commit after each task or logical group.

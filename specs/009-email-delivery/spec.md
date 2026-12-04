@@ -44,7 +44,7 @@ after by a background job.
 2. **Given** the use case's save fails, **Then** no email is stored or sent.
 3. **Given** a Pending email, **When** the send job runs, **Then** it renders the template and sends it through `IEmailSender`, and marks it Sent.
 4. **Given** the SMTP server fails, **Then** the email is retried with backoff (1, 5, 15, 60 minutes), then marked Failed after 5 attempts and logged.
-5. **Given** two API instances, **Then** each email is sent at most once (the 015 job lock and a row claim).
+5. **Given** two API instances, **Then** each email is sent at most once (the sending job claims the row with a conditional status update first; 015 outbox pattern).
 
 ---
 
@@ -83,7 +83,7 @@ A developer runs the platform and reads every sent email in Mailpit.
 ### Functional Requirements
 
 - **FR-001**: The Application layer MUST expose `IEmailOutbox` (queue an email in the current unit of work). Infrastructure MUST implement `IEmailSender` with SMTP (MailKit).
-- **FR-002**: Emails MUST be stored in the same transaction as the change that caused them, and sent by a 015 background job.
+- **FR-002**: Emails MUST be stored in the same transaction as the change that caused them, and sent by a 015 background job: one enqueued right after commit, with a one-minute sweep for any Pending email it missed.
 - **FR-003**: Sending MUST retry transient failures up to 5 attempts with backoff, then mark the email Failed.
 - **FR-004**: Each email MUST be sent at most once, even with several API instances.
 - **FR-005**: Templates MUST exist in en, ro and ru, with HTML and plain-text bodies, and MUST encode user text.

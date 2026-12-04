@@ -17,8 +17,8 @@
 ## Coverage
 
 - [ ] CHK003 - Are retry and failure rules (FR-004) given exact limits per job type so tests can assert them? [Clarity, Spec §FR-004]
-- [ ] CHK004 - Is the catch-up window (1 hour) defined with test cases just inside and just outside it? [Edge Case, User Story 2]
-- [ ] CHK005 - Is lease expiry for crashed workers (User Story 3) testable with a controlled clock? [Measurability, User Story 3]
+- [ ] CHK004 - Is the behavior after downtime (one run however many occurrences were missed) defined precisely enough to test, including which jobs must check the time themselves? [Edge Case, User Story 2]
+- [ ] CHK005 - Is recovery after a crashed instance (User Story 3) testable in a reasonable time, with the invisibility timeout configurable for tests? [Measurability, User Story 3, Spec §FR-009]
 - [ ] CHK006 - Are time-dependent rules written so they can be tested with a controlled clock (`TimeProvider`), with exact boundaries (inclusive or exclusive)? [Clarity]
 
 ## Notes

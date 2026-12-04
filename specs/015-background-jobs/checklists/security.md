@@ -18,7 +18,7 @@
 
 - [ ] CHK003 - Is it specified that jobs re-check permissions and current state when they run, not only when scheduled (for example, a removed student's notification)? [Gap, Spec §FR-003]
 - [ ] CHK004 - Are limits defined so a flood of scheduled jobs from one user action can't starve other jobs? [Gap, Edge Cases]
-- [ ] CHK005 - If a dashboard library is chosen, is its access restricted to Admins or disabled? [Gap, Assumptions]
+- [ ] CHK005 - Is the Hangfire dashboard's access defined for every environment (Development local-only, off elsewhere until Admin-only), given that it can retry and delete jobs? [Completeness, Spec §FR-010]
 
 ## Notes
 
