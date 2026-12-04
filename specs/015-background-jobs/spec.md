@@ -126,6 +126,6 @@ interrupted by a crash is picked up again.
 
 ## Assumptions
 
-- Hangfire (`Hangfire.Core`, `Hangfire.AspNetCore`) and the community `Hangfire.PostgreSql` storage are acceptable dependencies (licences: LGPL-3.0 for Hangfire, MIT for the storage).
+- Hangfire (`Hangfire.Core`, `Hangfire.NetCore` in Infrastructure, `Hangfire.AspNetCore` in Api for the dashboard only) and the community `Hangfire.PostgreSql` storage are acceptable dependencies (licences: LGPL-3.0 for Hangfire, MIT for the storage).
 - The dashboard rule in the Clarifications is an assumption until confirmed.
 - Hangfire's job storage holds job arguments as JSON; arguments are IDs only, never emails or tokens.

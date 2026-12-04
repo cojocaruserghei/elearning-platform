@@ -64,7 +64,7 @@ services.AddRecurringJob<CleanupFailedJobs>(
 |--------|------|
 | `AddBackgroundJobs(IConfiguration)` | Binds and validates `Jobs` options, adds Hangfire with `Hangfire.PostgreSql` (schema `hangfire`), the server when `Jobs:Server:Enabled`, `IJobScheduler`, the post-commit interceptor, `JobRetryFilter`, the recurring-job registrar and `jobs.cleanup-failed` |
 | `AddJob<TJob, THandler>(int maxAttempts = 5)` | Registers `IJobHandler<TJob>` as scoped and the attempt limit for `JobRetryFilter` |
-| `AddRecurringJob<T>(string id, string cron)` | Registers `T` as scoped and adds it to the registrar, which calls `AddOrUpdate` in UTC at startup and removes stale IDs |
+| `AddRecurringJob<T>(string id, string cron)` | Registers `T` as scoped and adds it to the registrar, which calls `AddOrUpdate` in UTC at startup and removes stale IDs. `Jobs:Recurring:<id>` in configuration overrides the cron (contracts/configuration.md) |
 
 Recurring job IDs are lowercase `<feature>.<action>` and stay stable: renaming one creates a new
 recurring job and removes the old one at the next start.
@@ -76,8 +76,8 @@ recurring job and removes the old one at the next start.
 | `HangfireJobScheduler` | Scoped `IJobScheduler`; buffers calls |
 | `PendingJobsInterceptor` | EF interceptor; after a successful save or commit calls `IBackgroundJobClient.Enqueue/Schedule` for buffered jobs; clears them on failure |
 | `JobDispatcher<TJob>` | Hangfire entry point for one-off jobs; resolves `IJobHandler<TJob>`, traces and logs |
-| `RecurringJobDispatcher<T>` | Hangfire entry point for recurring jobs; `[DisableConcurrentExecution]`, no retries |
-| `JobRetryFilter` | Global filter; per-job attempt limits, Hangfire's backoff |
+| `RecurringJobDispatcher<T>` | Hangfire entry point for recurring jobs; `[DisableConcurrentExecution]` |
+| `JobRetryFilter` | The only retry filter (global): per-job attempt limits with Hangfire's backoff for one-off jobs; 0 retries and delete on failure for recurring jobs |
 | `RecurringJobRegistrar` | Hosted service; `AddOrUpdate` for registered recurring jobs, removes stale ones |
 | `CleanupFailedJobs` | `IRecurringJob`; deletes Failed jobs older than 30 days |
 | `JobsTelemetry` | `ActivitySource` and `Meter` named `EducationPlatform.Jobs` |

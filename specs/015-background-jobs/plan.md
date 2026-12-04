@@ -19,7 +19,7 @@ FR-014: delete the LiveKit room 5 minutes after a classroom closes. Decisions ar
 
 **Language/Version**: C# on .NET 11 (`net11.0`, SDK per `global.json`)
 
-**Primary Dependencies**: **Hangfire.Core**, **Hangfire.AspNetCore** (NEW, 1.8.x), **Hangfire.PostgreSql** (NEW, 1.20.x, research R1), EF Core 11 + Npgsql (existing), **Testcontainers.PostgreSql** (NEW, integration tests only), LiveKit SDK (existing, for the first consumer)
+**Primary Dependencies**: **Hangfire.Core**, **Hangfire.NetCore** (NEW, 1.8.x, Infrastructure), **Hangfire.PostgreSql** (NEW, 1.21.x, Infrastructure, research R1), **Hangfire.AspNetCore** (NEW, 1.8.x, Api only, dashboard), EF Core 11 + Npgsql (existing), **Testcontainers.PostgreSql** (NEW, integration tests only), LiveKit SDK (existing, for the first consumer)
 
 **Storage**: PostgreSQL 17; Hangfire's tables in schema `hangfire`, created by Hangfire ([data-model.md](./data-model.md)); Redis only for the 004 presence clean-up done by the first consumer
 
@@ -45,11 +45,11 @@ FR-014: delete the LiveKit room 5 minutes after a classroom closes. Decisions ar
 
 Pre-research and post-design results are the same.
 
-- [x] **I. Layers**: interfaces in Application (`Common/Jobs`) with no Hangfire types; Hangfire only in Infrastructure and Api (dashboard). An architecture test keeps `Hangfire` out of Domain and Application.
+- [x] **I. Layers**: interfaces in Application (`Common/Jobs`) with no Hangfire types; Hangfire only in Infrastructure and Api (dashboard). Infrastructure uses `Hangfire.NetCore`, which has no ASP.NET dependency; the ASP.NET-specific `Hangfire.AspNetCore` is referenced by Api only. An architecture test keeps `Hangfire` out of Domain and Application, and `Hangfire.Dashboard` out of Infrastructure.
 - [x] **II. Domain**: no Domain change.
 - [x] **III. Use cases**: no new use case folders. `CompleteCourseSessionCommandHandler` gains an `IJobScheduler.Schedule` call before its existing save; handlers keep `TimeProvider` and `ICurrentUser`. Job handlers are not MediatR use cases (no caller to return a `Result` to) and throw to request a retry (Complexity Tracking).
 - [x] **IV. Endpoints**: no endpoints. The dashboard is middleware, Development only (FR-010).
-- [x] **V. Persistence**: no EF entity or migration; Hangfire's schema is outside EF. The post-commit interceptor is registered with the existing `DbContext` options.
+- [x] **V. Persistence**: no EF entity. The `hangfire` schema is created and upgraded by Hangfire, not by an EF migration; this exception to "every schema change ships as an EF migration" is justified in Complexity Tracking. No change to EF-owned tables. The post-commit interceptor is registered with the existing `DbContext` options.
 - [x] **VI. Tests**: unit tests for the scheduler and interceptor, dispatchers, retry filter, registrar, cleanup, the first consumer's handler and the changed complete handler; integration tests for Hangfire behavior on PostgreSQL.
 - [x] **VII. Frontend**: not touched.
 - [x] **VIII. Realtime**: LiveKit room deletion added in `Infrastructure/LiveKit/LiveKitRoomService.cs`; presence clear added to the Redis presence store. `ClassroomHub` unchanged.
@@ -109,6 +109,7 @@ src/
 │   ├── LiveClassrooms/RedisClassroomPresenceStore.cs            # MODIFIED: ClearAsync
 │   └── DependencyInjection.cs                                   # MODIFIED: AddBackgroundJobs, interceptor, registrations
 ├── EducationPlatform.Api/
+│   ├── EducationPlatform.Api.csproj                             # MODIFIED: Hangfire.AspNetCore (dashboard)
 │   ├── Program.cs                                               # MODIFIED: dashboard when enabled
 │   ├── appsettings.json                                         # MODIFIED: Jobs section
 │   └── appsettings.Development.json                             # MODIFIED: dashboard on
@@ -149,12 +150,13 @@ the source layout, as the constitution requires.
   `TransactionRolledBackAsync`. A hand-over error is logged as Error and not thrown: the business change
   is already committed (research R3).
 - **Dispatch**: Hangfire runs `JobDispatcher<TJob>.RunAsync(job, CancellationToken)` in a new DI scope
-  (Hangfire.AspNetCore activator), so the handler gets its own `DbContext` and unit of work. The
+  (`Hangfire.NetCore` job activator), so the handler gets its own `DbContext` and unit of work. The
   dispatcher starts `job.run`, calls the handler, records the outcome and rethrows failures so
   Hangfire retries.
 - **Retries**: `JobRetryFilter` is added to `GlobalJobFilters` in place of the default
-  `AutomaticRetryAttribute`; it looks up the attempt limit for the payload type in `JobRegistry`.
-  `RecurringJobDispatcher<T>` has 0 attempts and deletes on failure.
+  `AutomaticRetryAttribute` and is the only retry filter. For `JobDispatcher<TJob>` it looks up the
+  attempt limit for the payload type in `JobRegistry`; for `RecurringJobDispatcher<T>` it allows 0
+  retries and deletes the job on failure. No dispatcher carries `[AutomaticRetry]`.
 - **Recurring**: `RecurringJobRegistrar` (hosted service) calls `AddOrUpdate` with UTC and
   `MisfireHandlingMode.Relaxed` for each registered job and removes stored recurring IDs that are no
   longer registered. `[DisableConcurrentExecution(timeoutInSeconds: 60)]` on the recurring dispatcher
@@ -171,7 +173,8 @@ the source layout, as the constitution requires.
 
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |-----------|------------|-------------------------------------|
-| New NuGets: Hangfire.Core, Hangfire.AspNetCore, Hangfire.PostgreSql | Durable delayed and recurring jobs, retries, distributed locks and crash recovery across instances (FR-002–FR-006) | A custom job table means owning claim SQL, leases and a cron planner; Quartz needs more configuration and has no dashboard (research R1) |
+| New NuGets: Hangfire.Core, Hangfire.NetCore, Hangfire.PostgreSql (Infrastructure); Hangfire.AspNetCore (Api, dashboard only) | Durable delayed and recurring jobs, retries, distributed locks and crash recovery across instances (FR-002–FR-006) | A custom job table means owning claim SQL, leases and a cron planner; Quartz needs more configuration and has no dashboard (research R1) |
+| Hangfire schema (`hangfire`) created and upgraded by Hangfire instead of an EF migration (constitution V) | The schema belongs to the library: Hangfire.PostgreSql versions it, upgrades it on start and changes it between releases; EF can't model it, and a hand-copied migration would fall out of step after a package update | Copying Hangfire's install SQL into an EF migration means re-copying on every package upgrade, and a mismatch breaks job storage at runtime. Production can still pre-create the schema with `PrepareSchemaIfNecessary = false` (research R2) |
 | New test NuGet: Testcontainers.PostgreSql | Restart survival, two servers and recovery need real PostgreSQL with real Hangfire storage (SC-001–SC-003) | Mocks can't show locking or invisibility timeouts; a shared local database makes tests order-dependent |
 | Jobs handed over after commit, not in the same transaction | Hangfire uses its own connection (research R3) | Enqueueing before save runs jobs for rolled-back changes; must-not-lose work gets an outbox and sweep instead |
 | Job handlers throw to signal failure instead of returning `Result.Failure` | Hangfire retries on exceptions; there is no HTTP caller to map errors for | A `Result` return would still need exception handling for crashes, giving two failure paths for the same retry decision |

@@ -51,8 +51,9 @@ needed: Hangfire creates the `hangfire` schema on the first start.
 1. Start two API instances on different ports (for example `--urls http://localhost:5080` and
    `--urls http://localhost:5081`) against the same database and Redis. The dashboard's **Servers**
    page shows two servers.
-2. Temporarily set `jobs.cleanup-failed` to `* * * * *` in `appsettings.Development.json` and wait
-   two minutes.
+2. Temporarily add `"Recurring": { "jobs.cleanup-failed": "* * * * *" }` to the `Jobs` section of
+   `appsettings.Development.json` (contracts/configuration.md), restart both instances and wait two
+   minutes. Remove the override afterwards.
 3. **Expected**: **Recurring Jobs** shows one `jobs.cleanup-failed`, and **Succeeded** shows one run
    per minute, not two. The **Server** column shows which instance ran each one.
 

@@ -7,15 +7,19 @@ Hangfire is used, why, and what else was considered.
 
 ## R1. Hangfire with PostgreSQL storage
 
-**Decision**: `Hangfire.Core` + `Hangfire.AspNetCore` 1.8.x with the community `Hangfire.PostgreSql`
-storage (1.20.x). A Hangfire server (`AddHangfireServer`) runs inside every API instance.
+**Decision**: `Hangfire.Core` + `Hangfire.NetCore` 1.8.x with the community `Hangfire.PostgreSql`
+storage (1.21.x) in Infrastructure. A Hangfire server (`AddHangfireServer`) runs inside every API
+instance. `Hangfire.AspNetCore` is referenced only by Api, for the dashboard middleware (R9).
 
 **Rationale**:
 - Durable delayed jobs, recurring jobs, retries, distributed locks, crash recovery and a dashboard are
   built in, so the project writes no claim queries, lease logic or cron planner.
 - PostgreSQL is already running and backed up; no new service in `compose.yaml` or AppHost.
-- Widely used with ASP.NET Core; `Hangfire.AspNetCore` creates a DI scope per job, so handlers get
-  their own `DbContext` like a request does.
+- Widely used with .NET hosts; `Hangfire.NetCore` registers Hangfire with the generic host and creates a
+  DI scope per job, so handlers get their own `DbContext` like a request does.
+- Package split (constitution I): Infrastructure must not reference ASP.NET-only frameworks.
+  `Hangfire.NetCore` has no ASP.NET dependency; only the dashboard needs `Hangfire.AspNetCore`, and
+  middleware belongs to Api.
 
 **Alternatives considered**:
 - *Custom `ScheduledJobs` table with a hosted worker* (the previous plan): full control and a truly
@@ -93,13 +97,16 @@ resolves `IJobHandler<TJob>` from the job's scope, starts a trace span and logs 
 
 ## R5. Retries
 
-**Decision**: A global `JobRetryFilter` replaces Hangfire's default `AutomaticRetryAttribute`. It
-reads the attempt limit registered with the job (`AddJob<TJob, THandler>(maxAttempts)`, default 5)
-and uses Hangfire's built-in growing delay. When attempts run out the job goes to `Failed` and the
-dispatcher's Error log names the job type and Hangfire job ID, without the payload.
-
-Recurring jobs use 0 retries and are deleted on failure: the next occurrence does the same work, and a
-failing one-minute sweep would otherwise fill the Failed list.
+**Decision**: A global `JobRetryFilter` replaces Hangfire's default `AutomaticRetryAttribute` (removed
+from `GlobalJobFilters`), and it is the **only** retry filter: no job or dispatcher carries its own
+`[AutomaticRetry]`, because two retry filters of different types would both run and the result would
+depend on their order.
+- One-off jobs (`JobDispatcher<TJob>`): the attempt limit registered with the job
+  (`AddJob<TJob, THandler>(maxAttempts)`, default `DefaultMaxAttempts`) and Hangfire's built-in growing
+  delay. When attempts run out the job goes to `Failed` and the dispatcher's Error log names the job
+  type and Hangfire job ID, without the payload.
+- Recurring jobs (`RecurringJobDispatcher<T>`): 0 retries, and the job is deleted on failure: the next
+  occurrence does the same work, and a failing one-minute sweep would otherwise fill the Failed list.
 
 **Rationale**: Per-job limits (FR-004) without a Hangfire attribute in Application. Hangfire's backoff
 (roughly attempt⁴ seconds plus jitter: about 15 s, 30 s, 1.5 min, 4.5 min, 11 min) fits LiveKit and
@@ -157,7 +164,7 @@ without that check.
 **Decision**: The dispatchers use an `ActivitySource` and `Meter` named `EducationPlatform.Jobs`:
 span `job.run` with tags `job.type`, `job.id` (Hangfire ID), `job.attempt` and `job.outcome`;
 counters `jobs.succeeded` and `jobs.failed`. `ServiceDefaults` adds the source and meter (Platform
-agent). Hangfire's own logs go through `ILogger` (Hangfire.AspNetCore wires this up).
+agent). Hangfire's own logs go through `ILogger` (`Hangfire.NetCore` wires this up).
 
 ## R11. Testing
 

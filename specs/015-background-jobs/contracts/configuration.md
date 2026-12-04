@@ -23,7 +23,8 @@ existing `education-platform-db` connection string; nothing new is secret.
     "Dashboard": {
       "Enabled": false,
       "Path": "/hangfire"
-    }
+    },
+    "Recurring": {}
   }
 }
 ```
@@ -45,6 +46,7 @@ existing `education-platform-db` connection string; nothing new is secret.
 | `FailedRetention` | 30 d | ≥ 1 d | Age at which `jobs.cleanup-failed` deletes Failed jobs (FR-008) |
 | `Dashboard:Enabled` | `false` | bool | Turns on the dashboard, local requests only (FR-010, research R9) |
 | `Dashboard:Path` | `/hangfire` | starts with `/` | Dashboard URL path |
+| `Recurring:<id>` | none | 5-part cron, minute granularity | Overrides the cron of the recurring job with that ID (for example `"Recurring": { "jobs.cleanup-failed": "* * * * *" }` while testing). An unknown ID fails startup |
 
 The validator rejects `Dashboard:Enabled = true` outside the Development environment until the Admin
 filter exists (FR-010).
