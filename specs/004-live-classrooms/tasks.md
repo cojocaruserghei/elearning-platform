@@ -94,16 +94,17 @@ These are **not done**. Each one points to a gap in [spec.md](./spec.md#known-ga
 - [ ] T033 **CRITICAL** Move the hub's per-connection state (`_classroomId`, `_participantId`, `_displayName`) into `Context.Items` in ClassroomHub.cs, so method calls and `OnDisconnectedAsync` can see it (Gap 1)
 - [ ] T034 Hub tests: connect allowed and refused, `SendMessage`, `RaiseHand`, `LowerHand`, moderation, disconnect cleanup. These would have caught Gap 1, so write them first and confirm they **fail** before T033 (Gap 2)
 - [ ] T035 [P] Unit tests for `LiveClassroom`, `ClassroomMessage`, the 3 used handlers, both endpoints, and the token provider's claims (Gap 2)
-- [ ] T036 Make `JoinLiveClassroomEndpoint` send `JoinLiveClassroomCommand`, and agree on how a missing display name is handled: 400 or the user ID. Remove the duplicated logic (Gap 3)
-- [ ] T037 When a classroom closes, delete the LiveKit room (`RoomServiceClient.DeleteRoom`) and clear presence (Gap 4)
-- [ ] T038 Decide whether removed participants are blocked from joining again. If so, keep a ban list per classroom (Redis or database), check it in join and connect, and close their SignalR connection (Gap 5)
+- [ ] T036 Make `JoinLiveClassroomEndpoint` send `JoinLiveClassroomCommand`, and remove the duplicated logic. A missing display name becomes "Participant {first 4 chars of the user ID}" in join and in the hub, instead of 400 (FR-004a, decided 2026-12-04) (Gap 3)
+- [ ] T037 5 minutes after a classroom closes, delete the LiveKit room (`RoomServiceClient.DeleteRoom`) and clear presence. This needs a delayed task that survives an API restart; log failures (FR-014, decided 2026-12-04) (Gap 4)
+- [ ] T038 Block removed participants per classroom: keep a block list (Redis or database), check it in join (403) and hub connect (abort), close their SignalR connections, and add a moderator `AllowParticipant` hub method to lift the block (FR-011a, decided 2026-12-04) (Gap 5)
 - [ ] T039 [P] Give Redis presence and hand-raise keys an expiry, or sweep them when a classroom closes (Gap 6)
 - [ ] T040 [P] Add validators for the GetClassroomMessages limit, Join and GetLiveClassroom; rename `IsSuccess` to `Succeeded` (Gap 8)
 - [ ] T041 Move the access check into one Application service used by all four handlers (Gap 7)
 - [ ] T042 [P] Return ProblemDetails from the join and get endpoints (Gap 9)
-- [ ] T043 Decide whether chat history should be readable after class (an endpoint for Closed classrooms) (Gap 10)
+- [ ] T043 Paged, read-only REST endpoint for a Closed classroom's chat, for the course's teacher, admins and actively enrolled students. Reuse the access check from T041 (FR-015, decided 2026-12-04) (Gap 10)
 - [ ] T044 [P] Make `docs/SecretsInits` match `infra/livekit/livekit.yaml`, and consider loading the local LiveKit secret from `.env` instead of committing it (Gap 11)
 - [ ] T045 Classroom frontend: `@microsoft/signalr` and `livekit-client`, video grid, chat, hand queue, moderator controls, a `/live-classes` page. This is a new feature: `/speckit-specify` (Gap 12)
+- [ ] T047 Student media permissions: tokens for students without publish rights, moderator `AllowMedia` and `RevokeMedia` hub methods using LiveKit `UpdateParticipant`, a `MediaPermissionsUpdated` broadcast, and keeping the grant for rejoins in the same classroom (FR-011b, decided 2026-12-04) (Gap 13)
 - [ ] T046 Integration tests: Redis Lua scripts (presence first and last connection, hand queue order), and a two-instance SignalR backplane smoke test
 
 ---
@@ -114,7 +115,9 @@ These are **not done**. Each one points to a gap in [spec.md](./spec.md#known-ga
 - T035 can run alongside T034.
 - Do T036, T040, T041 and T042 after T035, so refactors are covered by tests.
 - T037 should be designed together with 003's T038 (how completion side effects are handled).
-- T038 and T043 need product decisions.
+- T036, T037, T038, T043 and T047 were decided on 2026-12-04 (see the spec's Clarifications).
+- T038 and T047 add hub methods, so do them after T033 (hub state fix) and T034 (hub tests).
+- T037 is the platform's first delayed task. Choose the mechanism in the plan.
 - T045 depends on T033 (otherwise the client can't chat or raise hands) and on 003's T044 (schedule UI).
 - T046 shares integration-test setup with the other features' integration tasks.
 

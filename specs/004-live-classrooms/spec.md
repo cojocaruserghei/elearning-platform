@@ -26,6 +26,16 @@ of it has been checked by running it.
 > The most serious problem is in [Known Gaps](#known-gaps) #1: most realtime actions in the hub
 > probably fail at runtime.
 
+## Clarifications
+
+### Session 2026-12-04
+
+- Q: Can a participant removed from a live class join it again? → A: Not until a moderator lifts the block. Removed users can't join video or connect to chat for that classroom, and their open SignalR connections are closed. Removing someone from the whole course is 002's removal.
+- Q: When a classroom closes, when should the video call end? → A: After a short grace period of 5 minutes. The LiveKit room is then deleted, which disconnects everyone, and presence is cleared.
+- Q: Can students read a class's chat after it ends? → A: Yes, read-only. The course's teacher, admins and actively enrolled students can read a Closed classroom's chat through a paged REST endpoint. Nobody can post.
+- Q: Who can turn on camera and microphone in a live class? → A: Teachers and admins always can. Students join with publishing off, and can publish only after a moderator allows them. A moderator can take the permission back.
+- Q: What happens when a user with no display name joins a live class? → A: They join under a generic name built from their user ID, `Participant` plus the first 4 characters of the ID (for example "Participant 1a2b"). Joining and connecting are no longer refused for a missing name.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Join a live class with video (Priority: P1)
@@ -44,10 +54,10 @@ moderators.
 
 1. **Given** an Open classroom, **When** an Admin, the owning Teacher, or a Student with an Active enrollment joins, **Then** they receive `serverUrl`, `accessToken`, `expiresAt`, `participantId`, `displayName` and `isModerator` (200).
 2. **Given** an Admin or the owning Teacher, **When** they join, **Then** `isModerator` is true and their LiveKit token has the `RoomAdmin` permission.
-3. **Given** any participant, **When** a token is issued, **Then** it allows joining room `classroom-{classroomId:N}`, publishing and subscribing to media, but **not** publishing data. It is valid for `LiveKit:TokenLifetimeMinutes` (default 60, allowed 1–1440).
+3. **Given** any participant, **When** a token is issued, **Then** it allows joining room `classroom-{classroomId:N}` and subscribing to media, but **not** publishing data. Moderators may publish audio and video. Students MUST NOT be able to publish until a moderator allows them (FR-011b). *(Clarified 2026-12-04; today every token allows publishing.)* It is valid for `LiveKit:TokenLifetimeMinutes` (default 60, allowed 1–1440).
 4. **Given** a Closed classroom, **When** someone joins, **Then** 409.
 5. **Given** another teacher, a student who isn't enrolled or has withdrawn, or a user with no recognized role, **When** they join, **Then** 403. **Given** a classroom that doesn't exist, **Then** 404.
-6. **Given** a user without a display name, **When** they join, **Then** 400.
+6. **Given** a user without a display name, **When** they join, **Then** they join as "Participant" followed by the first 4 characters of their user ID (for example "Participant 1a2b"). The same name is used in the hub, chat and the LiveKit token. *(Clarified 2026-12-04; today join returns 400, see Gap 3.)*
 7. **Given** any allowed user, **When** they call `GET /api/classrooms/{id}`, **Then** they receive classroom details: course title, session title and times, classroom and session status, created and closed times.
 
 ---
@@ -68,7 +78,8 @@ receives them live, and the 50 most recent messages are sent to anyone who conne
 1. **Given** a connected participant, **When** they call `SendMessage(content)`, **Then** the message is saved with their display name and sent to the classroom group as `MessageReceived`. **This probably fails today; see Gap 1.**
 2. **Given** message content that is empty, only whitespace, or longer than 2000 characters after trimming, **When** sent, **Then** it is rejected.
 3. **Given** a user connecting, **When** the connection succeeds, **Then** they receive `ChatHistoryReceived` with up to 50 recent messages, oldest first.
-4. **Given** a Closed classroom, **When** someone sends a message or requests history, **Then** it is refused (`ClassroomClosed`).
+4. **Given** a Closed classroom, **When** someone sends a message, **Then** it is refused (`ClassroomClosed`).
+5. **Given** a Closed classroom, **When** the course's teacher, an admin or an actively enrolled student requests its chat through REST, **Then** 200 with a paged list of messages, oldest first. Anyone else gets 403. *(Clarified 2026-12-04; today history is refused once Closed, see Gap 10.)*
 
 ---
 
@@ -88,7 +99,7 @@ receives `ParticipantJoined(B)`. B closes all their connections, and A should re
 1. **Given** a user connecting, **When** the connection succeeds, **Then** they are added to the group `classroom-{id:N}`, their connection is recorded in Redis, and they receive `ParticipantsUpdated` and `RaisedHandsUpdated`.
 2. **Given** a user's **first** connection to the classroom, **When** they connect, **Then** the others receive `ParticipantJoined({userId, displayName})`. Additional tabs don't send this.
 3. **Given** a user's **last** connection closing, **When** they disconnect, **Then** their raised hand is lowered and the others receive `ParticipantLeft(userId)`. **This probably never happens today; see Gap 1.**
-4. **Given** a classroom that is closed, missing or not allowed, or a user without a display name, **When** they connect, **Then** the connection is aborted.
+4. **Given** a classroom that is closed, missing or not allowed, **When** someone connects, **Then** the connection is aborted. A user without a display name connects under the generic name from FR-004a. *(Clarified 2026-12-04; today a missing name aborts the connection.)*
 
 ---
 
@@ -125,7 +136,10 @@ from the LiveKit room, their hand is lowered, and they receive `ParticipantRemov
 2. **Given** a connected Teacher or Admin and a participant who is present, **When** they call `RemoveParticipant(userId)`, **Then** the user is removed from the LiveKit room, their hand is lowered, and they receive `ParticipantRemoved(classroomId)`.
 3. **Given** a Student, **When** they call either method, **Then** a `HubException` is raised.
 4. **Given** a participant who isn't present or an empty ID, **When** they're removed, **Then** a `HubException` is raised.
-5. **Given** a removed participant, **When** they call join again, **Then** they get a new token. Nothing stops them coming back (Gap 5).
+5. **Given** a removed participant, **When** they call join or connect to the hub for that classroom again, **Then** 403 (join) or the connection is aborted (hub). Their open SignalR connections to the classroom are closed when they're removed. *(Clarified 2026-12-04; today they get a new token and can come straight back, see Gap 5.)*
+6. **Given** a removed participant, **When** a moderator calls `AllowParticipant(userId)`, **Then** the block is lifted and the user can join and connect again. Lifting a block that doesn't exist raises a `HubException`. *(Clarified 2026-12-04; not implemented yet.)*
+7. **Given** a connected student, **When** a moderator calls `AllowMedia(userId)`, **Then** the student can publish audio and video straight away, and everyone receives `MediaPermissionsUpdated`. **When** the moderator calls `RevokeMedia(userId)`, **Then** the student's tracks are unpublished and they can't publish again until allowed. A Student calling either method gets a `HubException`. *(Clarified 2026-12-04; not implemented yet, see Gap 13.)*
+8. **Given** a classroom that closes, **Then** its removal blocks no longer matter, because nobody can join a Closed classroom. A removal in one classroom doesn't affect the course's other sessions.
 
 ---
 
@@ -134,9 +148,10 @@ from the LiveKit room, their hand is lowered, and they receive `ParticipantRemov
 - A user with several connections (tabs or devices) is counted once. `ParticipantJoined` and `ParticipantLeft` are sent only for the first and last connection.
 - If loading chat history fails while connecting, the connection is undone: presence removed, group left, hand lowered, `ParticipantLeft` sent if it was the last connection, and the connection aborted.
 - Every hub method checks again that the classroom is Open and the user is allowed (`GetActiveClassroomIdAsync`). A classroom that closes mid-session makes later calls fail.
-- Closing a classroom (completing the session in 003) sends `ClassroomClosed` but **doesn't end the LiveKit room**. Connected video continues, and tokens stay valid until they expire.
-- If a user has no display name, joining returns 400 and connecting to the hub is aborted. The unused join handler would have used the user ID instead (Gap 3).
-- Chat history is only available while the classroom is Open.
+- Closing a classroom (completing the session in 003) sends `ClassroomClosed`. Video MUST keep running for a 5-minute grace period so people can say goodbye. Then the LiveKit room is deleted, which disconnects everyone, and Redis presence for the classroom is cleared (FR-014). During the grace period no new tokens are issued, because joining a Closed classroom is refused. If deleting the room fails, the failure is logged and video ends when tokens expire. **Today** the LiveKit room is never ended, and tokens stay valid until they expire (Gap 4).
+- A user with no display name MUST join and connect as "Participant" plus the first 4 characters of their user ID (FR-004a). Two such users could get the same name, which is accepted because the ID stays the real identity. Today joining returns 400 and connecting is aborted (Gap 3).
+- Chat history MUST stay readable, read-only, after the classroom closes (FR-015). Today it's only available while the classroom is Open.
+- A student whose enrollment is no longer Active (withdrawn, or removed from the course in 002) can't read the chat history, even for classes they attended.
 
 ## Requirements *(mandatory)*
 
@@ -145,16 +160,21 @@ from the LiveKit room, their hand is lowered, and they receive `ParticipantRemov
 - **FR-001**: Exactly one LiveClassroom MUST exist per started session (unique `CourseSessionId`). The session start in 003 creates it as Open.
 - **FR-002**: A classroom MUST only move from Open to Closed, with `closedAt` not earlier than `createdAt`.
 - **FR-003**: Only Admins, the owning Teacher, and students with an Active enrollment MUST be able to view, join, connect to, chat in, or read the history of a classroom.
-- **FR-004**: Joining MUST return a LiveKit token for room `classroom-{id:N}`, with the user ID as identity, the display name as name, `RoomAdmin` for moderators, and data publishing disabled.
-- **FR-005**: Joining, connecting, chatting and reading history MUST be refused once the classroom is Closed.
+- **FR-004**: Joining MUST return a LiveKit token for room `classroom-{id:N}`, with the user ID as identity, the display name as name, `RoomAdmin` for moderators, and data publishing disabled. Media publishing MUST be allowed for moderators and, for students, only per FR-011b.
+- **FR-004a**: When a user has no display name, the classroom MUST use "Participant {first 4 characters of the user ID}" as their name for joining, the hub, chat messages and the LiveKit token. Joining and connecting MUST NOT be refused for a missing name. *(Clarified 2026-12-04; not implemented yet, see Gap 3.)*
+- **FR-005**: Joining, connecting and chatting MUST be refused once the classroom is Closed. Reading history stays allowed (FR-015).
 - **FR-006**: Chat messages MUST be 1–2000 characters after trimming, stored with the sender ID and display name, and broadcast to the classroom group.
 - **FR-007**: On connect, the hub MUST send the participant list, the raised hands, and the last 50 messages, oldest first.
 - **FR-008**: Presence MUST be tracked per connection, with join and leave events only for a user's first and last connection.
 - **FR-009**: Raised hands MUST be a queue ordered by raise time. Raising again does nothing, and lowering a hand that isn't raised does nothing.
 - **FR-010**: Only Teachers and Admins MUST be able to lower another user's hand or remove a participant.
 - **FR-011**: Removing a participant MUST disconnect them from the LiveKit room and notify them with `ParticipantRemoved`.
+- **FR-011a**: A removed participant MUST be blocked from that classroom: join returns 403, hub connections are aborted, and their existing hub connections are closed. Only a moderator of that classroom can lift the block. The block applies only to that classroom. *(Clarified 2026-12-04; not implemented yet, see Gap 5.)*
+- **FR-011b**: Students MUST join without permission to publish audio or video. A moderator MUST be able to allow a connected student to publish, and to take that back. The change applies to the student's current LiveKit session (participant permission update) and to any new token they get by rejoining in the same classroom. Everyone is told through the hub. *(Clarified 2026-12-04; not implemented yet, see Gap 13.)*
 - **FR-012**: When a user's last connection closes, their hand MUST be lowered and others told with `ParticipantLeft`.
 - **FR-013**: Chat messages MUST be kept. They are never deleted (foreign key restricted).
+- **FR-014**: 5 minutes after a classroom closes, the system MUST delete its LiveKit room, ending video for everyone, and clear the classroom's Redis presence. The delay needs a scheduled or background task, which survives a restart of the API instance that closed the classroom. *(Clarified 2026-12-04; not implemented yet, see Gap 4.)*
+- **FR-015**: The course's teacher, admins and actively enrolled students MUST be able to read a Closed classroom's chat, paged and oldest first, through REST. Nobody can post to a Closed classroom. *(Clarified 2026-12-04; not implemented yet, see Gap 10.)*
 
 ### Key Entities
 
@@ -174,8 +194,10 @@ from the LiveKit room, their hand is lowered, and they receive `ParticipantRemov
 
 | Action | Admin | Teacher | Student | Ownership rule |
 |--------|-------|---------|---------|----------------|
-| View classroom / join / connect / chat / history | ✅ | ✅ own course | ✅ Active enrollment | otherwise 403 or connection aborted |
+| View classroom / join / connect / chat / history | ✅ | ✅ own course | ✅ Active enrollment | otherwise 403 or connection aborted; removed participants blocked (clarified) |
+| Read chat after class (Closed) | ✅ | ✅ own course | ✅ Active enrollment | clarified 2026-12-04, not built |
 | Moderator in LiveKit (`RoomAdmin`) | ✅ | ✅ own course | ❌ | — |
+| Publish camera and microphone | ✅ | ✅ own course | only when a moderator allows (clarified, not built) | — |
 | Raise / lower own hand | ✅ | ✅ | ✅ | must be connected |
 | Lower another's hand / remove participant | ✅ | ✅ (checked by role only) | ❌ | the connection check already requires owning the course |
 
@@ -191,7 +213,8 @@ Browsers send the hub's bearer token as the `access_token` query parameter; midd
         ▼                              ▼
       Open ─────────── close ─────────► Closed
   (join, connect, chat,          (everything refused; clients get
-   hands, moderation)             ClassroomClosed; hands cleared)
+   hands, moderation)             ClassroomClosed; hands cleared;
+                                  video room deleted after 5 min — clarified, not built)
 ```
 
 ## API Surface
@@ -201,7 +224,8 @@ Browsers send the hub's bearer token as the `access_token` query parameter; midd
 | Operation | Route | Success | Failures |
 |-----------|-------|---------|----------|
 | Get classroom | `GET /api/classrooms/{id}` | 200 details | 403, 404, 500 (bare) |
-| Join (video token) | `POST /api/classrooms/{id}/join` | 200 token | 400 (no display name), 403, 404, 409 (closed), all bare |
+| Join (video token) | `POST /api/classrooms/{id}/join` | 200 token | 400 (no display name; removed by FR-004a), 403 (incl. removed, clarified), 404, 409 (closed), all bare |
+| Chat history *(clarified, not built; route to be fixed in the plan)* | e.g. `GET /api/classrooms/{id}/messages?pageNumber&pageSize` | 200 paged, oldest first | 403, 404 |
 
 ### SignalR hub: `/hubs/classrooms/{classroomId}`
 
@@ -210,6 +234,9 @@ Browsers send the hub's bearer token as the `access_token` query parameter; midd
 | client → server | `SendMessage` | `content` |
 | client → server | `RaiseHand`, `LowerHand` | — |
 | client → server | `LowerParticipantHand`, `RemoveParticipant` | `participantId` (moderators only) |
+| client → server | `AllowParticipant` *(clarified, not built)* | `participantId` (moderators only): lifts a removal block |
+| client → server | `AllowMedia`, `RevokeMedia` *(clarified, not built)* | `participantId` (moderators only): student publish permission |
+| server → group | `MediaPermissionsUpdated` *(clarified, not built)* | list of user IDs allowed to publish |
 | server → caller | `ParticipantsUpdated`, `RaisedHandsUpdated`, `ChatHistoryReceived` | lists, sent on connect |
 | server → group | `ParticipantJoined` / `ParticipantLeft` | participant / user ID |
 | server → group | `MessageReceived` | `{id, senderId, senderDisplayName, content, sentAt}` |
@@ -278,12 +305,16 @@ The SignalR backplane is Redis (`AddStackExchangeRedis`), so this works across s
 3. **Unused join handler.** `JoinLiveClassroomCommandHandler` is never called.
    `JoinLiveClassroomEndpoint` repeats the logic itself, using `GetLiveClassroomQuery` and the token
    provider directly. The two behave differently: the endpoint returns 400 when there's no display
-   name; the handler would use the user ID instead.
+   name; the handler would use the user ID instead. FR-004a settles this: use "Participant" plus
+   the first 4 characters of the ID, in join and in the hub.
 4. **Closing doesn't end video.** Completing a session closes the classroom and clears hands, but
-   doesn't delete the LiveKit room, remove participants, or clear presence. Video continues until
-   tokens expire (default 60 minutes).
-5. **Removing a participant isn't enforced.** There is no ban list, so a removed user can join again
-   at once, and their SignalR connection isn't closed.
+   doesn't delete the LiveKit room or clear presence. Video continues until tokens expire (default
+   60 minutes). FR-014 requires deleting the room and clearing presence 5 minutes after closing.
+   That needs a delayed task, which the platform doesn't have yet (003 decided against background
+   auto-complete, but this delay is separate).
+5. **Removing a participant isn't enforced.** FR-011a requires a block list per classroom, checked
+   by join and hub connect, closing the user's SignalR connections, and a way for a moderator to
+   lift the block. Today there is no block list, so a removed user can join again at once.
 6. **Redis keys never expire.** Presence and hand-raise keys have no TTL, so entries stay forever
    after a crash, or because of Gap 1.
 7. **The access check is copied 4 times**: Join handler, SendMessage, GetClassroomMessages,
@@ -296,9 +327,12 @@ The SignalR backplane is Redis (`AddStackExchangeRedis`), so this works across s
 9. **Bare error responses.** The join and get endpoints return 400, 409 and 500 without a
    ProblemDetails message.
 10. **Chat history is lost to users after class.** Messages are kept, but no endpoint returns them
-    once the classroom is Closed.
+    once the classroom is Closed. FR-015 requires a paged, read-only REST endpoint.
 11. **The local setup instructions don't match the config.** `docs/SecretsInits` sets
     `LiveKit:ApiSecret` to `secret`, but `infra/livekit/livekit.yaml` uses a different key secret,
     so tokens created by following the docs would be rejected. The YAML also commits that local dev
     secret to the repository.
 12. **No frontend.** There's no classroom page, video client or SignalR client.
+13. **Everyone can publish media.** Every LiveKit token allows audio and video publishing. FR-011b
+    requires students to join without publishing, and moderators to allow and revoke it (LiveKit
+    `UpdateParticipant` permissions, plus token grants on rejoin).
