@@ -96,15 +96,15 @@ These are **not done**. Each one points to a gap in [spec.md](./spec.md#known-ga
 - [ ] T030 **CRITICAL** [US6] Write a test showing that removing Admin from the only active admin succeeds while an inactive admin exists, then count only **active** admins in `UpdateUserRolesEndpoint` (Gap 1)
 - [ ] T031 [P] Set `DisplayName` in `IdentitySeeder` (from configuration, or the email), and fill it in for existing dev users whose name is empty (Gap 2)
 - [ ] T032 [P] Tests before any refactor: register, login (inactive, locked out, wrong password), refresh (expired, changed stamp, inactive), role and status rules, `CurrentUser`, `IdentityTeacherValidator`, seeder. Use integration tests where `UserManager` is hard to mock (Gap 8)
-- [ ] T033 Decide how fast access must end. Options: a server-side logout that updates the security stamp, refresh-token rotation, and an `IsActive` or stamp check on each request (for example cached in Redis), or shorter access tokens. Product and security decision (Gap 3)
+- [ ] T033 Add a server-side logout that revokes the refresh token, and rotate refresh tokens on every refresh. Access tokens stay at 15 minutes, with no per-request check (FR-006a, decided 2026-12-04) (Gap 3)
 - [ ] T034 Move the logic into Application use cases behind an `IIdentityService` interface: Register, Login, Refresh, GetCurrentUser, ListUsers, GetUser, UpdateUserRoles, UpdateUserStatus, each with Command or Query, Handler, Validator, Result and Error. Turn login and refresh into FastEndpoints classes. Do this after T032 (Gap 4)
 - [ ] T035 Return 409 (last admin) and 403 or 409 (editing yourself) with ProblemDetails, and refresh failures as 401 ProblemDetails. Update the frontend at the same time if it reads these errors (Gap 5)
-- [ ] T036 [P] Add rate limiting to login, register and refresh (ASP.NET `AddRateLimiter`), and decide on email confirmation (Gap 6)
+- [ ] T036 [P] Rate-limit login, register and refresh to 10 per minute per IP each, returning 429 with `Retry-After` (ASP.NET `AddRateLimiter`). Email confirmation is out of scope (FR-003a, decided 2026-12-04) (Gap 6)
 - [ ] T037 [P] Use one 401 message for every login failure, and consider a dummy password hash for unknown users so timing doesn't reveal them (Gap 7)
 - [ ] T038 [P] Remove `GET /api/identity/me` once nothing uses it, add `DTO/` request and response types, use `PUT` for roles (or record why `POST` is kept), and return stored role names. Contract change: Backend first, then Frontend (Gap 9)
-- [ ] T039 [US5] Add a search (email or display name), a role filter, display names and roles to the user list and detail, and an admin unlock endpoint (Gap 10)
+- [ ] T039 [US5] Add a search (email or display name), a role filter, display names and roles to the user list and detail, and an admin unlock endpoint. Password reset is out of scope (decided 2026-12-04) (Gap 10)
 - [ ] T040 Registration, admin user-management and profile pages. This is a new feature: `/speckit-specify` (Gap 11)
-- [ ] T041 Decide whether tokens stay in `localStorage` or move to memory plus an HttpOnly refresh cookie. Platform, Backend and Frontend work together (Gap 12)
+- [ ] T041 Move the refresh token into an HttpOnly, Secure, SameSite cookie (set by login and refresh, cleared by logout), keep the access token in memory, and allow credentialed CORS for the frontend origin. Backend changes the contract first, then Frontend updates `token-storage.ts` and `api-client.ts` (FR-006b, decided 2026-12-04) (Gap 12)
 - [ ] T042 [P] Remove `.AddApiEndpoints()` from DependencyInjection.cs, or record why it's kept (Gap 13)
 - [ ] T043 [P] Limit `DisplayName` to 256 characters in configuration (with a migration) and in register validation (Gap 14)
 
@@ -114,7 +114,7 @@ These are **not done**. Each one points to a gap in [spec.md](./spec.md#known-ga
 
 - **Start with T030** (small, critical, test first). T031 can run at the same time.
 - Do T032 before T034, T035 and T038, so refactors are covered by tests.
-- T033 and T041 are security decisions to make together: a cookie-based refresh token changes how logout and revocation work.
+- Build T033 and T041 together: the refresh cookie and its revocation share the same logout and refresh endpoints.
 - T035 and T038 change the API contract: the Backend agent goes first, then the Frontend agent updates `features/auth/types.ts`.
 - T040 depends on T038 (stable contracts) and on 001's T041 (frontend patterns).
 - T043 needs an EF migration in src/EducationPlatform.Infrastructure/Persistence/Migrations/.
