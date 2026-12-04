@@ -4,5 +4,7 @@ public enum ArchiveCourseError
 {
     Forbidden,
     NotFound,
-    InvalidStatus
+    InvalidStatus,
+    SessionLive,
+    ConcurrentChange
 }

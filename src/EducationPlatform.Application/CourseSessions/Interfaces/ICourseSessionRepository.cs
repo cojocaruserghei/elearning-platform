@@ -13,6 +13,13 @@ public interface ICourseSessionRepository
         Guid courseId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Returns the course's sessions tracked for changes, unlike <see cref="GetByCourseAsync"/>.
+    /// </summary>
+    Task<IReadOnlyList<CourseSession>> GetByCourseForUpdateAsync(
+        Guid courseId,
+        CancellationToken cancellationToken = default);
+
     Task<CourseSession?> GetByIdAsync(
         Guid sessionId,
         CancellationToken cancellationToken = default);

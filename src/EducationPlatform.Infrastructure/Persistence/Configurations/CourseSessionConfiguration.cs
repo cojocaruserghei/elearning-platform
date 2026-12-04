@@ -46,6 +46,11 @@ public sealed class CourseSessionConfiguration
             .HasColumnType("timestamp with time zone")
             .IsRequired();
 
+        // Optimistic concurrency on PostgreSQL's xmin system column: archiving a course and starting
+        // one of its sessions can't both win (001 FR-006a).
+        builder.Property<uint>("Version")
+            .IsRowVersion();
+
         builder.HasIndex(session => session.CourseId);
 
         builder.HasIndex(session => session.StartsAt);

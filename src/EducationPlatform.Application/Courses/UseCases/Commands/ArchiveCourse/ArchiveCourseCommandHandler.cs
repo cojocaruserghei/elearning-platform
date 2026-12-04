@@ -1,5 +1,7 @@
+using EducationPlatform.Application.Common.Exceptions;
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
+using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Domain.Enums;
 using MediatR;
 
@@ -8,6 +10,7 @@ namespace EducationPlatform.Application.Courses.UseCases.Commands.ArchiveCourse;
 public sealed class ArchiveCourseCommandHandler(
     IUnitOfWork unitOfWork,
     ICourseRepository courseRepository,
+    ICourseSessionRepository sessionRepository,
     ICurrentUser currentUser,
     TimeProvider timeProvider)
     : IRequestHandler<ArchiveCourseCommand, ArchiveCourseResult>
@@ -50,9 +53,37 @@ public sealed class ArchiveCourseCommandHandler(
                 ArchiveCourseError.InvalidStatus);
         }
 
-        course.Archive(timeProvider.GetUtcNow());
+        // Tracked, so the cancellations below are saved with the course (FR-006a).
+        var sessions = await sessionRepository.GetByCourseForUpdateAsync(
+            course.Id,
+            cancellationToken);
 
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        if (sessions.Any(session => session.Status == CourseSessionStatus.Live))
+        {
+            return ArchiveCourseResult.Failure(
+                ArchiveCourseError.SessionLive);
+        }
+
+        var now = timeProvider.GetUtcNow();
+
+        foreach (var session in sessions.Where(
+                     session => session.Status == CourseSessionStatus.Scheduled))
+        {
+            session.Cancel(now);
+        }
+
+        course.Archive(now);
+
+        try
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        catch (ConcurrencyConflictException)
+        {
+            // A session was started or changed after it was read; nothing was saved.
+            return ArchiveCourseResult.Failure(
+                ArchiveCourseError.ConcurrentChange);
+        }
 
         return ArchiveCourseResult.Success(course);
     }

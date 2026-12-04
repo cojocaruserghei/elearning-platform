@@ -38,16 +38,20 @@ public sealed class ArchiveCourseEndpoint(ISender sender)
                     return;
 
                 case ArchiveCourseError.InvalidStatus:
-                    HttpContext.Response.StatusCode =
-                        StatusCodes.Status409Conflict;
+                    await SendConflictAsync(
+                        "The course is already archived.",
+                        ct);
+                    return;
 
-                    await HttpContext.Response.WriteAsJsonAsync(
-                        new ProblemDetails
-                        {
-                            Status = StatusCodes.Status409Conflict,
-                            Title = "Course cannot be archived.",
-                            Detail = "The course is already archived."
-                        },
+                case ArchiveCourseError.SessionLive:
+                    await SendConflictAsync(
+                        "Complete the live session before archiving the course.",
+                        ct);
+                    return;
+
+                case ArchiveCourseError.ConcurrentChange:
+                    await SendConflictAsync(
+                        "The course's sessions changed while it was being archived. Try again.",
                         ct);
                     return;
 
@@ -69,5 +73,21 @@ public sealed class ArchiveCourseEndpoint(ISender sender)
             course.UpdatedAt);
 
         await Send.OkAsync(response, ct);
+    }
+
+    private async Task SendConflictAsync(
+        string detail,
+        CancellationToken ct)
+    {
+        HttpContext.Response.StatusCode = StatusCodes.Status409Conflict;
+
+        await HttpContext.Response.WriteAsJsonAsync(
+            new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Course cannot be archived.",
+                Detail = detail
+            },
+            ct);
     }
 }

@@ -207,4 +207,64 @@ public class CourseTests
         Assert.Throws<InvalidOperationException>(() =>
             course.Unpublish(Now.AddHours(1)));
     }
+
+    [Fact]
+    public void Restore_ShouldReturnArchivedCourseToDraft()
+    {
+        var course = CreateCourse();
+        course.Publish(Now.AddHours(1));
+        course.Archive(Now.AddHours(2));
+
+        course.Restore(Now.AddHours(3));
+
+        Assert.Equal(CourseStatus.Draft, course.Status);
+        Assert.Equal(Now.AddHours(3), course.UpdatedAt);
+    }
+
+    [Fact]
+    public void Restore_ShouldRejectDraftCourse()
+    {
+        var course = CreateCourse();
+
+        Assert.Throws<InvalidOperationException>(() =>
+            course.Restore(Now.AddHours(1)));
+    }
+
+    [Fact]
+    public void Restore_ShouldRejectPublishedCourse()
+    {
+        var course = CreateCourse();
+        course.Publish(Now.AddHours(1));
+
+        Assert.Throws<InvalidOperationException>(() =>
+            course.Restore(Now.AddHours(2)));
+    }
+
+    [Fact]
+    public void EnsureCanBeDeleted_ShouldAllowDraftCourse()
+    {
+        var course = CreateCourse();
+
+        var exception = Record.Exception(course.EnsureCanBeDeleted);
+
+        Assert.Null(exception);
+    }
+
+    [Fact]
+    public void EnsureCanBeDeleted_ShouldRejectPublishedCourse()
+    {
+        var course = CreateCourse();
+        course.Publish(Now.AddHours(1));
+
+        Assert.Throws<InvalidOperationException>(course.EnsureCanBeDeleted);
+    }
+
+    [Fact]
+    public void EnsureCanBeDeleted_ShouldRejectArchivedCourse()
+    {
+        var course = CreateCourse();
+        course.Archive(Now.AddHours(1));
+
+        Assert.Throws<InvalidOperationException>(course.EnsureCanBeDeleted);
+    }
 }

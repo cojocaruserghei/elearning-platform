@@ -16,7 +16,7 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261201210458_FixEnrollmentCourseRelationship";
+    public override string LastMigrationId => "20261204232005_AddCourseSessionConcurrencyToken";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -124,6 +124,12 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<DateTimeOffset>("UpdatedAt")
                     .HasColumnType("timestamp with time zone");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
 
                 b.HasKey("Id");
 

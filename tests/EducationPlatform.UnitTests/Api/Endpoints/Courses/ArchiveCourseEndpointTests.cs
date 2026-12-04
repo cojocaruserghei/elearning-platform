@@ -147,6 +147,54 @@ public sealed class ArchiveCourseEndpointTests
             Times.Once);
     }
 
+    [Theory]
+    [InlineData(
+        ArchiveCourseError.SessionLive,
+        "Complete the live session before archiving the course.")]
+    [InlineData(
+        ArchiveCourseError.ConcurrentChange,
+        "The course's sessions changed while it was being archived. Try again.")]
+    public async Task HandleAsync_WhenSessionsBlockArchiving_Returns409ConflictWithProblemDetails(
+        ArchiveCourseError error,
+        string expectedDetail)
+    {
+        // Arrange
+        var sender = new Mock<ISender>();
+
+        sender
+            .Setup(x => x.Send(
+                It.IsAny<ArchiveCourseCommand>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ArchiveCourseResult.Failure(error));
+
+        var endpoint = Factory.Create<ArchiveCourseEndpoint>(
+            sender.Object);
+
+        using var responseBody = new MemoryStream();
+        endpoint.HttpContext.Response.Body = responseBody;
+
+        // Act
+        await endpoint.HandleAsync(
+            new PublishCourseRequest { Id = Guid.NewGuid() },
+            CancellationToken.None);
+
+        // Assert
+        Assert.Equal(
+            StatusCodes.Status409Conflict,
+            endpoint.HttpContext.Response.StatusCode);
+
+        responseBody.Position = 0;
+
+        var problem = await JsonSerializer.DeserializeAsync<ProblemDetails>(
+            responseBody,
+            cancellationToken: CancellationToken.None);
+
+        Assert.NotNull(problem);
+        Assert.Equal(StatusCodes.Status409Conflict, problem.Status);
+        Assert.Equal("Course cannot be archived.", problem.Title);
+        Assert.Equal(expectedDetail, problem.Detail);
+    }
+
     [Fact]
     public async Task HandleAsync_WhenCourseIsAlreadyArchived_Returns409ConflictWithProblemDetails()
     {

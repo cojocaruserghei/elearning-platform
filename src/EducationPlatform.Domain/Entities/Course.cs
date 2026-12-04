@@ -98,6 +98,34 @@ public sealed class Course
         UpdatedAt = updatedAt;
     }
 
+    /// <summary>
+    /// Brings an archived course back to Draft. This is the only change allowed on an archived course.
+    /// </summary>
+    public void Restore(DateTimeOffset updatedAt)
+    {
+        if (Status != CourseStatus.Archived)
+        {
+            throw new InvalidOperationException(
+                "Only archived courses can be restored.");
+        }
+
+        Status = CourseStatus.Draft;
+        UpdatedAt = updatedAt;
+    }
+
+    /// <summary>
+    /// Guards a hard delete: only a Draft course can be deleted. Whether it has content is checked
+    /// by the caller, because sessions, enrollments and materials live outside this entity.
+    /// </summary>
+    public void EnsureCanBeDeleted()
+    {
+        if (Status != CourseStatus.Draft)
+        {
+            throw new InvalidOperationException(
+                "Only draft courses can be deleted.");
+        }
+    }
+
     private void EnsureNotArchived()
     {
         if (Status == CourseStatus.Archived)

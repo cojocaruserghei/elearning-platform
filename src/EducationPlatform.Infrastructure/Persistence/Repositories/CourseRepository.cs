@@ -22,6 +22,21 @@ public class CourseRepository(
                 cancellationToken);
     }
 
+    public async Task<bool> HasContentAsync(Guid courseId, CancellationToken cancellationToken = default)
+    {
+        return await dbContext.CourseSessions.AnyAsync(
+                   session => session.CourseId == courseId,
+                   cancellationToken) ||
+               await dbContext.Enrollments.AnyAsync(
+                   enrollment => enrollment.CourseId == courseId,
+                   cancellationToken);
+    }
+
+    public void Remove(Course course)
+    {
+        dbContext.Courses.Remove(course);
+    }
+
     public async Task<(IReadOnlyList<Course> Items, int TotalCount)> GetPageAsync(Guid? teacherId, CourseStatus? status, int pageNumber, int pageSize,
         CancellationToken cancellationToken = default)
     {

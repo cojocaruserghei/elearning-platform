@@ -147,8 +147,8 @@ These close the spec's Known Gaps 1–16. All routes constrain the ID with `{id:
 `EnsureCanBeDeleted()`, Draft only; `ReassignTeacher(teacherId, updatedAt)`, not when Archived.
 
 **Repository** (`ICourseRepository`, `CourseRepository`):
-- `GetByIdWithSessionsAsync`: tracked, includes `Sessions`. Archive needs it, because
-  `ICourseSessionRepository.GetByCourseAsync` is `AsNoTracking`.
+- `ICourseSessionRepository.GetByCourseForUpdateAsync`: tracked. Archive needs it, because
+  `GetByCourseAsync` is `AsNoTracking`.
 - `HasContentAsync`: sessions or enrollments, plus materials once 012 exists.
 - `Remove`.
 - `GetPageAsync`: the student filter changes from `status` to `visibleToStudentId` (Published, or an Active

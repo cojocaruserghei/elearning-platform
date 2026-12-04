@@ -1,7 +1,9 @@
 
+using EducationPlatform.Application.Common.Exceptions;
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.Courses.UseCases.Commands.ArchiveCourse;
+using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Domain.Enums;
 using Moq;
@@ -15,6 +17,7 @@ public sealed class ArchiveCourseCommandHandlerTests
 
     private readonly Mock<IUnitOfWork> _unitOfWork = new();
     private readonly Mock<ICourseRepository> _courseRepository = new();
+    private readonly Mock<ICourseSessionRepository> _sessionRepository = new();
     private readonly Mock<ICurrentUser> _currentUser = new();
 
     private readonly TimeProvider _timeProvider = new FixedTimeProvider(Now);
@@ -23,11 +26,108 @@ public sealed class ArchiveCourseCommandHandlerTests
 
     public ArchiveCourseCommandHandlerTests()
     {
+        _sessionRepository
+            .Setup(x => x.GetByCourseForUpdateAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
         _handler = new ArchiveCourseCommandHandler(
             _unitOfWork.Object,
             _courseRepository.Object,
+            _sessionRepository.Object,
             _currentUser.Object,
             _timeProvider);
+    }
+
+    [Fact]
+    public async Task Handle_CourseHasLiveSession_ReturnsSessionLiveAndChangesNothing()
+    {
+        // Arrange
+        var course = CreatePublishedCourse();
+        var live = CreateSession(course.Id, CourseSessionStatus.Live);
+        var scheduled = CreateSession(course.Id, CourseSessionStatus.Scheduled);
+
+        SetupAuthenticatedUser(Guid.NewGuid(), "Admin");
+        SetupCourse(course);
+        SetupSessions(course.Id, live, scheduled);
+
+        // Act
+        var result = await _handler.Handle(
+            new ArchiveCourseCommand(course.Id),
+            CancellationToken.None);
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.Equal(ArchiveCourseError.SessionLive, result.Error);
+        Assert.Equal(CourseStatus.Published, course.Status);
+        Assert.Equal(CourseSessionStatus.Scheduled, scheduled.Status);
+
+        VerifySaveChanges(Times.Never());
+    }
+
+    [Fact]
+    public async Task Handle_CourseHasScheduledSessions_CancelsThemInTheSameSave()
+    {
+        // Arrange
+        var course = CreatePublishedCourse();
+        var scheduled = CreateSession(course.Id, CourseSessionStatus.Scheduled);
+        var otherScheduled = CreateSession(course.Id, CourseSessionStatus.Scheduled);
+        var completed = CreateSession(course.Id, CourseSessionStatus.Completed);
+        var cancelled = CreateSession(course.Id, CourseSessionStatus.Cancelled);
+        var completedUpdatedAt = completed.UpdatedAt;
+        var cancelledUpdatedAt = cancelled.UpdatedAt;
+
+        SetupAuthenticatedUser(course.TeacherId, "Teacher");
+        SetupCourse(course);
+        SetupSessions(course.Id, scheduled, otherScheduled, completed, cancelled);
+
+        // Act
+        var result = await _handler.Handle(
+            new ArchiveCourseCommand(course.Id),
+            CancellationToken.None);
+
+        // Assert
+        Assert.True(result.Succeeded);
+        Assert.Equal(CourseStatus.Archived, course.Status);
+
+        Assert.Equal(CourseSessionStatus.Cancelled, scheduled.Status);
+        Assert.Equal(Now, scheduled.UpdatedAt);
+        Assert.Equal(CourseSessionStatus.Cancelled, otherScheduled.Status);
+        Assert.Equal(Now, otherScheduled.UpdatedAt);
+
+        Assert.Equal(CourseSessionStatus.Completed, completed.Status);
+        Assert.Equal(completedUpdatedAt, completed.UpdatedAt);
+        Assert.Equal(CourseSessionStatus.Cancelled, cancelled.Status);
+        Assert.Equal(cancelledUpdatedAt, cancelled.UpdatedAt);
+
+        VerifySaveChanges(Times.Once());
+    }
+
+    [Fact]
+    public async Task Handle_SessionChangedConcurrently_ReturnsConcurrentChange()
+    {
+        // Arrange
+        var course = CreatePublishedCourse();
+        var scheduled = CreateSession(course.Id, CourseSessionStatus.Scheduled);
+
+        SetupAuthenticatedUser(Guid.NewGuid(), "Admin");
+        SetupCourse(course);
+        SetupSessions(course.Id, scheduled);
+
+        _unitOfWork
+            .Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new ConcurrencyConflictException(new Exception("conflict")));
+
+        // Act
+        var result = await _handler.Handle(
+            new ArchiveCourseCommand(course.Id),
+            CancellationToken.None);
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.Equal(ArchiveCourseError.ConcurrentChange, result.Error);
+        Assert.Null(result.Course);
     }
 
     [Fact]
@@ -291,6 +391,46 @@ public sealed class ArchiveCourseCommandHandlerTests
                 course.Id,
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(course);
+    }
+
+    private static CourseSession CreateSession(
+        Guid courseId,
+        CourseSessionStatus status)
+    {
+        var session = CourseSession.Create(
+            courseId,
+            "Session",
+            null,
+            Now.AddDays(1),
+            Now.AddDays(1).AddHours(1),
+            Now.AddDays(-2));
+
+        switch (status)
+        {
+            case CourseSessionStatus.Live:
+                session.Start(Now.AddMinutes(-30));
+                break;
+
+            case CourseSessionStatus.Completed:
+                session.Start(Now.AddHours(-2));
+                session.Complete(Now.AddHours(-1));
+                break;
+
+            case CourseSessionStatus.Cancelled:
+                session.Cancel(Now.AddHours(-1));
+                break;
+        }
+
+        return session;
+    }
+
+    private void SetupSessions(Guid courseId, params CourseSession[] sessions)
+    {
+        _sessionRepository
+            .Setup(x => x.GetByCourseForUpdateAsync(
+                courseId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(sessions);
     }
 
     private void VerifySaveChanges(Times times)

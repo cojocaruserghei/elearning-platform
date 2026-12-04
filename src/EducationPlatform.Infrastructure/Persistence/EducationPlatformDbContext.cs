@@ -39,6 +39,10 @@ public sealed class EducationPlatformDbContext(
         {
             return await base.SaveChangesAsync(cancellationToken);
         }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            throw new ConcurrencyConflictException(exception);
+        }
         catch (DbUpdateException exception)
             when (exception.InnerException is
                       PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } postgresException)
