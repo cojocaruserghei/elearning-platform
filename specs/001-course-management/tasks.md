@@ -103,6 +103,10 @@ These are **not done**. Each one points to a gap in [spec.md](./spec.md#known-ga
 - [ ] T040 [P] Add the 13 missing `courses.*` keys to frontend/education-platform-web/src/i18n/locales/{ro,ru}/translation.json (Gap 9)
 - [ ] T041 Frontend course management actions (create, edit, publish, unpublish, archive) for Teacher and Admin. This is a new feature: start it with `/speckit-specify` (Gap 8)
 - [ ] T042 Integration tests for paging, ordering and role filters against PostgreSQL in tests/EducationPlatform.IntegrationTests (Gap 10)
+- [ ] T043 [US2] Archive: return 409 ProblemDetails while any session is Live, and cancel all Scheduled sessions in the same save. Add handler tests for both (FR-006a, decided 2026-12-04) (Gap 11)
+- [ ] T044 Admin-only teacher reassignment: Command, Handler, Validator, Result, Error, a `Course.ReassignTeacher` domain method, an endpoint and tests. Check the new teacher with `ITeacherValidator`; Archived returns 409 (FR-006b, decided 2026-12-04) (Gap 12)
+- [ ] T045 [US4] [US5] Let students with an Active enrollment list and open Draft or Archived courses: repository join to Enrollments (002), handler changes, and tests. Update T033's Student case to match (FR-009, FR-012, decided 2026-12-04) (Gap 13)
+- [ ] T046 [US2] Admin-only restore from Archived to Draft: a `Course.Restore` domain method, a use case, an endpoint and tests. Cancelled sessions stay cancelled (FR-007a, decided 2026-12-04) (Gap 14)
 
 ---
 
@@ -111,6 +115,9 @@ These are **not done**. Each one points to a gap in [spec.md](./spec.md#known-ga
 - T033–T040 are independent of each other and can run in parallel, except that T035 should follow T034.
 - T041 is a separate feature and needs its own spec.
 - T042 first needs integration test setup (a test database), which doesn't exist yet.
+- T043 should land with 003's T042 (archived-course checks on session commands), so a course can't be archived with a session left stuck.
+- T045 touches the same query as T033; write T033's tests with the new Student rule.
+- T044 and T046 add routes; the Frontend reflects them only through T041.
 
 ## Notes
 

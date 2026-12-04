@@ -17,6 +17,16 @@
 > looks unintended or is missing, it is recorded under [Known Gaps](#known-gaps) and not silently
 > "fixed" here.
 
+## Clarifications
+
+### Session 2026-12-04
+
+- Q: What happens when a course that still has sessions is archived? → A: Archiving returns 409 while any of its sessions is Live. Otherwise the course is archived and its Scheduled sessions are cancelled in the same save.
+- Q: Can an admin move a course to a different teacher? → A: Yes. An admin-only action sets the course's teacher to another active Teacher. The previous teacher loses access, and the sessions stay with the course.
+- Q: Can an enrolled student still open a course after it is unpublished or archived? → A: Yes. Students with an Active enrollment can list and open the course, read-only, in any status. Other students see only Published courses.
+- Q: Can a course with actively enrolled students be unpublished? → A: Yes. Unpublishing stays allowed. It stops new enrollments, and enrolled students keep read-only access.
+- Q: Can an archived course be brought back? → A: Yes, by an admin only. Restoring moves the course back to Draft. Cancelled sessions stay cancelled, and enrollments are kept.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Create a course (Priority: P1)
@@ -58,8 +68,12 @@ and the student can't see it any more. Archive it, and every further change is r
 2. **Given** a course that is not Draft, **When** someone publishes it, **Then** 409 with "Only draft courses can be published."
 3. **Given** a Published course, **When** its owner or an Admin unpublishes it, **Then** it returns to Draft (200).
 4. **Given** a course that is not Published, **When** someone unpublishes it, **Then** 409 with "Only published courses can be unpublished."
+4a. **Given** a Published course with Active enrollments, **When** its owner or an Admin unpublishes it, **Then** it returns to Draft (200). New students can no longer enroll (002 FR-002), and enrolled students keep read-only access (FR-009). This is intended (clarified 2026-12-04).
 5. **Given** a Draft or Published course, **When** its owner or an Admin archives it, **Then** it becomes Archived (200).
 6. **Given** an Archived course, **When** someone archives it again, **Then** 409 with "The course is already archived."
+6a. **Given** a course with a Live session, **When** someone archives it, **Then** 409 ProblemDetails saying the live session must be completed first. *(Clarified 2026-12-04; not implemented yet.)*
+6b. **Given** a course with Scheduled sessions and none Live, **When** it is archived, **Then** the course becomes Archived and every Scheduled session becomes Cancelled in the same save. Completed and Cancelled sessions are left as they are. *(Clarified 2026-12-04; not implemented yet.)*
+6c. **Given** an Archived course, **When** an Admin restores it, **Then** it becomes Draft (200). Sessions cancelled by archiving stay Cancelled, and enrollments are unchanged. **Given** a course that isn't Archived, **Then** 409. **Given** a Teacher, even the owner, **Then** 403. *(Clarified 2026-12-04; not implemented yet, see Gap 14.)*
 7. **Given** a teacher who doesn't own the course, **When** they try any of these actions, **Then** 403.
 8. **Given** a course ID that doesn't exist, **When** any of these actions is attempted, **Then** 404.
 
@@ -100,7 +114,7 @@ paging moves through the total.
 
 1. **Given** an Admin, **When** they open the course list, **Then** all courses in every status are listed.
 2. **Given** a Teacher, **When** they open the list, **Then** only courses they own are listed, including Draft and Archived ones.
-3. **Given** a Student, **When** they open the list, **Then** only Published courses are listed, from every teacher.
+3. **Given** a Student, **When** they open the list, **Then** all Published courses are listed, from every teacher, plus any Draft or Archived course they have an Active enrollment in. *(The enrollment part was clarified 2026-12-04; today only Published courses are listed, see Gap 13.)*
 4. **Given** more courses than fit on one page, **When** the user moves through the pages, **Then** courses are ordered newest first and the page counter shows the current page and total pages.
 5. **Given** a page number below 1 or a page size outside 1–100, **When** requested, **Then** validation fails (400).
 6. **Given** no visible courses, **When** the list opens, **Then** an empty state message is shown.
@@ -120,7 +134,7 @@ back to the list.
 
 1. **Given** an Admin, **When** they open any course, **Then** its details are shown.
 2. **Given** a Teacher, **When** they open a course they own, **Then** its details are shown. **When** they open another teacher's course, **Then** 404.
-3. **Given** a Student, **When** they open a Published course, **Then** its details are shown. **When** the course is Draft or Archived, **Then** 404.
+3. **Given** a Student, **When** they open a Published course, or a Draft or Archived course they have an Active enrollment in, **Then** its details are shown. **When** the course is Draft or Archived and they aren't actively enrolled, **Then** 404. *(The enrollment part was clarified 2026-12-04; today every Draft or Archived course returns 404, see Gap 13.)*
 4. **Given** a course that doesn't exist, **When** it is opened, **Then** 404.
 
 ---
@@ -130,8 +144,8 @@ back to the list.
 - Titles and descriptions are trimmed before they are saved. A title made only of whitespace is rejected.
 - A teacher can't create a course for anyone, *including themselves by ID*. Sending any teacher ID is rejected.
 - A course the user isn't allowed to see returns **404, not 403**, so outsiders can't tell whether it exists.
-- Unpublishing returns a course to Draft. There is no separate "Unpublished" status.
-- Archiving is permanent. No operation brings a course back from Archived.
+- Unpublishing returns a course to Draft. There is no separate "Unpublished" status. It is allowed even when students are actively enrolled. Their enrollments stay Active, and they keep read-only access (clarified 2026-12-04).
+- Only an Admin can bring a course back from Archived, and only to Draft (FR-007a). Today no operation does this, so archiving is permanent.
 - An archived course still appears in its teacher's list and the admin list.
 - A user with no recognized role gets an empty list and 404 for any single course.
 
@@ -145,9 +159,12 @@ back to the list.
 - **FR-004**: Every new course MUST start in Draft status.
 - **FR-005**: Only the owning teacher or an Admin MUST be able to update, publish, unpublish or archive a course.
 - **FR-006**: The system MUST allow publishing only from Draft, unpublishing only from Published, and archiving from any status except Archived.
-- **FR-007**: The system MUST refuse any change to an Archived course.
+- **FR-006a**: Archiving MUST be refused (409 ProblemDetails) while any session of the course is Live. When archiving succeeds, every Scheduled session of the course MUST be cancelled in the same save (see 003). *(Clarified 2026-12-04; not implemented yet, see Gap 11.)*
+- **FR-006b**: An Admin MUST be able to reassign a Draft or Published course to another active user in the Teacher role. The new teacher is checked the same way as at creation (400 if the user doesn't exist, is inactive, or isn't a Teacher), and `updatedAt` is refreshed. Teachers can't reassign (403). The previous teacher then sees the course as any other teacher's course (404). Sessions and enrollments stay with the course. *(Clarified 2026-12-04; not implemented yet, see Gap 12.)*
+- **FR-007**: The system MUST refuse any change to an Archived course, except an Admin restoring it (FR-007a).
+- **FR-007a**: An Admin MUST be able to restore an Archived course to Draft. Restoring doesn't reopen cancelled sessions or change enrollments. Teachers can't restore (403), and restoring a course that isn't Archived returns 409. *(Clarified 2026-12-04; not implemented yet, see Gap 14.)*
 - **FR-008**: The system MUST record `createdAt`, and update `updatedAt` on every change, using server time in UTC.
-- **FR-009**: The course list MUST be filtered by role: Admin sees all, Teacher sees own, Student sees Published only.
+- **FR-009**: The course list MUST be filtered by role: Admin sees all, Teacher sees own, and Student sees Published courses plus courses in any status where they have an Active enrollment (read-only). *(The enrollment part was clarified 2026-12-04; not implemented yet, see Gap 13.)*
 - **FR-010**: The course list MUST be paged (page ≥ 1, page size 1–100, default 10) and ordered by creation time, newest first, with ID as a tie-breaker.
 - **FR-011**: The list response MUST include the total count, page number, page size and total pages.
 - **FR-012**: Viewing a single course MUST follow the same visibility rules as the list, and courses the user can't see MUST return 404.
@@ -168,12 +185,14 @@ back to the list.
 
 | Action | Admin | Teacher | Student | Ownership rule |
 |--------|-------|---------|---------|----------------|
-| List courses | ✅ all | ✅ own only | ✅ Published only | `TeacherId == current user` for teachers |
-| View course | ✅ | ✅ own only | ✅ Published only | hidden → 404 |
+| List courses | ✅ all | ✅ own only | ✅ Published, plus any with an Active enrollment | `TeacherId == current user` for teachers |
+| View course | ✅ | ✅ own only | ✅ Published, plus any with an Active enrollment | hidden → 404 |
 | Create course | ✅ must pick a teacher | ✅ for self only | ❌ (403) | owner must be an active Teacher |
 | Update details | ✅ | ✅ own only | ❌ (403) | not when Archived |
 | Publish / Unpublish | ✅ | ✅ own only | ❌ (403) | status rules below |
-| Archive | ✅ | ✅ own only | ❌ (403) | not when already Archived |
+| Archive | ✅ | ✅ own only | ❌ (403) | not when already Archived; not while a session is Live |
+| Restore from Archived *(clarified, not built)* | ✅ | ❌ (403) | ❌ (403) | only from Archived, to Draft |
+| Reassign teacher *(clarified, not built)* | ✅ | ❌ (403) | ❌ (403) | new owner must be an active Teacher; not when Archived |
 
 ## Business Rules & State Transitions
 
@@ -189,12 +208,18 @@ back to the list.
    │        │
  archive  archive
    │        │
-   └──► Archived  (permanent; no changes)
+   └──► Archived  (no changes)
+            │
+         restore (Admin only; clarified, not built)
+            ▼
+          Draft
 ```
 
 - **BR-001**: Only a Draft course can be published; otherwise 409.
 - **BR-002**: Only a Published course can be unpublished; otherwise 409.
 - **BR-003**: A course that is already Archived can't be archived again (409) or changed in any way (409 for updates).
+- **BR-003a**: Archive also needs no Live session in the course (409), and cancels the course's Scheduled sessions.
+- **BR-003b**: Restore needs Archived (otherwise 409) and an Admin (otherwise 403), and moves the course to Draft.
 - **BR-004**: These rules are enforced twice. The handlers return an `InvalidStatus` or `Archived` error, and the domain entity throws `InvalidOperationException` as a backstop.
 
 ## API Surface
@@ -207,7 +232,9 @@ back to the list.
 | Update details | `PUT /api/courses/{id}` | TeacherOrAdmin | 200 | 400, 403, 404, 409 archived |
 | Publish | `POST /api/courses/{id}/publish` | TeacherOrAdmin | 200 | 403, 404, 409 |
 | Unpublish | `POST /api/courses/{id}/unpublish` | TeacherOrAdmin | 200 | 403, 404, 409 |
-| Archive | `POST /api/courses/{id}/archive` | TeacherOrAdmin | 200 | 403, 404, 409 |
+| Archive | `POST /api/courses/{id}/archive` | TeacherOrAdmin | 200 | 403, 404, 409 (incl. Live session, clarified) |
+| Restore *(clarified, not built; route to be fixed in the plan)* | e.g. `POST /api/courses/{id}/restore` | AdminOnly | 200 | 403, 404, 409 not archived |
+| Reassign teacher *(clarified, not built; route to be fixed in the plan)* | e.g. `PUT /api/courses/{id}/teacher` | AdminOnly | 200 | 400 invalid teacher, 403, 404, 409 archived |
 
 Each course is returned with: `id`, `title`, `description`, `teacherId`, `status` (as a string),
 `createdAt`, `updatedAt`.
@@ -247,14 +274,15 @@ Each course is returned with: `id`, `title`, `description`, `teacherId`, `status
 
 - The roles are exactly `Admin`, `Teacher` and `Student`. A user with several roles is treated as
   the most privileged one, checked in the order Admin, then Teacher, then Student.
-- Ownership can't be transferred. No operation changes `TeacherId` after creation.
+- Ownership can be transferred by an Admin (FR-006b, clarified 2026-12-04). Today no operation changes `TeacherId` after creation.
+- Reassigning a course can leave the new teacher with overlapping sessions. 003's overlap rule is checked only when sessions are created or rescheduled.
 - Hiding a course with 404 instead of 403 is assumed to be a deliberate choice to avoid revealing
   that it exists. The code has no comment saying so.
 - Course sessions, enrollments and live classrooms are separate features that depend on this one.
 
 ## Known Gaps
 
-Found while migrating. These are facts about the current code, not new requirements.
+Found while migrating. Gaps 1–10 are facts about the current code. Gaps 11–14 are clarified requirements the code doesn't meet yet.
 
 1. **Create-course errors don't follow the constitution's result pattern (III/IV).**
    `CreateCourseResult` carries a free-text `string` error instead of a `CreateCourseError` enum.
@@ -278,3 +306,14 @@ Found while migrating. These are facts about the current code, not new requireme
    `title`, `description`, `pagination` and `backToCourses`.
 10. **No integration test** checks paging, ordering, or the role filters against a real PostgreSQL
     database.
+11. **Archiving ignores sessions.** FR-006a requires refusing while a session is Live and cancelling
+    Scheduled sessions. Today archiving leaves both untouched, and since 003's FR-002 they could then
+    never be changed again.
+12. **No way to reassign a course.** FR-006b requires an admin-only action to change the course's
+    teacher. Today, if a teacher is deactivated, their courses can only be managed by admins.
+13. **Enrolled students lose their course.** FR-009 and FR-012 require that students with an Active
+    enrollment can still see a Draft or Archived course. Today they get 404, even though 003 still
+    shows them that course's sessions. This needs a join to Enrollments (002) in the list and
+    get-by-ID queries.
+14. **Archiving can't be undone.** FR-007a requires an admin-only restore to Draft. The domain's
+    `Course` has no method for it, and the `Archived` guard would need an exception for it.
