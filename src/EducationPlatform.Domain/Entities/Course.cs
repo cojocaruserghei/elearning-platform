@@ -99,6 +99,25 @@ public sealed class Course
     }
 
     /// <summary>
+    /// Moves the course to another teacher (FR-006b). Whether that user is an active Teacher is checked
+    /// by the caller, because users live outside this entity. Sessions and enrollments stay with the course.
+    /// </summary>
+    public void ReassignTeacher(Guid teacherId, DateTimeOffset updatedAt)
+    {
+        EnsureNotArchived();
+
+        if (teacherId == Guid.Empty)
+        {
+            throw new ArgumentException(
+                "A course must have an assigned teacher.",
+                nameof(teacherId));
+        }
+
+        TeacherId = teacherId;
+        UpdatedAt = updatedAt;
+    }
+
+    /// <summary>
     /// Brings an archived course back to Draft. This is the only change allowed on an archived course.
     /// </summary>
     public void Restore(DateTimeOffset updatedAt)

@@ -267,4 +267,47 @@ public class CourseTests
 
         Assert.Throws<InvalidOperationException>(course.EnsureCanBeDeleted);
     }
+
+    [Theory]
+    [InlineData(CourseStatus.Draft)]
+    [InlineData(CourseStatus.Published)]
+    public void ReassignTeacher_ShouldChangeTeacherAndUpdatedAt(CourseStatus status)
+    {
+        var course = CreateCourse();
+
+        if (status == CourseStatus.Published)
+        {
+            course.Publish(Now.AddHours(1));
+        }
+
+        var newTeacherId = Guid.NewGuid();
+
+        course.ReassignTeacher(newTeacherId, Now.AddHours(2));
+
+        Assert.Equal(newTeacherId, course.TeacherId);
+        Assert.Equal(Now.AddHours(2), course.UpdatedAt);
+        Assert.Equal(status, course.Status);
+    }
+
+    [Fact]
+    public void ReassignTeacher_ShouldRejectArchivedCourse()
+    {
+        var course = CreateCourse();
+        var teacherId = course.TeacherId;
+        course.Archive(Now.AddHours(1));
+
+        Assert.Throws<InvalidOperationException>(() =>
+            course.ReassignTeacher(Guid.NewGuid(), Now.AddHours(2)));
+
+        Assert.Equal(teacherId, course.TeacherId);
+    }
+
+    [Fact]
+    public void ReassignTeacher_ShouldRejectEmptyTeacherId()
+    {
+        var course = CreateCourse();
+
+        Assert.Throws<ArgumentException>(() =>
+            course.ReassignTeacher(Guid.Empty, Now.AddHours(1)));
+    }
 }

@@ -172,14 +172,14 @@ and the role filter, paging and ordering are covered by handler, endpoint and Po
 
 ### Tests for User Story 4
 
-- [ ] T056 [P] [US4] Add handler tests: Admin → no filters; Teacher → own `teacherId`, every status; Student → Published plus their Active enrollments (passes the student's ID); no recognized role → empty; unauthenticated → empty; `TotalPages` rounds up (SC-002, Gap 2) in tests/EducationPlatform.UnitTests/Application/Courses/GetCoursesQueryHandlerTests.cs
-- [ ] T057 [P] [US4] Endpoint tests: 200 maps items, status as a string, and the paging fields (FR-011) in tests/EducationPlatform.UnitTests/Api/Endpoints/Courses/GetCoursesEndpointTests.cs
+- [X] T056 [P] [US4] Add handler tests: Admin → no filters; Teacher → own `teacherId`, every status; Student → Published plus their Active enrollments (passes the student's ID); no recognized role → empty; unauthenticated → empty; `TotalPages` rounds up (SC-002, Gap 2) in tests/EducationPlatform.UnitTests/Application/Courses/GetCoursesQueryHandlerTests.cs
+- [X] T057 [P] [US4] Endpoint tests: 200 maps items, status as a string, and the paging fields (FR-011) in tests/EducationPlatform.UnitTests/Api/Endpoints/Courses/GetCoursesEndpointTests.cs
 
 ### Implementation for User Story 4
 
-- [ ] T058 [US4] Replace the `CourseStatus? status` filter of `GetPageAsync` with a `Guid? visibleToStudentId` filter (Published, or an Active `Enrollment` for that student) in src/EducationPlatform.Application/Courses/Interfaces/ICourseRepository.cs and src/EducationPlatform.Infrastructure/Persistence/Repositories/CourseRepository.cs (FR-009, Gap 13; after T050, same files)
-- [ ] T059 [US4] Pass the student's ID instead of `CourseStatus.Published` for Students in src/EducationPlatform.Application/Courses/UseCases/Queries/GetCourses/GetCoursesQueryHandler.cs (depends on T058)
-- [ ] T060 [US4] PostgreSQL tests with `PostgresFixture` and `PostgresCollection`: newest first with `Id` as tie-breaker, page sizes and totals, the teacher filter, and student visibility with Active and Withdrawn enrollments, in tests/EducationPlatform.IntegrationTests/Courses/CourseRepositoryTests.cs (SC-004, Gap 10; depends on T058)
+- [X] T058 [US4] Replace the `CourseStatus? status` filter of `GetPageAsync` with a `Guid? visibleToStudentId` filter (Published, or an Active `Enrollment` for that student) in src/EducationPlatform.Application/Courses/Interfaces/ICourseRepository.cs and src/EducationPlatform.Infrastructure/Persistence/Repositories/CourseRepository.cs (FR-009, Gap 13; after T050, same files)
+- [X] T059 [US4] Pass the student's ID instead of `CourseStatus.Published` for Students in src/EducationPlatform.Application/Courses/UseCases/Queries/GetCourses/GetCoursesQueryHandler.cs (depends on T058)
+- [X] T060 [US4] PostgreSQL tests with `PostgresFixture` and `PostgresCollection`: newest first with `Id` as tie-breaker, page sizes and totals, the teacher filter, and student visibility with Active and Withdrawn enrollments, in tests/EducationPlatform.IntegrationTests/Courses/CourseRepositoryTests.cs (SC-004, Gap 10; depends on T058) *(PostgreSQL orders `uuid` differently from .NET's `Guid.CompareTo`, so the tie-breaker test checks that paging through tied rows is stable and returns each one once, not a fixed order.)*
 
 **Checkpoint**: SC-002 is covered for the list as well as the single course.
 
@@ -195,15 +195,15 @@ and the role filter, paging and ordering are covered by handler, endpoint and Po
 
 ### Tests for User Story 3
 
-- [ ] T061 [P] [US3] Endpoint tests: 200 with the trimmed values, 403, 404, 409 for an Archived course in tests/EducationPlatform.UnitTests/Api/Endpoints/Courses/UpdateCourseDetailsEndpointTests.cs (Gap 3)
-- [ ] T062 [P] [US3] Domain tests for `Course.ReassignTeacher` (changes `TeacherId` and `updatedAt`; throws when Archived) in tests/EducationPlatform.UnitTests/Domain/Entities/CourseTests.cs (after T042, same file)
-- [ ] T063 [P] [US3] Reassign handler tests: Admin success; Teacher → `Forbidden`; missing → `NotFound`; Archived → `Archived`; invalid teacher (via `ITeacherValidator`) → `InvalidTeacher`; sessions and enrollments are not touched in tests/EducationPlatform.UnitTests/Application/Courses/ReassignCourseTeacherCommandHandlerTests.cs
+- [X] T061 [P] [US3] Endpoint tests: 200 with the trimmed values, 403, 404, 409 for an Archived course in tests/EducationPlatform.UnitTests/Api/Endpoints/Courses/UpdateCourseDetailsEndpointTests.cs (Gap 3)
+- [X] T062 [P] [US3] Domain tests for `Course.ReassignTeacher` (changes `TeacherId` and `updatedAt`; throws when Archived) in tests/EducationPlatform.UnitTests/Domain/Entities/CourseTests.cs (after T042, same file)
+- [X] T063 [P] [US3] Reassign handler tests: Admin success; Teacher → `Forbidden`; missing → `NotFound`; Archived → `Archived`; invalid teacher (via `ITeacherValidator`) → `InvalidTeacher`; sessions and enrollments are not touched in tests/EducationPlatform.UnitTests/Application/Courses/ReassignCourseTeacherCommandHandlerTests.cs
 
 ### Implementation for User Story 3
 
-- [ ] T064 [US3] Add `ReassignTeacher(Guid teacherId, DateTimeOffset updatedAt)` to src/EducationPlatform.Domain/Entities/Course.cs (after T049, same file)
-- [ ] T065 [US3] ReassignCourseTeacher use case: Command, Validator (`Id` and `TeacherId` not empty), Result, Error (`Forbidden`, `NotFound`, `Archived`, `InvalidTeacher`), Handler (Admin only, `ITeacherValidator.IsActiveTeacherAsync`, `TimeProvider`) in src/EducationPlatform.Application/Courses/UseCases/Commands/ReassignCourseTeacher/ (depends on T064)
-- [ ] T066 [US3] `PUT /api/courses/{id:guid}/teacher` with the `AdminOnly` policy, 200 with the course, 400 `InvalidTeacher`, 403, 404, 409 `Archived`, in src/EducationPlatform.Api/Endpoints/Courses/ReassignCourseTeacherEndpoint.cs and DTO/ReassignCourseTeacherRequest.cs, with tests in tests/EducationPlatform.UnitTests/Api/Endpoints/Courses/ReassignCourseTeacherEndpointTests.cs (depends on T065)
+- [X] T064 [US3] Add `ReassignTeacher(Guid teacherId, DateTimeOffset updatedAt)` to src/EducationPlatform.Domain/Entities/Course.cs (after T049, same file)
+- [X] T065 [US3] ReassignCourseTeacher use case: Command, Validator (`Id` and `TeacherId` not empty), Result, Error (`Forbidden`, `NotFound`, `Archived`, `InvalidTeacher`), Handler (Admin only, `ITeacherValidator.IsActiveTeacherAsync`, `TimeProvider`) in src/EducationPlatform.Application/Courses/UseCases/Commands/ReassignCourseTeacher/ (depends on T064)
+- [X] T066 [US3] `PUT /api/courses/{id:guid}/teacher` with the `AdminOnly` policy, 200 with the course, 400 `InvalidTeacher`, 403, 404, 409 `Archived`, in src/EducationPlatform.Api/Endpoints/Courses/ReassignCourseTeacherEndpoint.cs and DTO/ReassignCourseTeacherRequest.cs, with tests in tests/EducationPlatform.UnitTests/Api/Endpoints/Courses/ReassignCourseTeacherEndpointTests.cs (depends on T065)
 
 **Checkpoint**: an Admin can take over the courses of a deactivated teacher without touching the database.
 
