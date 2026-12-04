@@ -69,6 +69,44 @@ services.AddRecurringJob<CleanupFailedJobs>(
 Recurring job IDs are lowercase `<feature>.<action>` and stay stable: renaming one creates a new
 recurring job and removes the old one at the next start.
 
+## Outbox and sweep (work that must not be lost)
+
+A job is handed to Hangfire just **after** the business change commits, so a process that stops in
+between loses it. Work that must happen anyway (an email that must be sent, a file that must be
+scanned) uses the feature's own table as an outbox, with the job only as a fast path. 009
+`OutgoingEmails` and the 012/014 scans follow this pattern.
+
+1. **Own table with a status.** The feature adds a table (EF migration, Backend-owned) with at least
+   `Id`, `Status` (`Pending`, `Processing`, `Done`, `Failed`), `Attempts`, `ClaimedAt` and the
+   columns the work needs. It holds IDs and references, not secrets or large payloads.
+2. **Write in the business transaction.** The use case adds the row with `Status = Pending` in the
+   same `SaveChangesAsync` as the business change, so the row exists if and only if the change does.
+3. **Enqueue an immediate job.** The same use case calls `jobScheduler.Enqueue(new XJob(row.Id))`.
+   It runs seconds after the commit; if it is lost, the sweep catches the row.
+4. **One-minute sweep.** A recurring job (`<feature>.sweep-<items>`, cron `* * * * *`) selects a batch
+   of rows that are `Pending`, or `Processing` with a `ClaimedAt` older than the longest run, oldest
+   first, and processes them one by one (or enqueues one job per row).
+5. **Claim before working.** The immediate job and the sweep both claim a row with one conditional
+   update and only work on it if exactly one row changed:
+
+   ```sql
+   UPDATE <table>
+   SET "Status" = 'Processing', "ClaimedAt" = @now, "Attempts" = "Attempts" + 1
+   WHERE "Id" = @id
+     AND ("Status" = 'Pending' OR ("Status" = 'Processing' AND "ClaimedAt" < @staleBefore))
+   ```
+
+   In EF Core: `ExecuteUpdateAsync` with that `Where`, then check the returned count. Two instances,
+   or the job and the sweep, never process the same row at once (spec US3-1).
+6. **Finish.** On success set `Status = Done`. On an error the handler sets `Status` back to `Pending`
+   (or `Failed` once `Attempts` reaches the feature's limit) and returns, instead of throwing, so the
+   sweep retries it and Hangfire does not also retry. Handlers must be idempotent: a row can be
+   processed again after a crash between the work and the status update.
+
+The outbox table, its sweep and its claim are part of each feature and are tested there; 015 provides
+`Enqueue`, `AddRecurringJob` and the guarantees above (one sweep run at a time, once per minute
+across instances).
+
 ## Infrastructure types (not part of the contract)
 
 | Type | Role |

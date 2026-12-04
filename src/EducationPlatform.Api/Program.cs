@@ -1,4 +1,5 @@
 using EducationPlatform.Api.Endpoints.Identity;
+using EducationPlatform.Api.Extensions;
 using EducationPlatform.Api.Hubs;
 using EducationPlatform.Api.Services;
 using EducationPlatform.Application.Common.Behaviors;
@@ -121,6 +122,8 @@ app.Use(async (context, next) =>
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.MapJobsDashboard();
 
 app.MapPost("/api/identity/login", async (
         LoginRequest request,

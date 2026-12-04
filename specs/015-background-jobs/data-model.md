@@ -64,8 +64,13 @@ EF table in the same transaction, with a status column, and swept by a recurring
 | `OutgoingEmails` | 009 | send one email | every minute |
 | material and avatar scan status | 012, 014 | scan one file | every minute |
 
-A handler claims a row with a conditional update (`Status = Pending` → `Sending`/`Scanning`) before
-working on it, so the immediate job and the sweep never process the same row twice at once.
+Each row has at least `Status` (`Pending`, `Processing`, `Done`, `Failed`), `Attempts` and `ClaimedAt`.
+A handler claims a row with one conditional update before working on it: `Pending` → `Processing`, or
+a `Processing` row whose `ClaimedAt` is older than the longest run (its worker crashed) →
+`Processing` again, setting `ClaimedAt` and incrementing `Attempts`. It works on the row only if the
+update changed exactly one row, so the immediate job and the sweep never process the same row at once.
+A feature may use its own name for `Processing` (for example `Sending`), with the same rules. The
+full pattern is in [contracts/job-scheduler.md](./contracts/job-scheduler.md#outbox-and-sweep-work-that-must-not-be-lost).
 
 ## Retention
 

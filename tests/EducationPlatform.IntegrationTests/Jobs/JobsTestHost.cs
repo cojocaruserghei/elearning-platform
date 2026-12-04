@@ -21,7 +21,12 @@ public sealed class JobsTestHost : IDisposable
 
     private readonly List<BackgroundJobServer> servers = [];
 
-    public JobsTestHost(string connectionString)
+    public static readonly TimeSpan ShutdownTimeout = TimeSpan.FromSeconds(5);
+
+    public JobsTestHost(
+        string connectionString,
+        Action<IServiceCollection>? configure = null,
+        IReadOnlyDictionary<string, string?>? settings = null)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -31,6 +36,7 @@ public sealed class JobsTestHost : IDisposable
                 ["Jobs:Server:QueuePollInterval"] = PollInterval.ToString(),
                 ["Jobs:Server:SchedulePollingInterval"] = PollInterval.ToString(),
             })
+            .AddInMemoryCollection(settings ?? new Dictionary<string, string?>())
             .Build();
 
         var services = new ServiceCollection();
@@ -40,6 +46,7 @@ public sealed class JobsTestHost : IDisposable
         services.AddBackgroundJobs(configuration);
         services.AddJob<RecordingJob, RecordingJobHandler>();
         services.AddJob<FailingJob, FailingJobHandler>(maxAttempts: FailingJob.MaxAttempts);
+        configure?.Invoke(services);
 
         services.AddDbContext<EducationPlatformDbContext>((provider, options) =>
             options.UseNpgsql(connectionString)
@@ -60,7 +67,7 @@ public sealed class JobsTestHost : IDisposable
                 ServerName = $"{name}-{Guid.NewGuid():N}",
                 WorkerCount = 2,
                 SchedulePollingInterval = PollInterval,
-                ShutdownTimeout = TimeSpan.FromSeconds(5),
+                ShutdownTimeout = ShutdownTimeout,
                 Activator = new AspNetCoreJobActivator(Services.GetRequiredService<IServiceScopeFactory>()),
             },
             Storage);

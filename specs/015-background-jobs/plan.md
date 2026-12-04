@@ -183,7 +183,10 @@ the source layout, as the constitution requires.
 
 - **004**: T037 is delivered by this plan's first consumer; mark it done when 015 is implemented.
 - **009, 012, 014**: store work in their own table (outbox), `Enqueue` an immediate job after commit
-  and register a one-minute sweep with `AddRecurringJob`.
+  and register a one-minute sweep with `AddRecurringJob`, following the outbox section of
+  [contracts/job-scheduler.md](./contracts/job-scheduler.md). Their plans must include an integration
+  test where the immediate job and the sweep (or two instances) race for the same row and only one
+  processes it. 015 has no outbox table, so that test is how spec US3-1 is verified.
 - **008, 011, 013**: register their jobs with `AddJob` and `AddRecurringJob` using
   [contracts/job-scheduler.md](./contracts/job-scheduler.md).
 - **Later**: to open the dashboard outside Development, add a way to authenticate an Admin on a

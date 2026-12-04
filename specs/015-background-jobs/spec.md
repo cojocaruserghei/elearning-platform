@@ -24,7 +24,7 @@ storage, so each feature doesn't build its own.
 - Q: What must the mechanism guarantee? → A: Jobs survive an API restart, run once even with several API instances, retry on failure, and recurring jobs are idempotent.
 - Q: Which technology runs background jobs? → A: Hangfire, with its PostgreSQL storage (`Hangfire.PostgreSql`) in the existing database, and a Hangfire server inside each API instance. A custom job table was considered and dropped.
 - Q: Can a job be stored in the same transaction as the business change? → A: No. Hangfire uses its own connection. Jobs are handed to Hangfire right **after** the change commits. Work that must not be lost if the process stops in between is recorded in the feature's own table and picked up by a recurring job (outbox pattern, as 009 does with `OutgoingEmails`).
-- Q: Is there a jobs dashboard? → A: Hangfire's dashboard, in Development only for now. Other environments keep it off until an Admin can be authenticated on a browser page (bearer tokens aren't sent when navigating, and 005's refresh cookie is meant only for the refresh endpoint); then it opens for Admins only. *(Assumption, not confirmed.)*
+- Q: Is there a jobs dashboard? → A: Hangfire's dashboard, in Development only for now. Other environments keep it off until an Admin can be authenticated on a browser page (bearer tokens aren't sent when navigating, and 005's refresh cookie is meant only for the refresh endpoint); then it opens for Admins only. *(Confirmed 2026-12-04.)*
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -92,7 +92,7 @@ interrupted by a crash is picked up again.
 - **FR-005**: Recurring schedules MUST be cron expressions in UTC, with one-minute granularity at most. Work that needs to start sooner is enqueued after commit and backed by a sweep.
 - **FR-006**: The mechanism MUST work with several API instances behind a load balancer.
 - **FR-007**: Job runs MUST be traced and logged through ServiceDefaults (OpenTelemetry), with job type and outcome.
-- **FR-008**: Succeeded jobs MUST be deleted after 7 days; Failed jobs after 30 days.
+- **FR-008**: Succeeded and Deleted jobs MUST be removed 7 days after they finish. Failed jobs MUST stay visible as Failed for 30 days, then be marked Deleted, so they are removed 7 days later (37 days after failing).
 - **FR-009**: Hangfire settings (worker count, polling intervals, invisibility timeout, dashboard) MUST come from configuration.
 - **FR-010**: The Hangfire dashboard MUST be off outside Development until it can be restricted to Admins.
 
@@ -127,5 +127,4 @@ interrupted by a crash is picked up again.
 ## Assumptions
 
 - Hangfire (`Hangfire.Core`, `Hangfire.NetCore` in Infrastructure, `Hangfire.AspNetCore` in Api for the dashboard only) and the community `Hangfire.PostgreSql` storage are acceptable dependencies (licences: LGPL-3.0 for Hangfire, MIT for the storage).
-- The dashboard rule in the Clarifications is an assumption until confirmed.
 - Hangfire's job storage holds job arguments as JSON; arguments are IDs only, never emails or tokens.

@@ -40,7 +40,7 @@ No EF migration is created by this feature (data-model.md).
 - [X] T001 Start local services with `docker compose up -d`, confirm the `education-platform-db` and `redis` user secrets, and confirm the baseline is green (`dotnet build EducationPlatform.slnx` and unit tests)
 - [X] T002 [P] Add `Hangfire.Core`, `Hangfire.NetCore` (1.8.x) and `Hangfire.PostgreSql` (1.21.x) to src/EducationPlatform.Infrastructure/EducationPlatform.Infrastructure.csproj (not `Hangfire.AspNetCore`: constitution I, research R1), and check the build shows no Npgsql downgrade warning (research R1)
 - [X] T003 [P] Add `Testcontainers.PostgreSql` and a project reference to src/EducationPlatform.Infrastructure (which brings the Hangfire packages transitively) in tests/EducationPlatform.IntegrationTests/EducationPlatform.IntegrationTests.csproj, and delete tests/EducationPlatform.IntegrationTests/UnitTest1.cs
-- [X] T004 Create a shared PostgreSQL 17 Testcontainers fixture that applies all EF migrations and gives each test a clean database in tests/EducationPlatform.IntegrationTests/PostgresFixture.cs (reusable later by 001 T042 and 002 T034); the pgvector image from compose.yaml, migrations applied once to a template database, `CreateDatabaseAsync()` copies it per test, shared through `PostgresCollection`
+- [X] T004 Create a shared PostgreSQL 17 Testcontainers fixture that applies all EF migrations and gives each test a clean database in tests/EducationPlatform.IntegrationTests/PostgresFixture.cs (reusable later by 001 T060 and 002 T034); the pgvector image from compose.yaml, migrations applied once to a template database, `CreateDatabaseAsync()` copies it per test, shared through `PostgresCollection`
 
 ---
 
@@ -101,17 +101,17 @@ No EF migration is created by this feature (data-model.md).
 
 ### Tests for User Story 2
 
-- [ ] T027 [P] [US2] Unit tests for `RecurringJobRegistrar` with a mocked `IRecurringJobManager` and a fake storage connection: `AddOrUpdate` is called for each registered job with its cron, `TimeZoneInfo.Utc` and `MisfireHandlingMode.Relaxed`; stored IDs that are no longer registered are removed, in tests/EducationPlatform.UnitTests/Infrastructure/Jobs/RecurringJobRegistrarTests.cs
-- [ ] T028 [P] [US2] Unit tests for `RecurringJobDispatcher<T>`: it calls `IRecurringJob.RunAsync`, traces and logs a failure; and reflection checks that `RunAsync` carries `[DisableConcurrentExecution]` and no `[AutomaticRetry]` (retries come from `JobRetryFilter` only), in tests/EducationPlatform.UnitTests/Infrastructure/Jobs/RecurringJobDispatcherTests.cs
-- [ ] T029 [P] [US2] Unit tests for `CleanupFailedJobs`: deletes Failed jobs older than `FailedRetention` through the monitoring API in pages, and keeps newer ones (FR-008), in tests/EducationPlatform.UnitTests/Infrastructure/Jobs/CleanupFailedJobsTests.cs
-- [ ] T030 [US2] Integration tests with two `BackgroundJobServer`s on one database: a recurring job with cron `* * * * *` runs once per minute, not twice (SC-002); a slow recurring job doesn't overlap its next occurrence; a job missed while no server ran runs once at start, in tests/EducationPlatform.IntegrationTests/Jobs/RecurringJobTests.cs
+- [X] T027 [P] [US2] Unit tests for `RecurringJobRegistrar` with a mocked `IRecurringJobManager` and a fake storage connection: `AddOrUpdate` is called for each registered job with its cron, `TimeZoneInfo.Utc` and `MisfireHandlingMode.Relaxed`; stored IDs that are no longer registered are removed, in tests/EducationPlatform.UnitTests/Infrastructure/Jobs/RecurringJobRegistrarTests.cs
+- [X] T028 [P] [US2] Unit tests for `RecurringJobDispatcher<T>`: it calls `IRecurringJob.RunAsync`, traces and logs a failure; and reflection checks that `RunAsync` carries `[DisableConcurrentExecution]` and no `[AutomaticRetry]` (retries come from `JobRetryFilter` only), in tests/EducationPlatform.UnitTests/Infrastructure/Jobs/RecurringJobDispatcherTests.cs
+- [X] T029 [P] [US2] Unit tests for `CleanupFailedJobs`: deletes Failed jobs older than `FailedRetention` through the monitoring API in pages, and keeps newer ones (FR-008), in tests/EducationPlatform.UnitTests/Infrastructure/Jobs/CleanupFailedJobsTests.cs
+- [X] T030 [US2] Integration tests with two `BackgroundJobServer`s on one database: a recurring job with cron `* * * * *` runs once per minute, not twice (SC-002); a slow recurring job doesn't overlap its next occurrence; a job missed while no server ran runs once at start, in tests/EducationPlatform.IntegrationTests/Jobs/RecurringJobTests.cs *(The tests use a yearly cron and rewrite the job's stored `LastExecution`/`NextExecution` so an occurrence is already due, instead of waiting for minute boundaries; non-overlap is checked by triggering a 3 s job twice across two servers, and a fourth test shows two different recurring jobs do run at the same time: the lock is per job type.)*
 
 ### Implementation for User Story 2
 
-- [ ] T031 [US2] Implement `RecurringJobDispatcher<T>` with `[DisableConcurrentExecution(timeoutInSeconds: 60)]` and no retry attribute (`JobRetryFilter` handles recurring jobs, research R5) in src/EducationPlatform.Infrastructure/Jobs/RecurringJobDispatcher.cs *(Class already created in Phase 3 for T021; this task is its registration and checks.)*
-- [ ] T032 [US2] Add `AddRecurringJob<T>(string id, string cron)` (scoped `T`, definition in `JobRegistry`) in src/EducationPlatform.Infrastructure/Jobs/JobsServiceCollectionExtensions.cs
-- [ ] T033 [US2] Implement `RecurringJobRegistrar : IHostedService` (research R6) in src/EducationPlatform.Infrastructure/Jobs/RecurringJobRegistrar.cs and register it in `AddBackgroundJobs` (depends on T031, T032)
-- [ ] T034 [US2] Implement `CleanupFailedJobs : IRecurringJob` (research R8) in src/EducationPlatform.Infrastructure/Jobs/CleanupFailedJobs.cs, and register it in `AddBackgroundJobs` as `jobs.cleanup-failed` with cron `0 3 * * *`
+- [X] T031 [US2] Implement `RecurringJobDispatcher<T>` with `[DisableConcurrentExecution(timeoutInSeconds: 60)]` and no retry attribute (`JobRetryFilter` handles recurring jobs, research R5) in src/EducationPlatform.Infrastructure/Jobs/RecurringJobDispatcher.cs *(Class already created in Phase 3 for T021; this task is its registration and checks.)*
+- [X] T032 [US2] Add `AddRecurringJob<T>(string id, string cron)` (scoped `T`, definition in `JobRegistry`) in src/EducationPlatform.Infrastructure/Jobs/JobsServiceCollectionExtensions.cs
+- [X] T033 [US2] Implement `RecurringJobRegistrar : IHostedService` (research R6) in src/EducationPlatform.Infrastructure/Jobs/RecurringJobRegistrar.cs and register it in `AddBackgroundJobs` (depends on T031, T032)
+- [X] T034 [US2] Implement `CleanupFailedJobs : IRecurringJob` (research R8) in src/EducationPlatform.Infrastructure/Jobs/CleanupFailedJobs.cs, and register it in `AddBackgroundJobs` as `jobs.cleanup-failed` with cron `0 3 * * *`
 
 **Checkpoint**: Recurring jobs run once per occurrence with two instances; quickstart.md §3 passes.
 
@@ -123,14 +123,16 @@ No EF migration is created by this feature (data-model.md).
 
 **Independent Test**: Stop a server mid-job and confirm another server finishes it (integration test T035).
 
+**Not tested here**: US3-1 (claiming an outbox row so two workers never process it at once) needs a feature's outbox table. T037 documents the claim, and 009, 012 and 014 verify it with a race test (plan.md, Follow-ups).
+
 ### Tests for User Story 3
 
-- [ ] T035 [US3] Integration tests with `InvisibilityTimeout` of a few seconds: a job whose server is stopped without cleanup while running is run again by a second server after the timeout; a job running at normal shutdown gets a cancelled token and is run again later; a handler that observes the token stops within `ShutdownTimeout`, in tests/EducationPlatform.IntegrationTests/Jobs/RecoveryTests.cs
+- [X] T035 [US3] Integration tests with `InvisibilityTimeout` of a few seconds: a job whose server is stopped without cleanup while running is run again by a second server after the timeout; a job running at normal shutdown gets a cancelled token and is run again later; a handler that observes the token stops within `ShutdownTimeout`, in tests/EducationPlatform.IntegrationTests/Jobs/RecoveryTests.cs *(The shutdown and `ShutdownTimeout` cases are one test. Hangfire leaves a requeued job in Processing until a worker takes it, so the test proves the requeue by the job running again before the invisibility timeout. The validator's 1-minute minimum is removed in this test host only.)*
 
 ### Implementation for User Story 3
 
-- [ ] T036 [US3] Make sure `JobDispatcher` and `RecurringJobDispatcher` pass Hangfire's cancellation token to handlers and treat `OperationCanceledException` at shutdown as "requeue", not as a failure, in src/EducationPlatform.Infrastructure/Jobs/JobDispatcher.cs and RecurringJobDispatcher.cs
-- [ ] T037 [US3] Document the outbox-and-sweep pattern for features (own table with `Status`, write in the business transaction, `Enqueue` an immediate job, one-minute sweep, claim a row with a conditional update before working on it), as 009 `OutgoingEmails` and 012/014 scans will use it, in specs/015-background-jobs/contracts/job-scheduler.md
+- [X] T036 [US3] Make sure `JobDispatcher` and `RecurringJobDispatcher` pass Hangfire's cancellation token to handlers and treat `OperationCanceledException` at shutdown as "requeue", not as a failure, in src/EducationPlatform.Infrastructure/Jobs/JobDispatcher.cs and RecurringJobDispatcher.cs *(Already true since Phase 2; this phase added the recurring dispatcher's cancellation unit test.)*
+- [X] T037 [US3] Document the outbox-and-sweep pattern for features (own table with `Status`, write in the business transaction, `Enqueue` an immediate job, one-minute sweep, claim a row with a conditional update before working on it), as 009 `OutgoingEmails` and 012/014 scans will use it, in specs/015-background-jobs/contracts/job-scheduler.md
 
 **Checkpoint**: All three stories work; integration tests prove SC-001 to SC-003.
 
@@ -140,12 +142,12 @@ No EF migration is created by this feature (data-model.md).
 
 **Purpose**: Dashboard, docs and every gate in the constitution
 
-- [ ] T038 Add `Hangfire.AspNetCore` (1.8.x) to src/EducationPlatform.Api/EducationPlatform.Api.csproj and map the dashboard in src/EducationPlatform.Api/Program.cs only when `Jobs:Dashboard:Enabled`, at `Jobs:Dashboard:Path`, with `LocalRequestsOnlyAuthorizationFilter` (FR-010, research R9)
-- [ ] T039 [P] Check the `job.run` spans and counters in the Aspire dashboard (quickstart.md §6)
-- [ ] T040 `dotnet format EducationPlatform.slnx --verify-no-changes`
-- [ ] T041 `dotnet build EducationPlatform.slnx`, unit tests, integration tests and architecture tests
-- [ ] T042 [P] Update specs/004-live-classrooms/tasks.md to mark T037 done and point it to this feature, and add the `Jobs` settings and the dashboard URL to docs/ (Platform)
-- [ ] T043 Run quickstart.md §2–§4 against two running API instances, and confirm an EF migration generated afterwards would be empty
+- [X] T038 Add `Hangfire.AspNetCore` (1.8.x) to src/EducationPlatform.Api/EducationPlatform.Api.csproj and map the dashboard in src/EducationPlatform.Api/Program.cs only when `Jobs:Dashboard:Enabled`, at `Jobs:Dashboard:Path`, with `LocalRequestsOnlyAuthorizationFilter` (FR-010, research R9) *(In src/EducationPlatform.Api/Extensions/JobsDashboardExtensions.cs, called from Program.cs; the storage connection string is hidden on the dashboard.)*
+- [X] T039 [P] Check the `job.run` spans and counters in the Aspire dashboard (quickstart.md §6) *(Seen under the AppHost: a `job.run` span from `EducationPlatform.Jobs` with `job.type` and `job.outcome`, and `jobs.succeeded` by `job.type`. Recurring runs carry no `job.id` or `job.attempt`; `jobs.failed` appears once a job fails.)*
+- [X] T040 `dotnet format EducationPlatform.slnx --verify-no-changes`
+- [X] T041 `dotnet build EducationPlatform.slnx`, unit tests, integration tests and architecture tests
+- [X] T042 [P] Update specs/004-live-classrooms/tasks.md to mark T037 done and point it to this feature, and add the `Jobs` settings and the dashboard URL to docs/ (Platform) *(docs/background-jobs.md)*
+- [X] T043 Run quickstart.md §2–§4 against two running API instances, and confirm an EF migration generated afterwards would be empty *(Passed 2026-12-04 with two instances: §2 the room deletion ran 5 min after completion across a restart of both instances, and room and presence were gone; §3 one cleanup run per minute; §4 with LiveKit stopped the job ran 5 times with growing delays, ended Failed with 5 Error logs and no payload in them, and succeeded after Requeue. Read from the `hangfire` tables. The `Check` migration was empty and was removed.)*
 
 ---
 

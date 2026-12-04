@@ -3,6 +3,7 @@ using Hangfire;
 using Hangfire.PostgreSql;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 namespace EducationPlatform.Infrastructure.Jobs;
@@ -29,6 +30,10 @@ public static class JobsServiceCollectionExtensions
         services.AddScoped<HangfireJobScheduler>();
         services.AddScoped<IJobScheduler>(provider => provider.GetRequiredService<HangfireJobScheduler>());
         services.AddScoped<PendingJobsInterceptor>();
+
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddHostedService<RecurringJobRegistrar>();
+        services.AddRecurringJob<CleanupFailedJobs>(CleanupFailedJobs.RecurringJobId, CleanupFailedJobs.Cron);
 
         services.AddSingleton<IValidateOptions<JobsOptions>, JobsOptionsValidator>();
         services.AddOptions<JobsOptions>()
@@ -86,6 +91,22 @@ public static class JobsServiceCollectionExtensions
     {
         GetOrAddRegistry(services).AddJob(typeof(TJob), maxAttempts);
         services.AddScoped<IJobHandler<TJob>, THandler>();
+        return services;
+    }
+
+    /// <summary>
+    /// Registers a recurring job: <typeparamref name="T"/> is resolved in a new scope for each run,
+    /// on the UTC cron schedule <paramref name="cron"/> (5 fields), which <c>Jobs:Recurring:&lt;id&gt;</c>
+    /// can override. <c>RecurringJobRegistrar</c> adds it to Hangfire at startup.
+    /// </summary>
+    public static IServiceCollection AddRecurringJob<T>(
+        this IServiceCollection services,
+        string id,
+        string cron)
+        where T : class, IRecurringJob
+    {
+        GetOrAddRegistry(services).AddRecurringJob(id, typeof(T), cron);
+        services.AddScoped<T>();
         return services;
     }
 
