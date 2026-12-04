@@ -23,6 +23,16 @@ completing it closes the classroom.
 > This spec describes what the system **does today**. Behavior that looks unintended or undefined is
 > listed under [Known Gaps](#known-gaps) rather than corrected here.
 
+## Clarifications
+
+### Session 2026-12-04
+
+- Q: Can a session be created or rescheduled with a start time in the past? → A: No. Create and reschedule fail with 400 when `startsAt` is earlier than the current server time.
+- Q: When can a teacher start a scheduled session? → A: From 15 minutes before `startsAt` until `endsAt`. Outside that window, Start returns 409 with a message.
+- Q: What happens to a session still Live after its end time? → A: Nothing automatic. It stays Live until the teacher or an admin completes it. This is intended.
+- Q: Should a session that overlaps another session be refused? → A: Yes, per teacher. Create and reschedule return 409 when the new time range overlaps another Scheduled or Live session of any course taught by the same teacher.
+- Q: Can sessions of an archived course still be changed? → A: No. Every session command (create, edit, reschedule, start, complete, cancel) returns 409 "Course is archived."
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Schedule a session (Priority: P1)
@@ -39,9 +49,11 @@ title and a valid time range. The response is 201 with a Scheduled session.
 
 1. **Given** the owning Teacher or an Admin and a Draft or Published course, **When** they create a session with a title and `endsAt > startsAt`, **Then** a Scheduled session is created (201).
 2. **Given** an Archived course, **When** a session is created, **Then** 409 "Course is archived."
-3. **Given** `endsAt <= startsAt`, an empty title, a title over 200 characters, or a description over 4000 characters, **When** submitted, **Then** validation fails (400).
-4. **Given** another teacher's course or a Student, **When** they create a session, **Then** 403.
-5. **Given** a course ID that doesn't exist, **When** a session is created, **Then** 404.
+3. **Given** `startsAt` earlier than the current server time, **When** a session is created or rescheduled, **Then** 400. *(Clarified 2026-12-04; today this is accepted, see Gap 4.)*
+4. **Given** a time range that overlaps another Scheduled or Live session of any course taught by the same teacher, **When** a session is created, **Then** 409 ProblemDetails. *(Clarified 2026-12-04; today overlaps are accepted, see Gap 5.)*
+5. **Given** `endsAt <= startsAt`, an empty title, a title over 200 characters, or a description over 4000 characters, **When** submitted, **Then** validation fails (400).
+6. **Given** another teacher's course or a Student, **When** they create a session, **Then** 403.
+7. **Given** a course ID that doesn't exist, **When** a session is created, **Then** 404.
 
 ---
 
@@ -59,9 +71,10 @@ details (`PUT .../sessions/{id}`). Both return 204, and the list shows the new v
 **Acceptance Scenarios**:
 
 1. **Given** a Scheduled session, **When** the owning Teacher or an Admin updates its title and description, **Then** they are saved trimmed (204).
-2. **Given** a Scheduled session, **When** they reschedule it with `endsAt > startsAt`, **Then** the new times are saved (204).
+2. **Given** a Scheduled session, **When** they reschedule it with `endsAt > startsAt`, a start time that isn't in the past, and no overlap with the teacher's other Scheduled or Live sessions (the session itself is ignored), **Then** the new times are saved (204). A past start returns 400 and an overlap returns 409.
 3. **Given** a session that is Live, Completed or Cancelled, **When** someone edits or reschedules it, **Then** 409 (no message body).
 4. **Given** a session ID that belongs to a different course than the one in the URL, **When** someone acts on it, **Then** 404.
+5. **Given** a session of an Archived course, **When** someone edits or reschedules it, **Then** 409 "Course is archived." *(Clarified 2026-12-04; today this is allowed, see Gap 6.)*
 
 ---
 
@@ -82,8 +95,10 @@ Complete it: 204, the session is Completed, the classroom is closed, and connect
 1. **Given** a Scheduled session, **When** the owning Teacher or an Admin starts it, **Then** it becomes Live and a new LiveClassroom is created for it (204).
 2. **Given** a Live session, **When** they complete it, **Then** it becomes Completed, its classroom is closed, the classroom's raised hands are cleared from Redis, and a SignalR `ClassroomClosed` message is sent to the `classroom-{id}` group (204).
 3. **Given** a Scheduled session, **When** they cancel it (`DELETE .../sessions/{id}`), **Then** it becomes Cancelled (204). The record is kept.
-4. **Given** a session that isn't Scheduled, **When** someone starts or cancels it, **Then** 409. **Given** a session that isn't Live, **When** someone completes it, **Then** 409.
-5. **Given** another teacher's course or a Student, **When** they try any of these, **Then** 403.
+4. **Given** a Scheduled session, **When** someone starts it earlier than 15 minutes before `startsAt` or after `endsAt`, **Then** 409 ProblemDetails saying the session is outside its start window. *(Clarified 2026-12-04; today Start is allowed at any time, see Gap 4.)*
+5. **Given** a session that isn't Scheduled, **When** someone starts or cancels it, **Then** 409. **Given** a session that isn't Live, **When** someone completes it, **Then** 409.
+6. **Given** a session of an Archived course, **When** someone starts, completes or cancels it, **Then** 409 "Course is archived." *(Clarified 2026-12-04; today this is allowed, see Gap 6.)*
+7. **Given** another teacher's course or a Student, **When** they try any of these, **Then** 403.
 
 ---
 
@@ -128,12 +143,15 @@ course's title.
 
 ### Edge Cases
 
-- A session can be created or rescheduled with a start time in the past. Nothing checks against the current time.
-- A session can be started at any time, even long before `startsAt` or after `endsAt`.
-- A Live session that is never completed stays Live forever. Nothing completes it automatically.
+- A session MUST NOT be created or rescheduled with a start time in the past (FR-003a). Today nothing checks against the current time.
+- A session MUST only be started from 15 minutes before `startsAt` until `endsAt` (FR-005a). Today it can be started at any time, even long before `startsAt` or after `endsAt`.
+- A Scheduled session whose `endsAt` has passed can no longer be started. It can still be cancelled.
+- A Live session that is never completed stays Live, with its classroom open, until the teacher or an admin completes it. Nothing completes it automatically, and this is intended (clarified 2026-12-04).
 - A Live session can't be cancelled. It can only be completed.
-- Sessions of a course may overlap each other. Nothing prevents it.
-- Only *creating* a session checks for an archived course. Existing sessions of an archived course can still be edited, rescheduled, started, completed or cancelled.
+- Sessions MUST NOT overlap other Scheduled or Live sessions of the same teacher, across all of their courses (FR-003b). Back-to-back sessions (one ends exactly when the next starts) don't overlap. Completed and Cancelled sessions are ignored. Today nothing prevents overlaps.
+- If an admin changes a course's teacher (001), the new teacher's sessions may already overlap. The rule is checked only when sessions are created or rescheduled.
+- No session of an Archived course can be changed (FR-002). Today only *creating* a session checks for an archived course.
+- If a course is archived while one of its sessions is Live, that session can't be completed and has no automatic completion, so it stays Live with its classroom open. To avoid this, finish Live sessions before archiving, or have archiving refuse while a session is Live (a 001 decision).
 - Students with an active enrollment still see sessions after the course is unpublished.
 - "Cancel" uses HTTP `DELETE`, but nothing is deleted; the session becomes Cancelled.
 - Each session can have only one live classroom (unique `CourseSessionId` in `LiveClassrooms`). Because only a Scheduled session can be started, a second classroom is never created.
@@ -143,10 +161,13 @@ course's title.
 ### Functional Requirements
 
 - **FR-001**: Only the owning Teacher of a course or an Admin MUST be able to create, edit, reschedule, start, complete or cancel its sessions.
-- **FR-002**: Creating a session MUST be refused for Archived courses. Draft and Published courses are allowed.
+- **FR-002**: Every session command (create, edit, reschedule, start, complete, cancel) MUST be refused with 409 "Course is archived." for Archived courses. Draft and Published courses are allowed. Reading sessions is still allowed. *(Clarified 2026-12-04; today only create checks this, see Gap 6.)*
 - **FR-003**: A session MUST have a title (1–200 characters after trimming), an optional description (up to 4000 characters), and `endsAt` strictly after `startsAt`.
+- **FR-003a**: Creating or rescheduling a session MUST be refused (400) when `startsAt` is earlier than the current server time (`TimeProvider`). *(Clarified 2026-12-04; not implemented yet, see Gap 4.)*
+- **FR-003b**: Creating or rescheduling a session MUST be refused (409 ProblemDetails) when `[startsAt, endsAt)` overlaps another Scheduled or Live session of any course taught by the same teacher. *(Clarified 2026-12-04; not implemented yet, see Gap 5.)*
 - **FR-004**: New sessions MUST start as Scheduled.
 - **FR-005**: Editing, rescheduling, starting and cancelling MUST be allowed only while Scheduled. Completing MUST be allowed only while Live.
+- **FR-005a**: Starting MUST be allowed only from 15 minutes before `startsAt` until `endsAt`, using server time. Outside that window it MUST return 409 ProblemDetails. *(Clarified 2026-12-04; not implemented yet, see Gap 4.)*
 - **FR-006**: Starting a session MUST create its LiveClassroom in the same save.
 - **FR-007**: Completing a session MUST close its LiveClassroom (if any), clear the classroom's raised hands, and tell connected clients `ClassroomClosed`.
 - **FR-008**: Every action on a session MUST check that the session belongs to the course in the URL, and answer 404 if it doesn't.
@@ -193,8 +214,11 @@ All endpoints use the `AuthenticatedUser` policy. Role and ownership checks happ
 ```
 
 - **BR-001**: Start, cancel, edit and reschedule need Scheduled, or 409.
+- **BR-001a**: Start also needs the current time to be inside the start window (`startsAt` − 15 minutes to `endsAt`), or 409.
 - **BR-002**: Complete needs Live, or 409.
 - **BR-003**: Completed and Cancelled are final.
+- **BR-003a**: Every command also needs the course not to be Archived, or 409 "Course is archived."
+- **BR-003b**: Create and reschedule need a start time that isn't in the past (400), and no overlap with the same teacher's other Scheduled or Live sessions (409).
 - **BR-004**: The handlers return a typed error for each of these. The entity also throws
   `InvalidOperationException` (state) or `ArgumentException` (time range or title) as a backstop.
 
@@ -202,11 +226,11 @@ All endpoints use the `AuthenticatedUser` policy. Role and ownership checks happ
 
 | Operation | Route | Success | Failures |
 |-----------|-------|---------|----------|
-| Create | `POST /api/courses/{courseId}/sessions` | 201 + session | 400, 403, 404, 409 archived (ProblemDetails) |
+| Create | `POST /api/courses/{courseId}/sessions` | 201 + session | 400 (incl. past start), 403, 404, 409 archived or overlap (ProblemDetails) |
 | List course sessions | `GET /api/courses/{courseId}/sessions` | 200 `{ sessions: [...] }` | 403, 404 |
 | Edit details | `PUT /api/courses/{courseId}/sessions/{sessionId}` | 204 | 400, 403, 404, 409 (bare) |
-| Reschedule | `PUT /api/courses/{courseId}/sessions/{sessionId}/schedule` | 204 | 400, 403, 404, 409 (bare) |
-| Start | `POST /api/courses/{courseId}/sessions/{sessionId}/start` | 204 | 403, 404, 409 (bare) |
+| Reschedule | `PUT /api/courses/{courseId}/sessions/{sessionId}/schedule` | 204 | 400 (incl. past start), 403, 404, 409 (status, archived, overlap; bare today) |
+| Start | `POST /api/courses/{courseId}/sessions/{sessionId}/start` | 204 | 403, 404, 409 (status, archived, outside start window; bare today) |
 | Complete | `POST /api/courses/{courseId}/sessions/{sessionId}/complete` | 204 + SignalR `ClassroomClosed` | 403, 404, 409 (bare) |
 | Cancel | `DELETE /api/courses/{courseId}/sessions/{sessionId}` | 204 | 403, 404, 409 (bare) |
 | My sessions | `GET /api/me/course-sessions` | 200 `{ sessions: [...] }` | 403 |
@@ -248,9 +272,9 @@ endpoints, and the course details page doesn't list sessions.
 
 ## Assumptions
 
-- Teachers start and complete sessions by hand. Nothing does it automatically based on time.
-- Scheduling in the past is allowed, perhaps to record a lesson after it happened. Nothing documents
-  whether that is intended.
+- Teachers start and complete sessions by hand. Nothing does it automatically based on time, and no background job is planned (clarified 2026-12-04).
+- Sessions are for planning lessons, not recording old ones, so scheduling in the past is not
+  allowed (clarified 2026-12-04).
 - Admins see every session in "my sessions". That is fine while data is small, but there is no limit.
 
 ## Known Gaps
@@ -262,11 +286,13 @@ endpoints, and the course details page doesn't list sessions.
 3. **Most 409 responses have no message.** Update, Reschedule, Start, Complete and Cancel answer with
    a bare `Send.ErrorsAsync(409)`. Create and every Courses endpoint return ProblemDetails with a title
    and detail.
-4. **No time rules.** Sessions can be scheduled in the past and started at any time. Nothing
-   completes or flags Live sessions whose `endsAt` has passed, and a Live session can't be cancelled.
-5. **No overlap check** between sessions of the same course or teacher.
-6. **The archived-course check only covers creating.** Sessions of an archived course can still be
-   edited, rescheduled, started, completed and cancelled.
+4. **No time rules.** Sessions can be scheduled in the past (FR-003a forbids it) and started at
+   any time (FR-005a requires a start window). A Live session can't be cancelled. Live sessions
+   whose `endsAt` has passed stay Live until completed by hand, which is intended.
+5. **No overlap check.** FR-003b requires refusing overlaps with the same teacher's other Scheduled or Live sessions. This needs a repository query across the teacher's courses.
+6. **The archived-course check only covers creating.** FR-002 requires refusing every session
+   command on an Archived course. A Live session on a course that gets archived would then be
+   stuck Live (see Edge Cases).
 7. **"My sessions" has no limits.** There is no paging or date range; an Admin receives every session
    in the system, and every role receives completed and cancelled sessions.
 8. **Inconsistent result naming.** `GetMyCourseSessionsResult` uses `IsSuccess`; every other result

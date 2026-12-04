@@ -97,9 +97,9 @@ These are **not done**. Each one points to a gap in [spec.md](./spec.md#known-ga
 - [ ] T037 [P] [US5] Rename `GetMyCourseSessionsResult.IsSuccess` to `Succeeded`, and drop the explicit `= 1` in `GetMyCourseSessionsError` (Gap 8)
 - [ ] T038 [US3] Move the `ClassroomClosed` broadcast behind an Application interface called from the Complete handler. Decide how to handle a Redis failure after the save, for example best-effort clearing with logging (Gap 9)
 - [ ] T039 [P] [US1] Return 201 from `CreateCourseSessionEndpoint` with a `Location` header (Gap 10)
-- [ ] T040 Decide the time rules (no past scheduling? a start window? auto-complete after `endsAt`? can Live sessions be cancelled?), then implement them. Product decision: `/speckit-clarify` (Gap 4)
-- [ ] T041 Decide whether overlapping sessions should be rejected, per course or per teacher (Gap 5)
-- [ ] T042 [P] Refuse changes to sessions of Archived courses (new `CourseArchived` errors for update, reschedule, start) or document why they are allowed (Gap 6)
+- [ ] T040 Time rules (decided 2026-12-04): refuse a past `startsAt` on create and reschedule (400, FR-003a), and allow Start only from 15 minutes before `startsAt` until `endsAt` (409 ProblemDetails, FR-005a). No auto-complete. Whether Live sessions can be cancelled is still undecided (Gap 4)
+- [ ] T041 Refuse create and reschedule when the range overlaps another Scheduled or Live session of the same teacher across all their courses (409, FR-003b). Add a repository query; back-to-back sessions are allowed (Gap 5)
+- [ ] T042 [P] Add a `CourseArchived` error to every session command (update, reschedule, start, complete, cancel) per FR-002. Coordinate with 001 so archiving a course with a Live session is refused or handled (Gap 6)
 - [ ] T043 [US5] Add a date range and/or paging to "my sessions", and possibly a status filter (Gap 7)
 - [ ] T044 Schedule page and a sessions list on the course details page. This is a new feature: `/speckit-specify` (Gap 11)
 - [ ] T045 Integration tests: repository joins (Active-enrollment filter, course title) and start saving the session and classroom together (Gap 12)
@@ -109,7 +109,7 @@ These are **not done**. Each one points to a gap in [spec.md](./spec.md#known-ga
 ## Dependencies & Execution Order
 
 - Do T031–T034 (handler tests) **before** T035, T037, T038 and T042, so those refactors are protected by tests.
-- T040 and T041 need product decisions. T043 may depend on T040 (for example, hiding past sessions).
+- T040–T042 were decided on 2026-12-04 (see the spec's Clarifications). Only cancelling a Live session is still open. T043 may depend on T040 (for example, hiding past sessions).
 - T044 depends on 001's T041 and 002's T033 (frontend course and enrollment work).
 - T045 shares integration-test setup with 001's T042 and 002's T034.
 
