@@ -1,6 +1,5 @@
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
-using EducationPlatform.Domain.Enums;
 using MediatR;
 
 namespace EducationPlatform.Application.Courses.UseCases.Queries.GetCourses;
@@ -14,14 +13,13 @@ public sealed class GetCoursesQueryHandler(
         GetCoursesQuery request,
         CancellationToken cancellationToken)
     {
-
         if (!currentUser.IsAuthenticated || currentUser.UserId is null)
         {
             return EmptyResult(request);
         }
 
         Guid? teacherId = null;
-        CourseStatus? status = null;
+        Guid? visibleToStudentId = null;
 
         if (currentUser.IsInRole("Admin"))
         {
@@ -33,7 +31,8 @@ public sealed class GetCoursesQueryHandler(
         }
         else if (currentUser.IsInRole("Student"))
         {
-            status = CourseStatus.Published;
+            // Published courses, plus any course the student is actively enrolled in.
+            visibleToStudentId = currentUser.UserId;
         }
         else
         {
@@ -42,7 +41,7 @@ public sealed class GetCoursesQueryHandler(
 
         var (items, totalCount) = await courseRepository.GetPageAsync(
             teacherId,
-            status,
+            visibleToStudentId,
             request.PageNumber,
             request.PageSize,
             cancellationToken);

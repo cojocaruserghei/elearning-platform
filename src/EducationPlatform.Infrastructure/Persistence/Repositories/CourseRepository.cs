@@ -37,7 +37,7 @@ public class CourseRepository(
         dbContext.Courses.Remove(course);
     }
 
-    public async Task<(IReadOnlyList<Course> Items, int TotalCount)> GetPageAsync(Guid? teacherId, CourseStatus? status, int pageNumber, int pageSize,
+    public async Task<(IReadOnlyList<Course> Items, int TotalCount)> GetPageAsync(Guid? teacherId, Guid? visibleToStudentId, int pageNumber, int pageSize,
         CancellationToken cancellationToken = default)
     {
         var query = dbContext.Courses.AsNoTracking();
@@ -47,9 +47,16 @@ public class CourseRepository(
             query = query.Where(course => course.TeacherId == teacherId.Value);
         }
 
-        if (status.HasValue)
+        if (visibleToStudentId.HasValue)
         {
-            query = query.Where(course => course.Status == status.Value);
+            var studentId = visibleToStudentId.Value;
+
+            query = query.Where(course =>
+                course.Status == CourseStatus.Published ||
+                dbContext.Enrollments.Any(enrollment =>
+                    enrollment.CourseId == course.Id &&
+                    enrollment.StudentId == studentId &&
+                    enrollment.Status == EnrollmentStatus.Active));
         }
 
         var totalCount = await query.CountAsync(cancellationToken);

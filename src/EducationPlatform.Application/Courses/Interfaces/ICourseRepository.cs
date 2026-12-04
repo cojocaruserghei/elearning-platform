@@ -1,5 +1,4 @@
 using EducationPlatform.Domain.Entities;
-using EducationPlatform.Domain.Enums;
 
 namespace EducationPlatform.Application.Courses.Interfaces;
 
@@ -23,9 +22,14 @@ public interface ICourseRepository
 
     void Remove(Course course);
 
+    /// <summary>
+    /// One page of courses, newest first. <paramref name="teacherId"/> keeps only that teacher's courses.
+    /// <paramref name="visibleToStudentId"/> keeps Published courses plus any course in which that student
+    /// has an Active enrollment (FR-009).
+    /// </summary>
     Task<(IReadOnlyList<Course> Items, int TotalCount)> GetPageAsync(
         Guid? teacherId,
-        CourseStatus? status,
+        Guid? visibleToStudentId,
         int pageNumber,
         int pageSize,
         CancellationToken cancellationToken = default);
