@@ -1,8 +1,9 @@
-
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.Courses.UseCases.Queries.GetCourseById;
+using EducationPlatform.Application.Enrollments.Interfaces;
 using EducationPlatform.Domain.Entities;
+using EducationPlatform.Domain.Enums;
 using Moq;
 
 namespace EducationPlatform.UnitTests.Application.Courses;
@@ -178,6 +179,131 @@ public sealed class GetCourseByIdQueryHandlerTests
         Assert.Null(result);
     }
 
+    [Theory]
+    [InlineData(CourseStatus.Draft)]
+    [InlineData(CourseStatus.Archived)]
+    public async Task Handle_StudentWithActiveEnrollment_CanRetrieveCourseInAnyStatus(
+        CourseStatus status)
+    {
+        // Arrange
+        var studentId = Guid.NewGuid();
+        var course = CreateCourse(Guid.NewGuid(), status);
+
+        var enrollments = CreateEnrollments(
+            Enrollment.Create(course.Id, studentId, DateTimeOffset.UtcNow));
+
+        var handler = CreateHandler(
+            CreateRepository(course), studentId, true, enrollments, "Student");
+
+        // Act
+        var result = await handler.Handle(
+            new GetCourseByIdQuery(course.Id),
+            CancellationToken.None);
+
+        // Assert
+        Assert.Same(course, result);
+    }
+
+    [Fact]
+    public async Task Handle_StudentWithWithdrawnEnrollment_CannotRetrieveDraftCourse()
+    {
+        // Arrange
+        var studentId = Guid.NewGuid();
+        var course = CreateCourse(Guid.NewGuid(), CourseStatus.Draft);
+
+        var enrollment = Enrollment.Create(course.Id, studentId, DateTimeOffset.UtcNow);
+        enrollment.Withdraw(DateTimeOffset.UtcNow);
+
+        var handler = CreateHandler(
+            CreateRepository(course), studentId, true, CreateEnrollments(enrollment), "Student");
+
+        // Act
+        var result = await handler.Handle(
+            new GetCourseByIdQuery(course.Id),
+            CancellationToken.None);
+
+        // Assert
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task Handle_StudentWithoutEnrollment_CannotRetrieveArchivedCourse()
+    {
+        // Arrange
+        var course = CreateCourse(Guid.NewGuid(), CourseStatus.Archived);
+
+        var handler = CreateHandler(
+            CreateRepository(course), Guid.NewGuid(), true, CreateEnrollments(), "Student");
+
+        // Act
+        var result = await handler.Handle(
+            new GetCourseByIdQuery(course.Id),
+            CancellationToken.None);
+
+        // Assert
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task Handle_StudentOpeningPublishedCourse_DoesNotLookUpEnrollment()
+    {
+        // Arrange
+        var course = CreateCourse(Guid.NewGuid(), CourseStatus.Published);
+        var enrollments = CreateEnrollments();
+
+        var handler = CreateHandler(
+            CreateRepository(course), Guid.NewGuid(), true, enrollments, "Student");
+
+        // Act
+        var result = await handler.Handle(
+            new GetCourseByIdQuery(course.Id),
+            CancellationToken.None);
+
+        // Assert
+        Assert.Same(course, result);
+
+        enrollments.Verify(
+            x => x.GetByCourseAndStudentAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<Guid>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    private static Course CreateCourse(Guid teacherId, CourseStatus status)
+    {
+        var course = CreateCourse(teacherId);
+
+        if (status == CourseStatus.Published)
+        {
+            course.Publish(DateTimeOffset.UtcNow);
+        }
+        else if (status == CourseStatus.Archived)
+        {
+            course.Archive(DateTimeOffset.UtcNow);
+        }
+
+        return course;
+    }
+
+    private static Mock<IEnrollmentRepository> CreateEnrollments(
+        params Enrollment[] enrollments)
+    {
+        var repository = new Mock<IEnrollmentRepository>();
+
+        repository
+            .Setup(x => x.GetByCourseAndStudentAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<Guid>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid courseId, Guid studentId, CancellationToken _) =>
+                enrollments.SingleOrDefault(enrollment =>
+                    enrollment.CourseId == courseId &&
+                    enrollment.StudentId == studentId));
+
+        return repository;
+    }
+
     private static Course CreateCourse(Guid teacherId)
     {
         return Course.Create(
@@ -207,6 +333,16 @@ public sealed class GetCourseByIdQueryHandlerTests
         bool isAuthenticated,
         params string[] roles)
     {
+        return CreateHandler(repository, userId, isAuthenticated, CreateEnrollments(), roles);
+    }
+
+    private static GetCourseByIdQueryHandler CreateHandler(
+        Mock<ICourseRepository> repository,
+        Guid? userId,
+        bool isAuthenticated,
+        Mock<IEnrollmentRepository> enrollments,
+        params string[] roles)
+    {
         var currentUser = new Mock<ICurrentUser>();
 
         currentUser.SetupGet(x => x.UserId).Returns(userId);
@@ -219,6 +355,7 @@ public sealed class GetCourseByIdQueryHandlerTests
 
         return new GetCourseByIdQueryHandler(
             currentUser.Object,
-            repository.Object);
+            repository.Object,
+            enrollments.Object);
     }
 }

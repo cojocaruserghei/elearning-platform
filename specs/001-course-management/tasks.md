@@ -219,12 +219,12 @@ After withdrawing → 404.
 
 ### Tests for User Story 5
 
-- [ ] T067 [P] [US5] Add handler tests: Student with an Active enrollment sees a Draft or Archived course; with a Withdrawn enrollment or none → null in tests/EducationPlatform.UnitTests/Application/Courses/GetCourseByIdQueryHandlerTests.cs
-- [ ] T068 [P] [US5] Endpoint tests: 200 with the mapped course, 404 when the handler returns null in tests/EducationPlatform.UnitTests/Api/Endpoints/Courses/GetCourseByIdEndpointTests.cs
+- [X] T067 [P] [US5] Add handler tests: Student with an Active enrollment sees a Draft or Archived course; with a Withdrawn enrollment or none → null in tests/EducationPlatform.UnitTests/Application/Courses/GetCourseByIdQueryHandlerTests.cs
+- [X] T068 [P] [US5] Endpoint tests: 200 with the mapped course, 404 when the handler returns null in tests/EducationPlatform.UnitTests/Api/Endpoints/Courses/GetCourseByIdEndpointTests.cs
 
 ### Implementation for User Story 5
 
-- [ ] T069 [US5] For a Student and a course that isn't Published, check `IEnrollmentRepository.GetByCourseAndStudentAsync` for an Active enrollment in src/EducationPlatform.Application/Courses/UseCases/Queries/GetCourseById/GetCourseByIdQueryHandler.cs (FR-012)
+- [X] T069 [US5] For a Student and a course that isn't Published, check `IEnrollmentRepository.GetByCourseAndStudentAsync` for an Active enrollment in src/EducationPlatform.Application/Courses/UseCases/Queries/GetCourseById/GetCourseByIdQueryHandler.cs (FR-012)
 
 **Checkpoint**: the list (US4) and the single course (US5) apply the same visibility rule.
 

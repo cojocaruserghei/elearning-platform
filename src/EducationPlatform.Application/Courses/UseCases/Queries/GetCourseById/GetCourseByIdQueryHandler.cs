@@ -1,13 +1,21 @@
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
+using EducationPlatform.Application.Enrollments.Interfaces;
 using EducationPlatform.Domain.Entities;
+using EducationPlatform.Domain.Enums;
 using MediatR;
 
 namespace EducationPlatform.Application.Courses.UseCases.Queries.GetCourseById;
 
+/// <summary>
+/// Returns the course when the caller may see it, otherwise null, so a hidden course looks exactly like a
+/// missing one (404). Students see Published courses, plus any course they have an Active enrollment in,
+/// read-only (FR-012), which matches the course list (FR-009).
+/// </summary>
 public sealed class GetCourseByIdQueryHandler(
     ICurrentUser currentUser,
-    ICourseRepository courseRepository)
+    ICourseRepository courseRepository,
+    IEnrollmentRepository enrollmentRepository)
     : IRequestHandler<GetCourseByIdQuery, Course?>
 {
     public async Task<Course?> Handle(
@@ -42,7 +50,17 @@ public sealed class GetCourseByIdQueryHandler(
 
         if (currentUser.IsInRole("Student"))
         {
-            return course.Status == EducationPlatform.Domain.Enums.CourseStatus.Published
+            if (course.Status == CourseStatus.Published)
+            {
+                return course;
+            }
+
+            var enrollment = await enrollmentRepository.GetByCourseAndStudentAsync(
+                course.Id,
+                currentUser.UserId.Value,
+                cancellationToken);
+
+            return enrollment?.Status == EnrollmentStatus.Active
                 ? course
                 : null;
         }
