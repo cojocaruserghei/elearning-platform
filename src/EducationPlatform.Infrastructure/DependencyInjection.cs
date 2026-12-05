@@ -1,7 +1,9 @@
+using EducationPlatform.Application.Catalog.Interfaces;
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Application.Enrollments.Interfaces;
+using EducationPlatform.Application.Identity.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Jobs.DeleteClassroomRoom;
 using EducationPlatform.Infrastructure.HealthChecks;
@@ -15,6 +17,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using StackExchange.Redis;
 
@@ -57,9 +60,9 @@ public static class DependencyInjection
         services.AddScoped<ICourseSessionRepository, CourseSessionRepository>();
         services.AddScoped<ILiveClassroomRepository, LiveClassroomRepository>();
         services.AddScoped<IUserProfileRepository, UserProfileRepository>();
+        services.AddScoped<ICatalogReadRepository, CatalogReadRepository>();
         services.AddScoped<IClassroomMessageRepository, ClassroomMessageRepository>();
 
-        services.AddScoped<ITeacherValidator, IdentityTeacherValidator>();
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<EducationPlatformDbContext>());
         services.AddScoped<IClassroomConnectionTokenProvider, LiveKitClassroomConnectionTokenProvider>();
         services.AddScoped<ILiveKitRoomService, LiveKitRoomService>();
@@ -71,9 +74,35 @@ public static class DependencyInjection
         services.AddSingleton<IClassroomMediaGrantStore, RedisClassroomMediaGrantStore>();
         services.AddSingleton<IClassroomEvictionChannel, RedisClassroomEvictionChannel>();
 
+        services.AddPlatformIdentity();
+
+        services.AddStackExchangeRedisCache(options =>
+        {
+            options.Configuration = redisConnectionString;
+            options.InstanceName = "EducationPlatform:";
+        });
+
+        services.AddHealthChecks()
+            .AddCheck<PostgresHealthCheck>("postgres", tags: ["ready"])
+            .AddCheck<RedisHealthCheck>("redis", tags: ["ready"]);
+
+        services.AddBackgroundJobs(configuration);
+        services.AddJob<DeleteClassroomRoomJob, DeleteClassroomRoomJobHandler>(maxAttempts: 5);
+
+        return services;
+    }
+
+    /// <summary>
+    /// ASP.NET Identity, the bearer token scheme and the identity services (005). Also used by the
+    /// integration tests, with their own <see cref="EducationPlatformDbContext"/>.
+    /// </summary>
+    public static IServiceCollection AddPlatformIdentity(this IServiceCollection services)
+    {
         services.AddAuthentication()
             .AddBearerToken(IdentityConstants.BearerScheme, options =>
             {
+                // 005 FR-004. The bearer scheme only validates access tokens; AuthTokenService issues
+                // both tokens and keeps the refresh tokens in the database.
                 options.BearerTokenExpiration = TimeSpan.FromMinutes(15);
                 options.RefreshTokenExpiration = TimeSpan.FromDays(7);
             });
@@ -81,6 +110,8 @@ public static class DependencyInjection
 
         services.AddDataProtection();
 
+        // No AddApiEndpoints(): the Identity API endpoints are not mapped (005 Gap 13). The sign-in
+        // manager is still needed for the password check with lockout.
         services.AddIdentityCore<ApplicationUser>(options =>
         {
             options.User.RequireUniqueEmail = true;
@@ -94,23 +125,13 @@ public static class DependencyInjection
         })
         .AddRoles<IdentityRole<Guid>>()
         .AddEntityFrameworkStores<EducationPlatformDbContext>()
-        .AddApiEndpoints();
+        .AddSignInManager();
 
-        services.AddStackExchangeRedisCache(options =>
-        {
-            options.Configuration = redisConnectionString;
-            options.InstanceName = "EducationPlatform:";
-        });
-
-        services.AddHealthChecks()
-            .AddCheck<PostgresHealthCheck>("postgres", tags: ["ready"])
-            .AddCheck<RedisHealthCheck>("redis", tags: ["ready"]);
-
-
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddScoped<IIdentityService, IdentityService>();
+        services.AddScoped<IAuthTokenService, AuthTokenService>();
+        services.AddScoped<ITeacherValidator, IdentityTeacherValidator>();
         services.AddScoped<IdentitySeeder>();
-
-        services.AddBackgroundJobs(configuration);
-        services.AddJob<DeleteClassroomRoomJob, DeleteClassroomRoomJobHandler>(maxAttempts: 5);
 
         return services;
     }

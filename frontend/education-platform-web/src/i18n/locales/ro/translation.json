@@ -5,7 +5,8 @@
     "liveClasses": "Lecții live",
     "schedule": "Program",
     "students": "Studenți",
-    "settings": "Setări"
+    "settings": "Setări",
+    "catalog": "Catalog de cursuri"
   },
   "dashboard": {
     "title": "Panou de control",
@@ -26,9 +27,15 @@
     "notifications": "Notificări",
     "administrator": "Administrator",
     "language": "Limbă",
-    "user": "Utilizator"
+    "user": "Utilizator",
+    "loading": "Se încarcă...",
+    "error": "Ceva nu a mers bine",
+    "unexpectedError": "A apărut o eroare neașteptată.",
+    "retry": "Încearcă din nou",
+    "logout": "Deconectare",
+    "previous": "Înapoi",
+    "next": "Înainte"
   },
-
   "pages": {
     "courses": {
       "subtitle": "Explorează și gestionează cursurile la care ești înscris."
@@ -44,9 +51,11 @@
     },
     "settings": {
       "subtitle": "Gestionează contul și preferințele aplicației."
+    },
+    "catalog": {
+      "subtitle": "Cursuri deschise pentru înscriere."
     }
   },
-
   "courses": {
     "searchPlaceholder": "Caută cursuri...",
     "allCourses": "Toate cursurile",
@@ -73,7 +82,76 @@
     "courseDescription": "Descriere",
     "createdAt": "Creat",
     "updatedAtLabel": "Ultima actualizare"
+  },
+  "catalog": {
+    "brand": "Platforma educațională",
+    "guestNavigation": "Cont",
+    "logIn": "Autentificare",
+    "signUp": "Înregistrare",
+    "browseCourses": "Vezi cursurile",
+    "title": "Catalog de cursuri",
+    "description": "Cursuri deschise pentru înscriere, cu profesorii și sesiunile planificate.",
+    "empty": "Nu există încă cursuri deschise",
+    "emptyDescription": "Revino curând pentru cursuri noi.",
+    "totalCourses_one": "{{count}} curs",
+    "totalCourses_few": "{{count}} cursuri",
+    "totalCourses_other": "{{count}} de cursuri",
+    "sortNote": "Sortate după următoarea sesiune, cele mai apropiate întâi",
+    "pagination": "Paginile catalogului",
+    "pageOf": "Pagina {{page}} din {{totalPages}}",
+    "teacher": "Profesor",
+    "noDescription": "Nicio descriere încă.",
+    "nextSession": "Următoarea sesiune: {{date}}",
+    "upcomingSessions_one": "{{count}} sesiune viitoare",
+    "upcomingSessions_few": "{{count}} sesiuni viitoare",
+    "upcomingSessions_other": "{{count}} de sesiuni viitoare",
+    "noSessionsPlanned": "Nicio sesiune planificată încă",
+    "liveNow": "În direct acum",
+    "timeZoneNote": "Orele sunt afișate în fusul tău orar.",
+    "liveJoinHint": "Studenții înscriși se pot alătura unei sesiuni în direct din pagina cursului lor.",
+    "tooManyRequests": "Prea multe cereri. Așteaptă un minut și încearcă din nou.",
+    "loadError": "Nu am putut încărca cursurile. Verifică conexiunea și încearcă din nou.",
+    "backToCatalog": "Înapoi la catalog",
+    "notAvailableTitle": "Acest curs nu este disponibil",
+    "notAvailableDescription": "Este posibil să fi fost retras sau șters.",
+    "taughtBy": "Predat de {{name}}",
+    "about": "Despre acest curs",
+    "schedule": "Program",
+    "enroll": {
+      "logInToEnroll": "Autentifică-te pentru a te înscrie",
+      "noAccount": "Ești nou aici?",
+      "enroll": "Înscrie-te",
+      "confirmTitle": "Te înscrii la acest curs?",
+      "confirm": "Confirmă înscrierea",
+      "enrolling": "Se face înscrierea...",
+      "cancel": "Anulează",
+      "enrolled": "Înscris",
+      "alreadyEnrolled": "Deja înscris",
+      "removed": "Ai fost eliminat din acest curs",
+      "removedHint": "Cere profesorului cursului sau unui administrator să îți permită să te înscrii din nou.",
+      "recordingNotice": "Sesiunile în direct ale acestui curs sunt înregistrate. Prin înscriere, accepți acest lucru.",
+      "notAvailable": "Acest curs nu mai este deschis pentru înscriere.",
+      "error": "Nu te-am putut înscrie. Încearcă din nou.",
+      "stateError": "Nu am putut verifica înscrierea ta. Reîncarcă pagina pentru a încerca din nou."
+    }
+  },
+  "auth": {
+    "title": "Bine ai revenit",
+    "description": "Autentifică-te pentru a continua pe platforma educațională.",
+    "email": "Adresă de email",
+    "password": "Parolă",
+    "signIn": "Autentificare",
+    "signingIn": "Se face autentificarea...",
+    "invalidCredentials": "Email sau parolă incorecte.",
+    "noAccount": "Nu ai cont?",
+    "createAccount": "Creează cont",
+    "creatingAccount": "Se creează contul...",
+    "haveAccount": "Ai deja cont?",
+    "registerTitle": "Creează-ți contul",
+    "registerDescription": "Înregistrează-te pentru a te înscrie la cursuri.",
+    "displayName": "Nume afișat",
+    "displayNameHint": "Vizibil pentru profesori și colegi. Lasă gol pentru a folosi emailul.",
+    "emailTaken": "Acest email este deja înregistrat.",
+    "passwordRules": "Cel puțin {{count}} caractere, cu o literă mare, o literă mică și o cifră."
   }
-
-
 }

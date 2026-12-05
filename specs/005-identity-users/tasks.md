@@ -9,7 +9,9 @@ description: "Task list for Identity & Users (migrated)"
 
 **Status**: migrated. Tasks T001–T029 describe work **already done**, rebuilt from the code and git
 history (`d8b121a` … `0d6d03a`). "Done" means the code exists. **No part of it is tested.** Tasks
-T030 and later are **open gaps**.
+T030 and later were **open gaps**; on 2026-12-05 all of them except T040 (frontend pages) were
+done on the backend. The frontend side of the contract change is listed in
+[contracts/identity-api.md](./contracts/identity-api.md).
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -93,21 +95,35 @@ T030 and later are **open gaps**.
 
 These are **not done**. Each one points to a gap in [spec.md](./spec.md#known-gaps).
 
-- [ ] T030 **CRITICAL** [US6] Write a test showing that removing Admin from the only active admin succeeds while an inactive admin exists, then count only **active** admins in `UpdateUserRolesEndpoint` (Gap 1)
-- [ ] T031 [P] Set `DisplayName` in `IdentitySeeder` (from configuration, or the email), and fill it in for existing dev users whose name is empty (Gap 2)
-- [ ] T032 [P] Tests before any refactor: register, login (inactive, locked out, wrong password), refresh (expired, changed stamp, inactive), role and status rules, `CurrentUser`, `IdentityTeacherValidator`, seeder. Use integration tests where `UserManager` is hard to mock (Gap 8)
-- [ ] T033 Add a server-side logout that revokes the refresh token, and rotate refresh tokens on every refresh. Access tokens stay at 15 minutes, with no per-request check (FR-006a, decided 2026-12-04) (Gap 3)
-- [ ] T034 Move the logic into Application use cases behind an `IIdentityService` interface: Register, Login, Refresh, GetCurrentUser, ListUsers, GetUser, UpdateUserRoles, UpdateUserStatus, each with Command or Query, Handler, Validator, Result and Error. Turn login and refresh into FastEndpoints classes. Do this after T032 (Gap 4)
-- [ ] T035 Return 409 (last admin) and 403 or 409 (editing yourself) with ProblemDetails, and refresh failures as 401 ProblemDetails. Update the frontend at the same time if it reads these errors (Gap 5)
-- [ ] T036 [P] Rate-limit login, register and refresh to 10 per minute per IP each, returning 429 with `Retry-After` (ASP.NET `AddRateLimiter`). Email confirmation is out of scope (FR-003a, decided 2026-12-04) (Gap 6)
-- [ ] T037 [P] Use one 401 message for every login failure, and consider a dummy password hash for unknown users so timing doesn't reveal them (Gap 7)
-- [ ] T038 [P] Remove `GET /api/identity/me` once nothing uses it, add `DTO/` request and response types, use `PUT` for roles (or record why `POST` is kept), and return stored role names. Contract change: Backend first, then Frontend (Gap 9)
-- [ ] T039 [US5] Add a search (email or display name), a role filter, display names and roles to the user list and detail, and an admin unlock endpoint. Password reset is out of scope (decided 2026-12-04). Display name and search are now part of [014](../014-user-profiles/spec.md) FR-009 (Gap 10)
-- [ ] T040 Registration page with `returnTo`: specified in [006](../006-public-course-catalog/spec.md). Admin user-management and profile pages: specified in [014](../014-user-profiles/spec.md) (Gap 11)
-- [ ] T041 Move the refresh token into an HttpOnly, Secure, SameSite cookie (set by login and refresh, cleared by logout), keep the access token in memory, and allow credentialed CORS for the frontend origin. Backend changes the contract first, then Frontend updates `token-storage.ts` and `api-client.ts` (FR-006b, decided 2026-12-04) (Gap 12)
-- [ ] T042 [P] Remove `.AddApiEndpoints()` from DependencyInjection.cs, or record why it's kept (Gap 13)
-- [ ] T043 [P] Limit `DisplayName` to 256 characters in configuration (with a migration) and in register validation (Gap 14)
-- [ ] T044 Register returns the login result (FR-001a): reuse the login token issuing, and set the refresh cookie once T041 is done. Update the contract first, then the frontend register flow (flow modeling 2026-12-04) (Gap 15)
+- [X] T030 **CRITICAL** [US6] Write a test showing that removing Admin from the only active admin succeeds while an inactive admin exists, then count only **active** admins in `UpdateUserRolesEndpoint` (Gap 1)
+  - Done 2026-12-05: `IdentityService.SetRolesAsync` counts only active admins; test `SetRoles_RemovingAdminFromTheOnlyActiveAdmin_IsRefusedEvenWithAnInactiveAdmin` failed first, then passed.
+- [X] T031 [P] Set `DisplayName` in `IdentitySeeder` (from configuration, or the email), and fill it in for existing dev users whose name is empty (Gap 2)
+  - Done: optional `Identity:DevelopmentUsers:{n}:DisplayName`, else the email; empty names are filled in on the next start (`IdentitySeederTests`).
+- [X] T032 [P] Tests before any refactor: register, login (inactive, locked out, wrong password), refresh (expired, changed stamp, inactive), role and status rules, `CurrentUser`, `IdentityTeacherValidator`, seeder. Use integration tests where `UserManager` is hard to mock (Gap 8)
+  - Done: integration tests on real PostgreSQL (`tests/.../Identity/`: identity service, tokens, seeder, teacher validator, rate limiter) and unit tests for handlers, validators, endpoints and `CurrentUser`.
+- [X] T033 Add a server-side logout that revokes the refresh token, and rotate refresh tokens on every refresh. Access tokens stay at 15 minutes, with no per-request check (FR-006a, decided 2026-12-04) (Gap 3)
+  - Done: `RefreshTokens` table (hash only), `AuthTokenService` redeems a token once (rotation) and `POST /api/identity/logout` revokes it.
+- [X] T034 Move the logic into Application use cases behind an `IIdentityService` interface: Register, Login, Refresh, GetCurrentUser, ListUsers, GetUser, UpdateUserRoles, UpdateUserStatus, each with Command or Query, Handler, Validator, Result and Error. Turn login and refresh into FastEndpoints classes. Do this after T032 (Gap 4)
+  - Done: `Application/Identity/UseCases` (Register, Login, RefreshTokens, Logout, GetCurrentUser, GetUser, ListUsers, UpdateUserRoles, UpdateUserStatus, UnlockUser) behind `IIdentityService` and `IAuthTokenService`; all endpoints are FastEndpoints classes. Logout has no Result/Error: it cannot fail.
+- [X] T035 Return 409 (last admin) and 403 or 409 (editing yourself) with ProblemDetails, and refresh failures as 401 ProblemDetails. Update the frontend at the same time if it reads these errors (Gap 5)
+  - Done (backend): 403 for editing yourself, 409 for last active admin and concurrent changes, 401 ProblemDetails for refresh. The frontend does not read these yet; see [contracts/identity-api.md](./contracts/identity-api.md).
+- [X] T036 [P] Rate-limit login, register and refresh to 10 per minute per IP each, returning 429 with `Retry-After` (ASP.NET `AddRateLimiter`). Email confirmation is out of scope (FR-003a, decided 2026-12-04) (Gap 6)
+  - Done: `IdentityRateLimiting` (per endpoint and IP, fixed window), 429 ProblemDetails with `Retry-After`. Behind a proxy it needs forwarded headers (Platform).
+- [X] T037 [P] Use one 401 message for every login failure, and consider a dummy password hash for unknown users so timing doesn't reveal them (Gap 7)
+  - Done: one 401 message; unknown emails verify against a dummy hash. Locked-out users still skip hashing (accepted: the lockout is per account, and the message is the same).
+- [X] T038 [P] Remove `GET /api/identity/me` once nothing uses it, add `DTO/` request and response types, use `PUT` for roles (or record why `POST` is kept), and return stored role names. Contract change: Backend first, then Frontend (Gap 9)
+  - Done (backend): `/api/identity/me` removed (unused by the frontend), `DTO/` types, roles use `PUT`, responses return stored role names.
+- [X] T039 [US5] Add a search (email or display name), a role filter, display names and roles to the user list and detail, and an admin unlock endpoint. Password reset is out of scope (decided 2026-12-04). Display name and search are now part of [014](../014-user-profiles/spec.md) FR-009 (Gap 10)
+  - Done (backend): `search`, `role`, `status` filters; display name and roles in list and detail; `POST /api/users/{id}/unlock`.
+- [ ] T040 Registration page with `returnTo`: specified in [006](../006-public-course-catalog/spec.md) and built there (006 T055, `src/pages/RegisterPage.tsx`). Admin user-management and profile pages: specified in [014](../014-user-profiles/spec.md) (Gap 11)
+- [X] T041 Move the refresh token into an HttpOnly, Secure, SameSite cookie (set by login and refresh, cleared by logout), keep the access token in memory, and allow credentialed CORS for the frontend origin. Backend changes the contract first, then Frontend updates `token-storage.ts` and `api-client.ts` (FR-006b, decided 2026-12-04) (Gap 12)
+  - Done (backend): `ep_refresh_token` cookie (HttpOnly, Secure, SameSite=Strict, Path=/api/identity); no refresh token in bodies; CORS already allowed credentials. **Frontend changes still open**, listed in [contracts/identity-api.md](./contracts/identity-api.md).
+- [X] T042 [P] Remove `.AddApiEndpoints()` from DependencyInjection.cs, or record why it's kept (Gap 13)
+  - Done: replaced with `AddSignInManager()` (needed for the lockout-aware password check).
+- [X] T043 [P] Limit `DisplayName` to 256 characters in configuration (with a migration) and in register validation (Gap 14)
+  - Done: `varchar(256)` with migration `IdentityRefreshTokensAndDisplayNameLimit` (shortens longer names first) and register validation.
+- [X] T044 Register returns the login result (FR-001a): reuse the login token issuing, and set the refresh cookie once T041 is done. Update the contract first, then the frontend register flow (flow modeling 2026-12-04) (Gap 15)
+  - Done (backend): register returns `TokenResponse` and sets the cookie. The frontend register flow is part of T040.
 
 ---
 

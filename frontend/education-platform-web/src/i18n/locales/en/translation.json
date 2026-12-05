@@ -5,7 +5,8 @@
     "liveClasses": "Live Classes",
     "schedule": "Schedule",
     "students": "Students",
-    "settings": "Settings"
+    "settings": "Settings",
+    "catalog": "Browse courses"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -43,7 +44,6 @@
   "pages": {
     "courses": {
       "subtitle": "Explore and manage your enrolled courses."
-
     },
     "liveClasses": {
       "subtitle": "Join your virtual classrooms and interactive lessons."
@@ -56,6 +56,9 @@
     },
     "settings": {
       "subtitle": "Manage your account and application preferences."
+    },
+    "catalog": {
+      "subtitle": "Courses open for enrollment."
     }
   },
   "courses": {
@@ -84,7 +87,6 @@
     "courseDescription": "Description",
     "createdAt": "Created",
     "updatedAtLabel": "Last updated"
-
   },
   "auth": {
     "title": "Welcome back",
@@ -93,6 +95,66 @@
     "password": "Password",
     "signIn": "Sign in",
     "signingIn": "Signing in...",
-    "invalidCredentials": "Invalid email or password."
+    "invalidCredentials": "Invalid email or password.",
+    "noAccount": "Don't have an account?",
+    "createAccount": "Create account",
+    "creatingAccount": "Creating account...",
+    "haveAccount": "Already have an account?",
+    "registerTitle": "Create your account",
+    "registerDescription": "Sign up to enroll in courses.",
+    "displayName": "Display name",
+    "displayNameHint": "Shown to teachers and classmates. Leave it empty to use your email.",
+    "emailTaken": "This email is already registered.",
+    "passwordRules": "At least {{count}} characters, with an uppercase letter, a lowercase letter and a digit."
+  },
+  "catalog": {
+    "brand": "Education Platform",
+    "guestNavigation": "Account",
+    "logIn": "Log in",
+    "signUp": "Sign up",
+    "browseCourses": "Browse courses",
+    "title": "Course catalog",
+    "description": "Courses open for enrollment, with their teachers and planned sessions.",
+    "empty": "No courses are open yet",
+    "emptyDescription": "Check back soon for new courses.",
+    "totalCourses_one": "{{count}} course",
+    "totalCourses_other": "{{count}} courses",
+    "sortNote": "Sorted by next session, soonest first",
+    "pagination": "Catalog pages",
+    "pageOf": "Page {{page}} of {{totalPages}}",
+    "teacher": "Teacher",
+    "noDescription": "No description yet.",
+    "nextSession": "Next session: {{date}}",
+    "upcomingSessions_one": "{{count}} upcoming session",
+    "upcomingSessions_other": "{{count}} upcoming sessions",
+    "noSessionsPlanned": "No sessions planned yet",
+    "liveNow": "Live now",
+    "timeZoneNote": "Times are shown in your time zone.",
+    "liveJoinHint": "Enrolled students can join a live session from their course page.",
+    "tooManyRequests": "Too many requests. Wait a minute and try again.",
+    "loadError": "We couldn't load the courses. Check your connection and try again.",
+    "backToCatalog": "Back to the catalog",
+    "notAvailableTitle": "This course isn't available",
+    "notAvailableDescription": "It may have been unpublished or removed.",
+    "taughtBy": "Taught by {{name}}",
+    "about": "About this course",
+    "schedule": "Schedule",
+    "enroll": {
+      "logInToEnroll": "Log in to enroll",
+      "noAccount": "New here?",
+      "enroll": "Enroll",
+      "confirmTitle": "Enroll in this course?",
+      "confirm": "Confirm enrollment",
+      "enrolling": "Enrolling...",
+      "cancel": "Cancel",
+      "enrolled": "Enrolled",
+      "alreadyEnrolled": "Already enrolled",
+      "removed": "You were removed from this course",
+      "removedHint": "Ask the course's teacher or an administrator to let you enroll again.",
+      "recordingNotice": "Live sessions in this course are recorded. By enrolling, you accept this.",
+      "notAvailable": "This course is no longer open for enrollment.",
+      "error": "We couldn't enroll you. Try again.",
+      "stateError": "We couldn't check your enrollment. Reload the page to try again."
+    }
   }
 }

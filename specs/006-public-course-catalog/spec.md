@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-04
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: Flow modeling, 2026-12-04: "As unregistered user you're able to check courses that are planned
 for future, you can see it details and who is the teacher. If you want to apply it will ask you to
@@ -146,7 +146,9 @@ role-filtered course endpoints keep their current rules.
 
 ## Data & Migrations
 
-- **New or changed data**: none. An index on `CourseSessions (CourseId, Status, StartsAt)` may be needed for the next-session lookup; the plan decides.
+- **New or changed data**: no new tables or columns. Migration `AddCourseSessionCatalogIndex` replaces
+  `IX_CourseSessions_CourseId` with `IX_CourseSessions_CourseId_Status_StartsAt` for the next-session lookup.
+  Its `Down` restores the old index.
 - **Existing data**: N/A.
 - **Retention / deletion**: N/A.
 
@@ -168,6 +170,17 @@ role-filtered course endpoints keep their current rules.
 - **SC-002**: No catalog response contains an email, a user ID, a session description or a live classroom ID (checked by endpoint tests).
 - **SC-003**: The catalog list responds in under 300 ms at the 95th percentile with 1,000 Published courses.
 - **SC-004**: Draft and Archived courses return 404 in 100% of tests.
+
+## Known Gaps
+
+- **Rate limit behind a proxy**: the `CatalogPerIp` limit keys on the connection's remote IP. Behind a
+  reverse proxy without forwarded-headers handling, all guests share one bucket (inherited from 005 Known Gap 16).
+- **No frontend tests**: the catalog pages, `safeReturnTo` and the enroll button have no automated
+  frontend tests, because the frontend has no test runner yet.
+- **Not run yet**: quickstart §3–§6 end to end (T062, including the SC-001 timing) and the §7
+  performance check (T063, SC-003).
+- **Old token flow in the frontend**: registration stores only the access token, the same as login,
+  until the frontend moves to 005's refresh-cookie flow.
 
 ## Assumptions
 

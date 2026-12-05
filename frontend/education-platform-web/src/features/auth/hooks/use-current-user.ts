@@ -7,11 +7,17 @@ export const currentUserQueryKeys = {
     detail: () => [...currentUserQueryKeys.all, 'me'] as const,
 }
 
-export function useCurrentUser() {
+interface UseCurrentUserOptions {
+    /** Set to false on public pages when nobody is signed in, so no request is made. */
+    enabled?: boolean
+}
+
+export function useCurrentUser({ enabled = true }: UseCurrentUserOptions = {}) {
     return useQuery({
         queryKey: currentUserQueryKeys.detail(),
         queryFn: () => currentUserApi.getCurrentUser(),
         staleTime: 5 * 60 * 1000,
         retry: false,
+        enabled,
     })
 }

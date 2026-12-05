@@ -1,14 +1,11 @@
-using EducationPlatform.Application.Common.Interfaces;
-using EducationPlatform.Infrastructure.Identity;
+using EducationPlatform.Api.Endpoints.Users.DTO;
+using EducationPlatform.Application.Identity.UseCases.Queries.GetCurrentUser;
 using FastEndpoints;
-using Microsoft.AspNetCore.Identity;
+using MediatR;
 
 namespace EducationPlatform.Api.Endpoints.Users;
 
-public sealed class GetCurrentUserEndpoint(
-    ICurrentUser currentUser,
-    UserManager<ApplicationUser> userManager)
-    : EndpointWithoutRequest
+public sealed class GetCurrentUserEndpoint(ISender sender) : EndpointWithoutRequest
 {
     public override void Configure()
     {
@@ -18,30 +15,25 @@ public sealed class GetCurrentUserEndpoint(
 
     public override async Task HandleAsync(CancellationToken ct)
     {
-        if (currentUser.UserId is not { } userId)
+        var result = await sender.Send(new GetCurrentUserQuery(), ct);
+
+        if (!result.Succeeded)
         {
-            await Send.UnauthorizedAsync(ct);
-            return;
+            switch (result.Error)
+            {
+                case GetCurrentUserError.Unauthenticated:
+                    await Send.UnauthorizedAsync(ct);
+                    return;
+
+                case GetCurrentUserError.UserNotFound:
+                    await Send.NotFoundAsync(ct);
+                    return;
+
+                default:
+                    throw new InvalidOperationException($"Unexpected get current user error: {result.Error}");
+            }
         }
 
-        var user = await userManager.FindByIdAsync(userId.ToString());
-
-        if (user is null)
-        {
-            await Send.NotFoundAsync(ct);
-            return;
-        }
-
-        var roles = await userManager.GetRolesAsync(user);
-
-        await Send.OkAsync(new
-        {
-            user.Id,
-            user.Email,
-            user.UserName,
-            user.DisplayName,
-            user.EmailConfirmed,
-            Roles = roles
-        }, ct);
+        await Send.OkAsync(CurrentUserResponse.From(result.User!), ct);
     }
 }

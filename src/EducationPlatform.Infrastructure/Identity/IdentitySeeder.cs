@@ -44,6 +44,11 @@ public sealed class IdentitySeeder(
             var password = userSection["Password"];
             var role = userSection["Role"];
 
+            // 005 Gap 2: the live classroom needs a display name (004 returns 400 without one).
+            var displayName = string.IsNullOrWhiteSpace(userSection["DisplayName"])
+                ? email?.Trim()
+                : userSection["DisplayName"]!.Trim();
+
             if (string.IsNullOrWhiteSpace(email) ||
                 string.IsNullOrWhiteSpace(password) ||
                 string.IsNullOrWhiteSpace(role))
@@ -67,7 +72,8 @@ public sealed class IdentitySeeder(
                 {
                     UserName = email,
                     Email = email,
-                    EmailConfirmed = true
+                    EmailConfirmed = true,
+                    DisplayName = displayName!
                 };
 
                 var createResult = await userManager.CreateAsync(
@@ -75,6 +81,15 @@ public sealed class IdentitySeeder(
                     password);
 
                 EnsureSuccess(createResult, $"Creating user '{email}'");
+            }
+            else if (string.IsNullOrWhiteSpace(user.DisplayName))
+            {
+                // Seeded before display names were set.
+                user.DisplayName = displayName!;
+
+                var updateResult = await userManager.UpdateAsync(user);
+
+                EnsureSuccess(updateResult, $"Setting the display name of '{email}'");
             }
 
             if (!await userManager.IsInRoleAsync(user, role))

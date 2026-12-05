@@ -1,4 +1,3 @@
-using EducationPlatform.Api.Endpoints.Identity;
 using EducationPlatform.Api.Extensions;
 using EducationPlatform.Api.Hubs;
 using EducationPlatform.Api.Services;
@@ -12,9 +11,6 @@ using EducationPlatform.Infrastructure.Identity;
 using FastEndpoints;
 using FastEndpoints.Swagger;
 using FluentValidation;
-using Microsoft.AspNetCore.Authentication.BearerToken;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.Options;
 using NSwag;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -88,6 +84,8 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy("AuthenticatedUser", policy =>
         policy.RequireAuthenticatedUser());
 builder.Services.AddProblemDetails();
+builder.Services.AddIdentityRateLimiting();
+builder.Services.AddCatalogRateLimiting();
 builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
 
 builder.Services.AddSignalR()
@@ -100,6 +98,9 @@ var app = builder.Build();
 app.UseExceptionHandler();
 
 app.UseCors("Frontend");
+
+// 005 FR-003a: login, register and refresh.
+app.UseRateLimiter();
 
 if (app.Environment.IsDevelopment())
 {
@@ -130,71 +131,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapJobsDashboard();
-
-app.MapPost("/api/identity/login", async (
-        LoginRequest request,
-        SignInManager<ApplicationUser> signInManager) =>
-    {
-        var user = await signInManager.UserManager.FindByEmailAsync(request.Email);
-        if (user is not { IsActive: true })
-        {
-            return Results.Problem("Invalid email or password", statusCode: StatusCodes.Status401Unauthorized);
-        }
-
-        signInManager.AuthenticationScheme = IdentityConstants.BearerScheme;
-
-        var result = await signInManager.PasswordSignInAsync(
-            user.UserName!,
-            request.Password,
-            isPersistent: false,
-            lockoutOnFailure: true);
-
-        if (!result.Succeeded)
-        {
-            return Results.Problem(
-                "Invalid email or password.",
-                statusCode: StatusCodes.Status401Unauthorized);
-        }
-
-        return Results.Empty;
-    })
-    .WithTags("Identity")
-    .AllowAnonymous();
-
-app.MapPost("/api/identity/refresh", async (
-        RefreshTokenRequest request,
-        SignInManager<ApplicationUser> signInManager,
-        IOptionsMonitor<BearerTokenOptions> bearerTokenOptions,
-        TimeProvider timeProvider) =>
-    {
-        var protector = bearerTokenOptions
-            .Get(IdentityConstants.BearerScheme)
-            .RefreshTokenProtector;
-
-        var ticket = protector.Unprotect(request.RefreshToken);
-
-        if (ticket?.Properties?.ExpiresUtc is not { } expiresUtc ||
-            timeProvider.GetUtcNow() >= expiresUtc)
-        {
-            return Results.Challenge();
-        }
-
-        var user = await signInManager.ValidateSecurityStampAsync(
-            ticket.Principal);
-
-        if (user is not { IsActive: true })
-        {
-            return Results.Challenge();
-        }
-
-        var principal = await signInManager.CreateUserPrincipalAsync(user);
-
-        return Results.SignIn(
-            principal,
-            authenticationScheme: IdentityConstants.BearerScheme);
-    })
-    .WithTags("Identity")
-    .AllowAnonymous();
 
 app.UseFastEndpoints();
 app.MapDefaultEndpoints();

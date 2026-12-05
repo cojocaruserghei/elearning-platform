@@ -45,7 +45,23 @@ automatic refresh and route guards.
 - Password: at least 12 characters, with a digit, an uppercase letter and a lowercase letter. Unique email.
 - Lockout: 5 attempts, 15 minutes, on for new users.
 - Tokens: access 15 minutes, refresh 7 days.
-- `Identity:DevelopmentUsers:{n}:{Email,Password,Role}` in user secrets (Development only; see `docs/SecretsInits`).
+- `Identity:DevelopmentUsers:{n}:{Email,Password,Role,DisplayName}` in user secrets (`DisplayName` optional, defaults to the email) (Development only; see `docs/SecretsInits`).
+
+## Update 2026-12-05 (gaps T030–T044)
+
+- **Application**: `Identity/` with `IIdentityService`, `IAuthTokenService`, `IdentityRules`, DTOs, and
+  use cases Register, Login, RefreshTokens, Logout, UpdateUserRoles, UpdateUserStatus, UnlockUser,
+  GetCurrentUser, GetUser, ListUsers.
+- **Infrastructure**: `IdentityService` (UserManager, the last-active-admin rule inside a serializable
+  transaction), `AuthTokenService` (bearer access tokens from the scheme's own protector; refresh
+  tokens in `RefreshTokens`), `AddPlatformIdentity()` (also used by the integration tests),
+  `AddSignInManager()` instead of `AddApiEndpoints()`, one migration.
+- **Api**: FastEndpoints for every route (no minimal APIs left in `Program.cs`), `DTO/` folders,
+  `RefreshTokenCookie`, `IdentityProblems`, `IdentityRateLimiting`.
+- **Tests**: `tests/EducationPlatform.IntegrationTests/Identity/` and unit tests under
+  `Application/Identity`, `Api/Endpoints/Identity`, `Api/Endpoints/Users`, `Api/Services`.
+- Constitution III, IV and VI are now met for this feature. VII still waits on the frontend changes in
+  [contracts/identity-api.md](./contracts/identity-api.md).
 
 ## Constitution Check
 

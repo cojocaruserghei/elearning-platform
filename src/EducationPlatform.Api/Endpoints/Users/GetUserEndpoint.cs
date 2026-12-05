@@ -1,39 +1,39 @@
-using EducationPlatform.Infrastructure.Identity;
+using EducationPlatform.Api.Endpoints.Users.DTO;
+using EducationPlatform.Application.Identity.UseCases.Queries.GetUser;
 using FastEndpoints;
-using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.AspNetCore.Identity;
+using MediatR;
 
 namespace EducationPlatform.Api.Endpoints.Users;
 
-public class GetUserEndpoint(UserManager<ApplicationUser> userManager) :
-    Endpoint<GetUserRequest>
+public sealed class GetUserEndpoint(ISender sender) : Endpoint<UserIdRequest>
 {
-    public override async Task HandleAsync(GetUserRequest req, CancellationToken ct)
-    {
-        var user = await userManager.FindByIdAsync(req.Id.ToString());
-        if (user == null)
-        {
-            await Send.NotFoundAsync(ct);
-            return;
-        }
-
-        var groups = await userManager.GetRolesAsync(user);
-        await Send.OkAsync(new
-        {
-            user.Id,
-            user.Email,
-            user.UserName,
-            user.EmailConfirmed,
-            user.IsActive,
-            user.LockoutEnabled,
-            user.LockoutEnd,
-            Roles = groups
-        }, ct);
-    }
-
     public override void Configure()
     {
         Get("/api/users/{id:guid}");
         Policies("AdminOnly");
+    }
+
+    public override async Task HandleAsync(UserIdRequest req, CancellationToken ct)
+    {
+        var result = await sender.Send(new GetUserQuery(req.Id), ct);
+
+        if (!result.Succeeded)
+        {
+            switch (result.Error)
+            {
+                case GetUserError.Forbidden:
+                    await Send.ForbiddenAsync(ct);
+                    return;
+
+                case GetUserError.UserNotFound:
+                    await Send.NotFoundAsync(ct);
+                    return;
+
+                default:
+                    throw new InvalidOperationException($"Unexpected get user error: {result.Error}");
+            }
+        }
+
+        await Send.OkAsync(UserResponse.From(result.User!), ct);
     }
 }

@@ -1,61 +1,40 @@
-using EducationPlatform.Infrastructure.Identity;
-using EducationPlatform.Infrastructure.Persistence;
+using EducationPlatform.Api.Endpoints.Identity.DTO;
+using EducationPlatform.Api.Services;
+using EducationPlatform.Application.Identity.UseCases.Commands.Register;
 using FastEndpoints;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
+using MediatR;
 
 namespace EducationPlatform.Api.Endpoints.Identity;
 
-public class RegisterEndpoint(
-    UserManager<ApplicationUser> userManager,
-    EducationPlatformDbContext dbContext)
-    : Endpoint<RegisterRequest>
+/// <summary>005 FR-001a: registration logs the user in, with the same result as login.</summary>
+public sealed class RegisterEndpoint(ISender sender) : Endpoint<RegisterRequest>
 {
     public override void Configure()
     {
         Post("/api/identity/register");
         AllowAnonymous();
+        Options(builder => builder.RequireRateLimiting(IdentityRateLimiting.PolicyName));
     }
 
     public override async Task HandleAsync(RegisterRequest req, CancellationToken ct)
     {
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
+        var result = await sender.Send(
+            new RegisterCommand(req.Email, req.Password, req.DisplayName),
+            ct);
 
-        var displayName = string.IsNullOrWhiteSpace(req.DisplayName)
-            ? req.Email.Trim()
-            : req.DisplayName.Trim();
-
-        var user = new ApplicationUser
+        if (!result.Succeeded)
         {
-            UserName = req.Email,
-            Email = req.Email,
-            DisplayName = displayName
-        };
+            switch (result.Error)
+            {
+                case RegisterError.EmailAlreadyRegistered:
+                    await IdentityProblems.SendEmailAlreadyRegisteredAsync(HttpContext, ct);
+                    return;
 
-        var createResult = await userManager.CreateAsync(user, req.Password);
-        if (!createResult.Succeeded)
-        {
-            foreach (var error in createResult.Errors)
-                AddError(error.Description);
-
-            await Send.ErrorsAsync(cancellation: ct);
-            return;
+                default:
+                    throw new InvalidOperationException($"Unexpected register error: {result.Error}");
+            }
         }
 
-        var roleResult = await userManager.AddToRoleAsync(
-            user,
-            "Student");
-
-        if (!roleResult.Succeeded)
-        {
-            foreach (var error in roleResult.Errors)
-                AddError(error.Description);
-
-            await Send.ErrorsAsync(cancellation: ct);
-            return;
-        }
-
-        await transaction.CommitAsync(ct);
-        await Send.OkAsync(cancellation: ct);
+        await Send.OkAsync(RefreshTokenCookie.Issue(HttpContext.Response, result.Tokens!), ct);
     }
 }

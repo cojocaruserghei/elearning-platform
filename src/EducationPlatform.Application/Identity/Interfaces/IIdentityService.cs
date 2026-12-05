@@ -1,0 +1,60 @@
+using EducationPlatform.Application.Identity.DTO;
+
+namespace EducationPlatform.Application.Identity.Interfaces;
+
+/// <summary>
+/// The user accounts of ASP.NET Identity (005). The rules that must hold atomically with the write,
+/// such as "there is always an active administrator" (FR-009), are checked inside the store's
+/// transaction.
+/// </summary>
+public interface IIdentityService
+{
+    /// <summary>
+    /// Creates an active account in the Student role (FR-001). Returns <c>null</c> when the email is
+    /// already registered.
+    /// </summary>
+    Task<Guid?> CreateStudentAsync(
+        string email,
+        string password,
+        string displayName,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Checks a login (FR-003). Returns the user's ID only for an active, unlocked user with the right
+    /// password. A wrong password counts toward the lockout. Unknown users cost the same password
+    /// hashing as known ones (Gap 7).
+    /// </summary>
+    Task<Guid?> CheckPasswordAsync(
+        string email,
+        string password,
+        CancellationToken cancellationToken = default);
+
+    Task<UserAccount?> FindByIdAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default);
+
+    Task<UserListPage> ListAsync(
+        UserListFilter filter,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Replaces the user's roles and updates their security stamp when anything changed (FR-006).
+    /// </summary>
+    Task<RoleChangeOutcome> SetRolesAsync(
+        Guid userId,
+        IReadOnlyCollection<string> roles,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Activates or deactivates the user and updates their security stamp when it changed (FR-006).
+    /// </summary>
+    Task<StatusChangeOutcome> SetActiveAsync(
+        Guid userId,
+        bool isActive,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Ends a lockout and resets the failed-login count. Returns false for an unknown user.</summary>
+    Task<bool> UnlockAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default);
+}

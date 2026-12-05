@@ -3,11 +3,18 @@ export interface LoginRequest {
     password: string
 }
 
+export interface RegisterRequest {
+    email: string
+    password: string
+    displayName?: string
+}
+
 export interface TokenResponse {
     tokenType: string
     accessToken: string
     expiresIn: number
-    refreshToken: string
+    /** No longer sent since 005 moved it to an HttpOnly cookie; kept optional until 005 T040's client change. */
+    refreshToken?: string
 }
 
 export interface RefreshTokenRequest {

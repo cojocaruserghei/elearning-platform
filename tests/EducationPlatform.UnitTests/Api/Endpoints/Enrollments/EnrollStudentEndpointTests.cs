@@ -75,6 +75,7 @@ public sealed class EnrollStudentEndpointTests
         Assert.Equal(EnrollmentStatus.Active.ToString(), response.Status);
         Assert.Equal(Now, response.EnrolledAt);
         Assert.Null(response.WithdrawnAt);
+        Assert.False(response.IsBlocked);
 
         sender.Verify(
             x => x.Send(

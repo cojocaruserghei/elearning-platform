@@ -16,7 +16,7 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205030612_AddCourseSessionLastChangeReason";
+    public override string LastMigrationId => "20261205150647_AddCourseSessionCatalogIndex";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -137,9 +137,9 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("CourseId");
-
                 b.HasIndex("StartsAt");
+
+                b.HasIndex("CourseId", "Status", "StartsAt");
 
                 b.ToTable("CourseSessions");
             });
@@ -219,7 +219,8 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("DisplayName")
                     .IsRequired()
-                    .HasColumnType("text");
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
 
                 b.Property<string>("Email")
                     .HasMaxLength(256)
@@ -276,6 +277,43 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("UserNameIndex");
 
                 b.ToTable("AspNetUsers");
+            });
+
+        modelBuilder.Entity("EducationPlatform.Infrastructure.Identity.RefreshToken", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset?>("RevokedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("SecurityStamp")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("TokenHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character(64)")
+                    .IsFixedLength();
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TokenHash")
+                    .IsUnique();
+
+                b.HasIndex("UserId");
+
+                b.ToTable("RefreshTokens");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", b =>
@@ -458,6 +496,15 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                     .WithOne()
                     .HasForeignKey("EducationPlatform.Domain.Entities.LiveClassroom", "CourseSessionId")
                     .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("EducationPlatform.Infrastructure.Identity.RefreshToken", b =>
+            {
+                b.HasOne("EducationPlatform.Infrastructure.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 

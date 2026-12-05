@@ -35,6 +35,49 @@ public sealed class GetMyCourseEnrollmentEndpointTests
         Assert.Equal(enrollment.Id, response.Id);
         Assert.Equal("Withdrawn", response.Status);
         Assert.Equal(Now, response.WithdrawnAt);
+        Assert.False(response.IsBlocked);
+    }
+
+    // 006 FR-011: the catalog enroll button tells "removed by staff" (blocked) from "withdrew".
+    [Fact]
+    public async Task Handle_RemovedByStaff_ReportsIsBlocked()
+    {
+        // Arrange
+        var enrollment = Enrollment.Create(Guid.NewGuid(), Guid.NewGuid(), Now.AddDays(-3));
+        enrollment.RemoveByStaff(Guid.NewGuid(), Now);
+        var endpoint = CreateEndpoint(GetMyCourseEnrollmentResult.Success(enrollment), out var body);
+
+        // Act
+        await endpoint.HandleAsync(new GetMyCourseEnrollmentRequest { Id = enrollment.CourseId }, CancellationToken.None);
+
+        // Assert
+        body.Position = 0;
+        var response = await JsonSerializer.DeserializeAsync<EnrollmentResponse>(
+            body,
+            new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        Assert.NotNull(response);
+        Assert.Equal("Withdrawn", response.Status);
+        Assert.True(response.IsBlocked);
+    }
+
+    [Fact]
+    public async Task Handle_ActiveEnrollment_IsNotBlocked()
+    {
+        // Arrange
+        var enrollment = Enrollment.Create(Guid.NewGuid(), Guid.NewGuid(), Now);
+        var endpoint = CreateEndpoint(GetMyCourseEnrollmentResult.Success(enrollment), out var body);
+
+        // Act
+        await endpoint.HandleAsync(new GetMyCourseEnrollmentRequest { Id = enrollment.CourseId }, CancellationToken.None);
+
+        // Assert
+        body.Position = 0;
+        var response = await JsonSerializer.DeserializeAsync<EnrollmentResponse>(
+            body,
+            new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        Assert.NotNull(response);
+        Assert.Equal("Active", response.Status);
+        Assert.False(response.IsBlocked);
     }
 
     [Theory]

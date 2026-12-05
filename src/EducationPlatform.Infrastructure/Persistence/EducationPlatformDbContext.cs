@@ -20,13 +20,11 @@ public sealed class EducationPlatformDbContext(
     public DbSet<CourseSession> CourseSessions => Set<CourseSession>();
     public DbSet<LiveClassroom> LiveClassrooms => Set<LiveClassroom>();
     public DbSet<ClassroomMessage> ClassroomMessages => Set<ClassroomMessage>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
-        builder.Entity<ApplicationUser>()
-            .Property(x => x.IsActive)
-            .HasDefaultValue(true);
 
         builder.ApplyConfigurationsFromAssembly(
             typeof(EducationPlatformDbContext).Assembly);

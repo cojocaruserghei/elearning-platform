@@ -1,11 +1,12 @@
 
 import { useState, type FormEvent } from 'react'
-import {Navigate, useNavigate} from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 
 import { ApiError } from '../lib/api-client'
 import { useLogin } from '../features/auth/hooks/use-login'
-import {tokenStorage} from "../features/auth/token-storage.ts";
+import { tokenStorage } from '../features/auth/token-storage'
+import { safeReturnTo, withReturnTo } from '../lib/return-to'
 
 export function LoginPage() {
 
@@ -14,12 +15,16 @@ export function LoginPage() {
     const { t } = useTranslation()
     const navigate = useNavigate()
     const login = useLogin()
+    const [searchParams] = useSearchParams()
+
+    // 006 FR-009: go back to where the user came from, but only inside this app.
+    const returnTo = safeReturnTo(searchParams.get('returnTo'))
 
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
 
     if (tokenStorage.getAccessToken()) {
-        return <Navigate to="/" replace />
+        return <Navigate to={returnTo} replace />
     }
 
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -27,7 +32,7 @@ export function LoginPage() {
 
         try {
             await login.mutateAsync({ email, password })
-            navigate('/', { replace: true })
+            navigate(returnTo, { replace: true })
         } catch {
             // The mutation exposes the error through login.error.
         }
@@ -39,9 +44,6 @@ export function LoginPage() {
             : login.isError
                 ? t('common.unexpectedError')
                 : null
-    if (tokenStorage.getAccessToken()) {
-        return <Navigate to="/" replace />
-    }
 
     return (
         <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12">
@@ -113,6 +115,23 @@ export function LoginPage() {
                         {login.isPending ? t('auth.signingIn') : t('auth.signIn')}
                     </button>
                 </form>
+
+                <div className="mt-6 space-y-2 border-t border-slate-100 pt-5 text-center text-sm text-slate-500">
+                    <p>
+                        {t('auth.noAccount')}{' '}
+                        <Link
+                            to={withReturnTo('/register', returnTo)}
+                            className="font-medium text-indigo-600 hover:text-indigo-800"
+                        >
+                            {t('auth.createAccount')}
+                        </Link>
+                    </p>
+                    <p>
+                        <Link to="/catalog" className="font-medium text-indigo-600 hover:text-indigo-800">
+                            {t('catalog.browseCourses')}
+                        </Link>
+                    </p>
+                </div>
             </div>
         </div>
     )

@@ -2,6 +2,7 @@ import {
     BookOpen,
     CalendarDays,
     LayoutDashboard,
+    Library,
     Settings,
     Users,
     Video,
@@ -31,6 +32,12 @@ export const navigationItems: NavigationItem[] = [
         labelKey: 'navigation.courses',
         path: '/courses',
         icon: BookOpen,
+        roles: ['Admin', 'Teacher', 'Student'],
+    },
+    {
+        labelKey: 'navigation.catalog',
+        path: '/catalog',
+        icon: Library,
         roles: ['Admin', 'Teacher', 'Student'],
     },
     {

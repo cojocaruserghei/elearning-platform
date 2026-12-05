@@ -16,6 +16,10 @@ const pageTranslations: Record<string, { title: string; subtitle: string }> = {
         title: 'navigation.courses',
         subtitle: 'pages.courses.subtitle',
     },
+    '/catalog': {
+        title: 'navigation.catalog',
+        subtitle: 'pages.catalog.subtitle',
+    },
     '/live-classes': {
         title: 'navigation.liveClasses',
         subtitle: 'pages.liveClasses.subtitle',
@@ -39,7 +43,8 @@ export function AppHeader() {
     const location = useLocation()
     const { data: currentUser, isLoading, isError } = useCurrentUser()
 
-    const currentPage = pageTranslations[location.pathname] ?? pageTranslations['/']
+    const currentPage = pageTranslations[location.pathname]
+        ?? (location.pathname.startsWith('/catalog/') ? pageTranslations['/catalog'] : pageTranslations['/'])
     const logout = useLogout()
 
     return (

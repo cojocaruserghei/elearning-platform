@@ -1,18 +1,12 @@
-using System.Data;
-using Microsoft.EntityFrameworkCore;
-using EducationPlatform.Application.Common.Interfaces;
-using EducationPlatform.Infrastructure.Identity;
-using EducationPlatform.Infrastructure.Persistence;
+using EducationPlatform.Api.Endpoints.Identity;
+using EducationPlatform.Api.Endpoints.Users.DTO;
+using EducationPlatform.Application.Identity.UseCases.Commands.UpdateUserStatus;
 using FastEndpoints;
-using Microsoft.AspNetCore.Identity;
+using MediatR;
 
 namespace EducationPlatform.Api.Endpoints.Users;
 
-public sealed class UpdateUserStatusEndpoint(
-    UserManager<ApplicationUser> userManager,
-    ICurrentUser currentUser,
-    EducationPlatformDbContext dbContext)
-    : Endpoint<UpdateUserStatusRequest>
+public sealed class UpdateUserStatusEndpoint(ISender sender) : Endpoint<UpdateUserStatusRequest>
 {
     public override void Configure()
     {
@@ -20,98 +14,42 @@ public sealed class UpdateUserStatusEndpoint(
         Policies("AdminOnly");
     }
 
-    public override async Task HandleAsync(
-        UpdateUserStatusRequest request,
-        CancellationToken ct)
+    public override async Task HandleAsync(UpdateUserStatusRequest req, CancellationToken ct)
     {
-        if (currentUser.UserId == request.Id && !request.IsActive)
-        {
-            AddError("You cannot deactivate your own account.");
-            await Send.ErrorsAsync(cancellation: ct);
-            return;
-        }
+        var result = await sender.Send(new UpdateUserStatusCommand(req.Id, req.IsActive), ct);
 
-        var user = await userManager.FindByIdAsync(
-            request.Id.ToString());
-
-        if (user is null)
+        if (!result.Succeeded)
         {
-            await Send.NotFoundAsync(ct);
-            return;
-        }
-
-        if (user.IsActive == request.IsActive)
-        {
-            await Send.OkAsync(new
+            switch (result.Error)
             {
-                user.Id,
-                user.Email,
-                user.IsActive
-            }, ct);
+                case UpdateUserStatusError.Forbidden:
+                    await Send.ForbiddenAsync(ct);
+                    return;
 
-            return;
-        }
+                case UpdateUserStatusError.CannotDeactivateSelf:
+                    await IdentityProblems.SendCannotChangeSelfAsync(
+                        HttpContext,
+                        "You can't deactivate your own account.",
+                        ct);
+                    return;
 
-        await using var transaction =
-            await dbContext.Database.BeginTransactionAsync(
-                IsolationLevel.Serializable, ct);
+                case UpdateUserStatusError.UserNotFound:
+                    await Send.NotFoundAsync(ct);
+                    return;
 
-        // Prevent deactivation of the last active administrator.
-        if (!request.IsActive &&
-            await userManager.IsInRoleAsync(user, "Admin"))
-        {
-            var administrators =
-                await userManager.GetUsersInRoleAsync("Admin");
+                case UpdateUserStatusError.LastActiveAdmin:
+                    await IdentityProblems.SendLastActiveAdminAsync(HttpContext, ct);
+                    return;
 
-            var otherActiveAdmins = administrators.Count(admin =>
-                admin.Id != user.Id && admin.IsActive);
+                case UpdateUserStatusError.ConcurrentChange:
+                    await IdentityProblems.SendConcurrentChangeAsync(HttpContext, ct);
+                    return;
 
-            if (otherActiveAdmins == 0)
-            {
-                await transaction.RollbackAsync(ct);
-
-                AddError("The last active administrator cannot be deactivated.");
-                await Send.ErrorsAsync(cancellation: ct);
-                return;
+                default:
+                    throw new InvalidOperationException($"Unexpected update user status error: {result.Error}");
             }
         }
 
-        user.IsActive = request.IsActive;
-
-        var stampResult = await userManager.UpdateSecurityStampAsync(user);
-
-        if (!stampResult.Succeeded)
-        {
-            await transaction.RollbackAsync(ct);
-
-            foreach (var error in stampResult.Errors)
-                AddError(error.Description);
-
-            await Send.ErrorsAsync(cancellation: ct);
-            return;
-        }
-
-        // Persist both IsActive and the new security stamp.
-        var updateResult = await userManager.UpdateAsync(user);
-
-        if (!updateResult.Succeeded)
-        {
-            await transaction.RollbackAsync(ct);
-
-            foreach (var error in updateResult.Errors)
-                AddError(error.Description);
-
-            await Send.ErrorsAsync(cancellation: ct);
-            return;
-        }
-
-        await transaction.CommitAsync(ct);
-
-        await Send.OkAsync(new
-        {
-            user.Id,
-            user.Email,
-            user.IsActive
-        }, ct);
+        await Send.OkAsync(UserResponse.From(result.User!), ct);
     }
 }

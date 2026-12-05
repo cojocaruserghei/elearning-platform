@@ -54,7 +54,9 @@ public sealed class CourseSessionConfiguration
         builder.Property<uint>("Version")
             .IsRowVersion();
 
-        builder.HasIndex(session => session.CourseId);
+        // Serves the per-course status filters and the public catalog's next-session lookup (006 R4). It
+        // starts with CourseId, so it also covers the CourseId foreign key.
+        builder.HasIndex(session => new { session.CourseId, session.Status, session.StartsAt });
 
         builder.HasIndex(session => session.StartsAt);
     }

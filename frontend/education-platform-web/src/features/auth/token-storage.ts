@@ -6,7 +6,13 @@ const REFRESH_TOKEN_KEY = 'education-platform-refresh-token'
 export const tokenStorage = {
     save(tokens: TokenResponse): void {
         localStorage.setItem(ACCESS_TOKEN_KEY, tokens.accessToken)
-        localStorage.setItem(REFRESH_TOKEN_KEY, tokens.refreshToken)
+
+        // Never store the text "undefined" when the server sent no refresh token (005 FR-006b).
+        if (tokens.refreshToken) {
+            localStorage.setItem(REFRESH_TOKEN_KEY, tokens.refreshToken)
+        } else {
+            localStorage.removeItem(REFRESH_TOKEN_KEY)
+        }
     },
 
     getAccessToken(): string | null {

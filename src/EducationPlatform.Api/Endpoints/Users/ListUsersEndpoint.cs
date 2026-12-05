@@ -1,13 +1,11 @@
-using EducationPlatform.Infrastructure.Identity;
+using EducationPlatform.Api.Endpoints.Users.DTO;
+using EducationPlatform.Application.Identity.UseCases.Queries.ListUsers;
 using FastEndpoints;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
+using MediatR;
 
 namespace EducationPlatform.Api.Endpoints.Users;
 
-public sealed class ListUsersEndpoint(
-    UserManager<ApplicationUser> userManager)
-    : Endpoint<ListUsersRequest>
+public sealed class ListUsersEndpoint(ISender sender) : Endpoint<ListUsersRequest>
 {
     public override void Configure()
     {
@@ -15,42 +13,32 @@ public sealed class ListUsersEndpoint(
         Policies("AdminOnly");
     }
 
-    public override async Task HandleAsync(
-        ListUsersRequest request,
-        CancellationToken ct)
+    public override async Task HandleAsync(ListUsersRequest req, CancellationToken ct)
     {
-        const int maxPageSize = 100;
+        var result = await sender.Send(
+            new ListUsersQuery(req.Search, req.Role, req.Status, req.Page, req.PageSize),
+            ct);
 
-        var page = Math.Max(request.Page, 1);
-        var pageSize = Math.Clamp(request.PageSize, 1, maxPageSize);
-
-        var query = userManager.Users
-            .AsNoTracking()
-            .OrderBy(user => user.Email);
-
-        var totalCount = await query.CountAsync(ct);
-
-        var users = await query
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .Select(user => new
-            {
-                user.Id,
-                user.Email,
-                user.UserName,
-                user.EmailConfirmed,
-                user.IsActive
-            })
-            .ToListAsync(ct);
-
-        await Send.OkAsync(new
+        if (!result.Succeeded)
         {
-            Page = page,
-            PageSize = pageSize,
-            TotalCount = totalCount,
-            TotalPages = (int)Math.Ceiling(
-                totalCount / (double)pageSize),
-            Items = users
-        }, ct);
+            switch (result.Error)
+            {
+                case ListUsersError.Forbidden:
+                    await Send.ForbiddenAsync(ct);
+                    return;
+
+                default:
+                    throw new InvalidOperationException($"Unexpected list users error: {result.Error}");
+            }
+        }
+
+        await Send.OkAsync(
+            new UserListResponse(
+                result.Items!.Select(UserResponse.From).ToArray(),
+                result.PageNumber,
+                result.PageSize,
+                result.TotalCount,
+                result.TotalPages),
+            ct);
     }
 }
