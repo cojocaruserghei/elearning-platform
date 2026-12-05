@@ -1,19 +1,21 @@
 # Implementation Plan: Course Management
 
-**Branch**: `feature/course_management` (historical) | **Date**: 2026-12-04 | **Spec**: [spec.md](./spec.md)
+**Branch**: `feature/course_management` (historical) | **Date**: 2026-12-04, updated 2026-12-05 | **Spec**: [spec.md](./spec.md)
 
-**Input**: Reverse-engineered from the existing implementation. **Status: migrated.**
+**Input**: Reverse-engineered from the existing implementation, then extended to close the spec's Known Gaps.
+**Status: migrated; gap work delivered except T055 (blocked on 008).**
 
 ## Summary
 
 Courses are the root aggregate of the platform. Teachers own courses. Admins can create courses for
-any active teacher. Each course moves through Draft → Published → Archived. The feature follows the
+any active teacher, move a course to another teacher, and restore an archived course. Each course moves
+through Draft → Published → Archived, and an empty Draft can be deleted. The feature follows the
 standard project layering:
 - a rich `Course` entity
-- one MediatR handler per use case (5 commands, 2 queries)
+- one MediatR handler per use case (8 commands, 2 queries)
 - thin FastEndpoints that map each `Error` value to an HTTP status
 - an EF Core repository with role-filtered paging
-- a read-only React list and details page
+- a read-only React list and details page (management screens are [007](../007-course-management-ui/spec.md))
 
 ## Technical Context
 
@@ -21,9 +23,9 @@ standard project layering:
 
 **Primary Dependencies**: FastEndpoints 9, MediatR 15, FluentValidation 12, EF Core 11 + Npgsql, ASP.NET Identity (`UserManager` for teacher validation); frontend: React 19, React Router 7, TanStack Query 5, i18next
 
-**Storage**: PostgreSQL `Courses` table (migration `20261130222144_AddCourseManagement`), indexed on `TeacherId` and `Status`
+**Storage**: PostgreSQL `Courses` table (migration `20261130222144_AddCourseManagement`), indexed on `TeacherId` and `Status`. `CourseSessions` carries an `xmin` concurrency token (migration `20261204232005_AddCourseSessionConcurrencyToken`).
 
-**Testing**: xUnit + Moq; 12 test files, 92 tests (domain, handlers, validators, 3 endpoints)
+**Testing**: xUnit + Moq; 27 unit test files with 187 cases (domain, every handler and validator, every endpoint) and 2 PostgreSQL integration test files with 7 cases (Testcontainers)
 
 **Target Platform**: Web API + browser SPA
 
@@ -31,23 +33,23 @@ standard project layering:
 
 **Layers touched**: Domain, Application, Infrastructure, Api, Web
 
-**Schema change**: Yes, `AddCourseManagement`
+**Schema change**: Yes, `AddCourseManagement` and `AddCourseSessionConcurrencyToken`
 
-**Size**: about 47 backend source files (~1,460 lines) and 6 frontend files
+**Size**: about 77 backend source files (~1,870 lines) and 6 frontend files
 
 ## Constitution Check
 
-Checked against `.specify/memory/constitution.md` v1.0.1:
+Checked against `.specify/memory/constitution.md` v1.0.1 on 2026-12-05:
 
-- [x] **I. Layers**: Domain has no references. Application declares `ICourseRepository` and `ITeacherValidator`; Infrastructure implements them.
-- [x] **II. Domain**: sealed `Course` with a private constructor and `private set` properties, `Create(...)` factory, `UpdateDetails`/`Publish`/`Unpublish`/`Archive` methods, time passed in.
-- [ ] **III. Use cases**: the folder layout matches, but **CreateCourse uses a `string` error instead of an `Error` enum** (spec Gap 1). Also, `GetCourseById` returns `Course?` and `GetCourses` returns a result with no error. That exception is justified in Complexity Tracking.
-- [ ] **IV. Endpoints**: Publish, Unpublish, Archive and Update map every error. **Create maps every failure to a bare 400** (Gap 1).
-- [x] **V. Persistence**: `CourseConfiguration` and `CourseRepository`, schema shipped as a migration.
-- [ ] **VI. Tests**: domain and command handlers are well covered. **The list handler and 4 of 7 endpoints have no tests** (Gaps 2–4).
-- [x] **VII. Frontend**: feature folder, query-key factory, `apiClient`, `ProtectedRoute`, i18n keys. ro/ru are incomplete, but that is a known project-wide gap.
+- [x] **I. Layers**: Domain has no references. Application declares `ICourseRepository`, `ITeacherValidator` and `ConcurrencyConflictException`; Infrastructure implements them and translates EF's `DbUpdateConcurrencyException`.
+- [x] **II. Domain**: sealed `Course` with a private constructor and `private set` properties, `Create(...)` factory, `UpdateDetails`/`Publish`/`Unpublish`/`Archive`/`Restore`/`ReassignTeacher`/`EnsureCanBeDeleted` methods, time passed in.
+- [x] **III. Use cases**: every command has Command, Handler, Validator, Result and Error, and returns expected failures as `Result.Failure(...)`. The two queries are a justified exception, see Complexity Tracking.
+- [x] **IV. Endpoints**: every endpoint is a sealed FastEndpoints class that maps each `Error` value (403, 404, 400 or 409 ProblemDetails) and throws on an unexpected value.
+- [x] **V. Persistence**: `CourseConfiguration`, `CourseSessionConfiguration` and `CourseRepository`; schema changes shipped as migrations.
+- [x] **VI. Tests**: every handler, validator, endpoint and domain method has unit tests for its success path and each `Error` value; paging, role filters and the archive race are tested against PostgreSQL.
+- [x] **VII. Frontend**: feature folder, query-key factory, `apiClient`, `ProtectedRoute`, i18n keys in `en`, `ro` and `ru`.
 - [x] **VIII. Realtime**: not applicable.
-- [x] **Quality gates**: build, unit tests, architecture tests, format and lint all pass (checked 2026-12-04).
+- [x] **Quality gates**: format, build, unit, architecture and integration tests, lint and frontend build all pass (checked 2026-12-05).
 
 ## Project Structure
 
@@ -55,9 +57,10 @@ Checked against `.specify/memory/constitution.md` v1.0.1:
 
 ```text
 specs/001-course-management/
-├── spec.md     # migrated
-├── plan.md     # this file
-└── tasks.md    # all tasks complete, plus open gap tasks
+├── spec.md          # migrated, updated after the gap work
+├── plan.md          # this file
+├── tasks.md         # T001–T032 migrated, T033–T075 gap work
+└── checklists/      # privacy, security, testing, ux (reviewer-owned)
 ```
 
 ### Source Code
@@ -67,72 +70,93 @@ src/EducationPlatform.Domain/
 ├── Entities/Course.cs
 └── Enums/CourseStatus.cs
 
-src/EducationPlatform.Application/Courses/
-├── Interfaces/
-│   ├── ICourseRepository.cs          # AddAsync, GetByIdAsync, GetPageAsync(teacherId?, status?, page, size)
-│   └── ITeacherValidator.cs          # IsActiveTeacherAsync
-└── UseCases/
-    ├── Commands/
-    │   ├── CreateCourse/              # Command, Handler, Validator, Result (string error)
-    │   ├── UpdateCourseDetails/       # Command, Handler, Validator, Result, Error
-    │   ├── PublishCourse/             # Command, Handler, Validator, Result, Error
-    │   ├── UnpublishCourse/           # Command, Handler, Result, Error
-    │   └── ArchiveCourse/             # Command, Handler, Result, Error
-    └── Queries/
-        ├── GetCourseById/             # Query, Handler (returns Course?)
-        └── GetCourses/                # Query, Handler, Validator, Result (TotalPages)
+src/EducationPlatform.Application/
+├── Common/Exceptions/ConcurrencyConflictException.cs
+├── CourseSessions/Interfaces/ICourseSessionRepository.cs   # + GetByCourseForUpdateAsync (tracked)
+└── Courses/
+    ├── Interfaces/
+    │   ├── ICourseRepository.cs       # AddAsync, GetByIdAsync, HasContentAsync, Remove,
+    │   │                              # GetPageAsync(teacherId?, visibleToStudentId?, page, size)
+    │   └── ITeacherValidator.cs       # IsActiveTeacherAsync
+    └── UseCases/
+        ├── Commands/                  # each: Command, Handler, Validator, Result, Error
+        │   ├── CreateCourse/
+        │   ├── UpdateCourseDetails/
+        │   ├── PublishCourse/
+        │   ├── UnpublishCourse/
+        │   ├── ArchiveCourse/
+        │   ├── RestoreCourse/
+        │   ├── DeleteCourse/
+        │   └── ReassignCourseTeacher/
+        └── Queries/
+            ├── GetCourseById/         # Query, Handler (returns Course?)
+            └── GetCourses/            # Query, Handler, Validator, Result (TotalPages)
 
 src/EducationPlatform.Infrastructure/
 ├── Persistence/
-│   ├── Configurations/CourseConfiguration.cs
-│   ├── Repositories/CourseRepository.cs
-│   └── Migrations/20261130222144_AddCourseManagement.cs
-└── Identity/IdentityTeacherValidator.cs   # active user + Teacher role via UserManager
+│   ├── EducationPlatformDbContext.cs            # translates concurrency and unique-key errors
+│   ├── Configurations/CourseConfiguration.cs, CourseSessionConfiguration.cs (xmin token)
+│   ├── Repositories/CourseRepository.cs, CourseSessionRepository.cs
+│   └── Migrations/20261130222144_AddCourseManagement.cs, 20261204232005_AddCourseSessionConcurrencyToken.cs
+└── Identity/IdentityTeacherValidator.cs         # active user + Teacher role via UserManager
 
 src/EducationPlatform.Api/Endpoints/Courses/
-├── CreateCourseEndpoint.cs, UpdateCourseDetailsEndpoint.cs
+├── CreateCourseEndpoint.cs, UpdateCourseDetailsEndpoint.cs, ReassignCourseTeacherEndpoint.cs
 ├── PublishCourseEndpoint.cs, UnpublishCourseEndpoint.cs, ArchiveCourseEndpoint.cs
+├── RestoreCourseEndpoint.cs, DeleteCourseEndpoint.cs
 ├── GetCourseByIdEndpoint.cs, GetCoursesEndpoint.cs
-└── DTO/                               # requests + responses (status serialized as string)
+└── DTO/                                         # requests + responses (status serialized as string)
 
 tests/EducationPlatform.UnitTests/
 ├── Domain/Entities/CourseTests.cs
-├── Application/Courses/               # 9 files: handlers + validators
-└── Api/Endpoints/Courses/             # Archive, Publish, Unpublish endpoint tests
+├── Application/Courses/                         # 16 files: every handler and validator
+└── Api/Endpoints/Courses/                       # 10 files: every endpoint
+
+tests/EducationPlatform.IntegrationTests/Courses/
+├── CourseArchiveConcurrencyTests.cs             # xmin race, tracked sessions, HasContent/Remove
+└── CourseRepositoryTests.cs                     # ordering, paging, teacher and student filters
 
 frontend/education-platform-web/src/
 ├── features/courses/{api/courses-api.ts, hooks/use-courses.ts, types.ts}
 ├── pages/{CoursesPage.tsx, CourseDetailsPage.tsx}
-├── App.tsx                            # /courses, /courses/:id inside ProtectedRoute
-└── components/layout/navigation.ts    # "Courses" for Admin, Teacher, Student
+├── i18n/locales/{en,ro,ru}/translation.json     # courses.* keys
+├── App.tsx                                      # /courses, /courses/:id inside ProtectedRoute
+└── components/layout/navigation.ts              # "Courses" for Admin, Teacher, Student
 ```
 
 **Structure Decision**: the standard four-layer structure from the constitution, with no exceptions.
 
-## Key Technical Decisions (as found)
+## Key Technical Decisions
 
 1. **Ownership is checked in handlers, not by policy.** Endpoints only require `TeacherOrAdmin`, and
-   each handler compares `course.TeacherId` with `ICurrentUser.UserId`. This is the pattern the
-   constitution requires.
+   each handler compares `course.TeacherId` with `ICurrentUser.UserId`. Admin-only actions (restore,
+   reassign) also use the `AdminOnly` policy, and the handler checks the role again.
 2. **Hidden courses return 404, not 403.** `GetCourseByIdQueryHandler` returns `null` for courses
    the user can't see, so the endpoint can't tell "missing" from "not allowed".
-3. **Role filtering happens in the database.** `GetCoursesQueryHandler` turns the role into
-   `teacherId` or `status` filters, and `CourseRepository.GetPageAsync` applies them in SQL.
+3. **Role filtering happens in the database.** `GetCoursesQueryHandler` turns the role into a
+   `teacherId` or `visibleToStudentId` filter, and `CourseRepository.GetPageAsync` applies it in SQL.
+   Students see Published courses plus courses with an Active enrollment (an `EXISTS` on `Enrollments`).
+   The single-course view applies the same rule through `IEnrollmentRepository`.
 4. **Status rules are checked twice.** Handlers check the status first and return a typed error;
    the entity methods throw as a backstop.
 5. **Archive is how a course is retired.** Archived rows are kept, and the teacher foreign key is
-   `Restrict`. Today there is no delete endpoint. The only hard delete planned is for an empty Draft
-   (FR-014a, see Planned Changes).
-6. **Paging is stable.** Courses are ordered by `CreatedAt` descending, then `Id`.
+   `Restrict`. An Admin can restore an archived course to Draft. The only hard delete is for an empty
+   Draft (FR-014a): the handler checks `HasContentAsync`, and the foreign keys from sessions and
+   enrollments are `Restrict`, so the database refuses a delete that races with new content.
+6. **Archiving and session changes can't both win (FR-006a).** `CourseSession` has an `xmin` row
+   version. The archive handler loads the sessions tracked (`GetByCourseForUpdateAsync`), cancels the
+   Scheduled ones and archives the course in one save. If a session changed after it was read, the save
+   throws `ConcurrencyConflictException` and the handler returns `ConcurrentChange` (409).
+7. **Paging is stable.** Courses are ordered by `CreatedAt` descending, then `Id`.
    `TotalPages = ceil(TotalCount / PageSize)`.
-7. **The status is sent as a string** (`course.Status.ToString()`), which matches the frontend type
+8. **The status is sent as a string** (`course.Status.ToString()`), which matches the frontend type
    `'Draft' | 'Published' | 'Archived'`.
-8. **Teacher validity is checked through Identity.** `ITeacherValidator` keeps `UserManager` out of
-   the Application layer.
+9. **Teacher validity is checked through Identity.** `ITeacherValidator` keeps `UserManager` out of
+   the Application layer, and both create and reassign use it.
 
-## Planned Changes (open gaps, tasks T033–T075)
+## Delivered Changes (tasks T033–T069)
 
-These close the spec's Known Gaps 1–16. All routes constrain the ID with `{id:guid}`.
+These closed the spec's Known Gaps 1–7 and 9–14, and most of 15. All routes constrain the ID with `{id:guid}`.
 
 | Use case | Folder under `Application/Courses/UseCases/` | Route | Policy | Errors → HTTP |
 |----------|-----------------------------------------------|-------|--------|---------------|
@@ -143,46 +167,28 @@ These close the spec's Known Gaps 1–16. All routes constrain the ID with `{id:
 | ReassignCourseTeacher (new) | `Commands/ReassignCourseTeacher/` | `PUT /api/courses/{id:guid}/teacher` | AdminOnly | `InvalidTeacher` 400, `Forbidden` 403, `NotFound` 404, `Archived` 409 |
 | GetCourses, GetCourseById (changed) | `Queries/` | unchanged | AuthenticatedUser | Students also see courses with an Active enrollment |
 
-**Domain** (`Course.cs`): `Restore(updatedAt)`, which is the only method allowed on an Archived course;
-`EnsureCanBeDeleted()`, Draft only; `ReassignTeacher(teacherId, updatedAt)`, not when Archived.
-
-**Repository** (`ICourseRepository`, `CourseRepository`):
-- `ICourseSessionRepository.GetByCourseForUpdateAsync`: tracked. Archive needs it, because
-  `GetByCourseAsync` is `AsNoTracking`.
-- `HasContentAsync`: sessions or enrollments, plus materials once 012 exists.
-- `Remove`.
-- `GetPageAsync`: the student filter changes from `status` to `visibleToStudentId` (Published, or an Active
-  enrollment).
-
-**Archive race (FR-006a)**: a session started while the course is being archived could otherwise leave an
-Archived course with a Live session.
-- `CourseSession` gets an optimistic concurrency token: PostgreSQL `xmin`, mapped with `IsRowVersion()`.
-- `EducationPlatformDbContext.SaveChangesAsync` translates `DbUpdateConcurrencyException` into
-  `Application/Common/Exceptions/ConcurrencyConflictException`, as it already does for
-  `UniqueConstraintViolationException`.
-- The archive handler catches it and returns `ConcurrentChange` (409). Whichever save comes second fails, so
-  the two outcomes are "archived with the session Cancelled" or "the session is Live and archiving is refused".
-
-**Schema**: migration `AddCourseSessionConcurrencyToken`. It changes the model snapshot only, because `xmin`
-is a system column. There are no table changes.
+**Schema**: migration `AddCourseSessionConcurrencyToken`. Because `xmin` is a system column, EF writes an
+`AddColumn` in the migration's C#, but the Npgsql SQL generator skips it: the script is only the history
+insert, and no table changes.
 
 **Outside this feature**:
-- 003 T042 (session commands refuse archived courses) lands with the archive change.
-- Until 003 catches `ConcurrencyConflictException`, a session command that loses the race returns 500.
-  No data is overwritten.
-- Invitations (FR-019) wait on 008. The materials check waits on 012.
+- 003 T042 and T049 (done 2026-12-05): session commands refuse an Archived course with 409 "Course is
+  archived.", and a session command that loses the archive race answers 409 `ConcurrentChange` instead of
+  500. This closed spec Gap 18.
+- A delete that races with a new session or enrollment returns 500 instead of 409 (spec Gap 17).
+- Invitations (FR-019, T055) wait on 008. The materials check in `HasContentAsync` waits on 012.
 
 ## Complexity Assessment
 
-- **Low to moderate.** 7 use cases with identical authorization and status checks. The only
-  outside dependency is the Identity lookup on create.
+- **Moderate.** 10 use cases, most with the same authorization and status checks. Outside dependencies
+  are the Identity lookup (create, reassign), the session repository (archive) and the enrollment
+  repository (student visibility).
 - **Duplication.** The "authenticated → load → owner-or-admin → status check" sequence is repeated
-  in four command handlers. It hasn't been pulled into shared code yet; this is a possible
+  in six command handlers. It hasn't been pulled into shared code yet; this is a possible
   refactoring, not a requirement.
 
 ## Complexity Tracking
 
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |-----------|------------|-------------------------------------|
-| `CreateCourseResult` with a `string` error (Principle III) | Not justified. It came before the `Error` enum pattern was adopted. | — tracked as Gap 1 / tasks T037–T039 |
 | `GetCourseById` returns `Course?`, and `GetCourses` has no `Error` enum (Principle III) | These are read-only queries whose only failure is "not visible to you". That failure must look exactly like "doesn't exist" (404, Decision 2), and `null` says exactly that. | A `GetCourseByIdError` with a single `NotFound` value adds a type and a Result wrapper but no information. The list can't fail: a user with no role gets an empty page. |

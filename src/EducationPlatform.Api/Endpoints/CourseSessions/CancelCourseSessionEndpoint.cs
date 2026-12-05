@@ -42,6 +42,14 @@ public sealed class CancelCourseSessionEndpoint(ISender sender)
                     await Send.ErrorsAsync(409, ct);
                     return;
 
+                case CancelCourseSessionError.CourseArchived:
+                    await CourseSessionConflicts.SendCourseArchivedAsync(HttpContext, ct);
+                    return;
+
+                case CancelCourseSessionError.ConcurrentChange:
+                    await CourseSessionConflicts.SendConcurrentChangeAsync(HttpContext, ct);
+                    return;
+
                 default:
                     throw new InvalidOperationException(
                         $"Unexpected cancel course session error: {result.Error}");

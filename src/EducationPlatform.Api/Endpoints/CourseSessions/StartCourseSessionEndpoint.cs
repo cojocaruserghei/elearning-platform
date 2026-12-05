@@ -42,6 +42,14 @@ public sealed class StartCourseSessionEndpoint(ISender sender)
                     await Send.ErrorsAsync(409, ct);
                     return;
 
+                case StartCourseSessionError.CourseArchived:
+                    await CourseSessionConflicts.SendCourseArchivedAsync(HttpContext, ct);
+                    return;
+
+                case StartCourseSessionError.ConcurrentChange:
+                    await CourseSessionConflicts.SendConcurrentChangeAsync(HttpContext, ct);
+                    return;
+
                 default:
                     throw new InvalidOperationException(
                         $"Unexpected start course session error: {result.Error}");

@@ -2,7 +2,7 @@ using FluentValidation;
 
 namespace EducationPlatform.Application.Courses.UseCases.Commands.CreateCourse;
 
-public class CreateCourseCommandValidator : AbstractValidator<CreateCourseCommand>
+public sealed class CreateCourseCommandValidator : AbstractValidator<CreateCourseCommand>
 {
     public CreateCourseCommandValidator()
     {

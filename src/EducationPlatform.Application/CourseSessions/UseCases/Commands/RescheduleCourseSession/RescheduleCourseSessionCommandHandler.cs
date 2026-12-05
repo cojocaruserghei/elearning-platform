@@ -1,3 +1,4 @@
+using EducationPlatform.Application.Common.Exceptions;
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
@@ -62,6 +63,12 @@ public sealed class RescheduleCourseSessionCommandHandler(
                 RescheduleCourseSessionError.SessionDoesNotBelongToCourse);
         }
 
+        if (course.Status == CourseStatus.Archived)
+        {
+            return RescheduleCourseSessionResult.Failure(
+                RescheduleCourseSessionError.CourseArchived);
+        }
+
         if (session.Status != CourseSessionStatus.Scheduled)
         {
             return RescheduleCourseSessionResult.Failure(
@@ -73,7 +80,17 @@ public sealed class RescheduleCourseSessionCommandHandler(
             request.EndsAt,
             timeProvider.GetUtcNow());
 
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        catch (ConcurrencyConflictException)
+        {
+            // The session or its course changed after it was read (for example, the course was
+            // archived and its sessions cancelled); nothing was saved.
+            return RescheduleCourseSessionResult.Failure(
+                RescheduleCourseSessionError.ConcurrentChange);
+        }
 
         return RescheduleCourseSessionResult.Success();
     }

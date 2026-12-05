@@ -1,3 +1,4 @@
+using EducationPlatform.Application.Common.Exceptions;
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
@@ -65,6 +66,12 @@ public sealed class StartCourseSessionCommandHandler(
                 StartCourseSessionError.SessionDoesNotBelongToCourse);
         }
 
+        if (course.Status == CourseStatus.Archived)
+        {
+            return StartCourseSessionResult.Failure(
+                StartCourseSessionError.CourseArchived);
+        }
+
         if (session.Status != CourseSessionStatus.Scheduled)
         {
             return StartCourseSessionResult.Failure(
@@ -83,7 +90,17 @@ public sealed class StartCourseSessionCommandHandler(
             classroom,
             cancellationToken);
 
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        catch (ConcurrencyConflictException)
+        {
+            // The session or its course changed after it was read (for example, the course was
+            // archived and its sessions cancelled); nothing was saved.
+            return StartCourseSessionResult.Failure(
+                StartCourseSessionError.ConcurrentChange);
+        }
 
         return StartCourseSessionResult.Success();
     }

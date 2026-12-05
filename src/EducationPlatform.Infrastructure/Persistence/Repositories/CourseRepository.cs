@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EducationPlatform.Infrastructure.Persistence.Repositories;
 
-public class CourseRepository(
+public sealed class CourseRepository(
         EducationPlatformDbContext dbContext
     ) : ICourseRepository
 {

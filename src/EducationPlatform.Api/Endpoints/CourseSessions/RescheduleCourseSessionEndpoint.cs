@@ -49,6 +49,14 @@ public sealed class RescheduleCourseSessionEndpoint(ISender sender)
                         ct);
                     return;
 
+                case RescheduleCourseSessionError.CourseArchived:
+                    await CourseSessionConflicts.SendCourseArchivedAsync(HttpContext, ct);
+                    return;
+
+                case RescheduleCourseSessionError.ConcurrentChange:
+                    await CourseSessionConflicts.SendConcurrentChangeAsync(HttpContext, ct);
+                    return;
+
                 default:
                     throw new InvalidOperationException(
                         $"Unexpected reschedule course session error: {result.Error}");

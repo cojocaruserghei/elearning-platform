@@ -48,6 +48,14 @@ public sealed class CompleteCourseSessionEndpoint(
                     await Send.ErrorsAsync(409, ct);
                     return;
 
+                case CompleteCourseSessionError.CourseArchived:
+                    await CourseSessionConflicts.SendCourseArchivedAsync(HttpContext, ct);
+                    return;
+
+                case CompleteCourseSessionError.ConcurrentChange:
+                    await CourseSessionConflicts.SendConcurrentChangeAsync(HttpContext, ct);
+                    return;
+
                 default:
                     throw new InvalidOperationException(
                         $"Unexpected complete course session error: {result.Error}");

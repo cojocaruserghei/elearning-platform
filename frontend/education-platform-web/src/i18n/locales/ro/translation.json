@@ -59,7 +59,20 @@
     "updated": "Actualizat",
     "viewCourse": "Vezi cursul",
     "noCourses": "Nu au fost găsite cursuri",
-    "emptyDescription": "Nu există cursuri care să corespundă căutării sau filtrului."
+    "emptyDescription": "Nu există cursuri care să corespundă căutării sau filtrului.",
+    "totalCourses": "Total cursuri: {{count}}",
+    "noDescription": "Nicio descriere furnizată",
+    "updatedAt": "Actualizat {{date}}",
+    "title": "Cursuri",
+    "description": "Răsfoiește și gestionează cursurile tale.",
+    "pagination": "Pagina {{currentPage}} din {{totalPages}}",
+    "detailsDescription": "Vezi informațiile și detaliile cursului.",
+    "backToCourses": "Înapoi la cursuri",
+    "courseInformation": "Informații despre curs",
+    "courseTitle": "Titlu",
+    "courseDescription": "Descriere",
+    "createdAt": "Creat",
+    "updatedAtLabel": "Ultima actualizare"
   }
 
 

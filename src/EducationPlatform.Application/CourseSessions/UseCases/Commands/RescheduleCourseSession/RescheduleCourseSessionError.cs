@@ -6,5 +6,7 @@ public enum RescheduleCourseSessionError
     CourseNotFound,
     SessionNotFound,
     SessionDoesNotBelongToCourse,
-    SessionCannotBeRescheduled
+    SessionCannotBeRescheduled,
+    CourseArchived,
+    ConcurrentChange
 }

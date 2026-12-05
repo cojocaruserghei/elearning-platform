@@ -47,6 +47,14 @@ public sealed class UpdateCourseSessionDetailsEndpoint(ISender sender)
                     await Send.ErrorsAsync(409, ct);
                     return;
 
+                case UpdateCourseSessionDetailsError.CourseArchived:
+                    await CourseSessionConflicts.SendCourseArchivedAsync(HttpContext, ct);
+                    return;
+
+                case UpdateCourseSessionDetailsError.ConcurrentChange:
+                    await CourseSessionConflicts.SendConcurrentChangeAsync(HttpContext, ct);
+                    return;
+
                 default:
                     throw new InvalidOperationException(
                         $"Unexpected update course session error: {result.Error}");

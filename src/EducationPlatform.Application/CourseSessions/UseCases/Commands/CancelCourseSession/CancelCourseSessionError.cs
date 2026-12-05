@@ -6,5 +6,7 @@ public enum CancelCourseSessionError
     CourseNotFound,
     SessionNotFound,
     SessionDoesNotBelongToCourse,
-    SessionCannotBeCancelled
+    SessionCannotBeCancelled,
+    CourseArchived,
+    ConcurrentChange
 }

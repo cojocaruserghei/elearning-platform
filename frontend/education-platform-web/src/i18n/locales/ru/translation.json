@@ -58,7 +58,20 @@
     "updated": "Обновлено",
     "viewCourse": "Открыть курс",
     "noCourses": "Курсы не найдены",
-    "emptyDescription": "Нет курсов, соответствующих вашему поиску или фильтру."
+    "emptyDescription": "Нет курсов, соответствующих вашему поиску или фильтру.",
+    "totalCourses": "Всего курсов: {{count}}",
+    "noDescription": "Описание отсутствует",
+    "updatedAt": "Обновлено {{date}}",
+    "title": "Курсы",
+    "description": "Просматривайте курсы и управляйте ими.",
+    "pagination": "Страница {{currentPage}} из {{totalPages}}",
+    "detailsDescription": "Информация и подробности о курсе.",
+    "backToCourses": "Назад к курсам",
+    "courseInformation": "Информация о курсе",
+    "courseTitle": "Название",
+    "courseDescription": "Описание",
+    "createdAt": "Создан",
+    "updatedAtLabel": "Последнее обновление"
   }
 
 

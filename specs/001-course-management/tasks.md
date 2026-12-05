@@ -140,7 +140,7 @@ instead."
 - [X] T040 [P] [US2] Validator tests (empty `Id` fails, valid passes) in tests/EducationPlatform.UnitTests/Application/Courses/ArchiveCourseCommandValidatorTests.cs and UnpublishCourseCommandValidatorTests.cs (Gap 5)
 - [X] T041 [P] [US2] Archive handler tests: a Live session → `SessionLive` and nothing saved; Scheduled sessions become Cancelled with `updatedAt` from `TimeProvider`; Completed and Cancelled sessions are untouched; one `SaveChangesAsync` call; `SaveChangesAsync` throwing `ConcurrencyConflictException` → `ConcurrentChange` (FR-006a, Gap 11) in tests/EducationPlatform.UnitTests/Application/Courses/ArchiveCourseCommandHandlerTests.cs
 - [X] T042 [P] [US2] Domain tests for `Course.Restore` (Archived → Draft and `updatedAt` set; Draft or Published throws) and for the delete guard `Course.EnsureCanBeDeleted` (only Draft) in tests/EducationPlatform.UnitTests/Domain/Entities/CourseTests.cs
-- [X] T043 [P] [US2] Restore handler tests: Admin restores → Draft; Teacher, even the owner → `Forbidden`; unauthenticated → `Forbidden`; missing → `NotFound`; not Archived → `InvalidStatus`; sessions and enrollments are not touched (FR-007a) in tests/EducationPlatform.UnitTests/Application/Courses/RestoreCourseCommandHandlerTests.cs
+- [X] T043 [P] [US2] Restore handler tests: Admin restores → Draft; Teacher, even the owner → `Forbidden`; unauthenticated → `Forbidden`; missing → `NotFound`; not Archived → `InvalidStatus`; sessions and enrollments are not touched (FR-007a; holds by construction, since the handler has no session or enrollment dependency, so there is no assertion for it) in tests/EducationPlatform.UnitTests/Application/Courses/RestoreCourseCommandHandlerTests.cs
 - [X] T044 [P] [US2] Delete handler tests: owner or Admin deletes an empty Draft; Published or Archived → `InvalidStatus`; has sessions or enrollments → `HasContent`; another teacher → `Forbidden`; missing → `NotFound` (FR-014a) in tests/EducationPlatform.UnitTests/Application/Courses/DeleteCourseCommandHandlerTests.cs
 
 ### Implementation for User Story 2
@@ -232,12 +232,12 @@ After withdrawing → 404.
 
 ## Phase 14: Polish & Quality Gates
 
-- [ ] T070 [P] Seal `UpdateCourseDetailsCommandHandler`, `CreateCourseCommandValidator` and `CourseRepository` in their files under src/EducationPlatform.Application/Courses/UseCases/Commands/ and src/EducationPlatform.Infrastructure/Persistence/Repositories/ (Gap 6)
-- [ ] T071 [P] Add the 13 missing `courses.*` keys (including `title`, `description`, `pagination`, `backToCourses`) to frontend/education-platform-web/src/i18n/locales/ro/translation.json and ru/translation.json (Gap 9)
-- [ ] T072 Update specs/001-course-management/spec.md (mark fixed Known Gaps, drop "not implemented yet" notes, fix the restore and reassign routes in API Surface, add Delete) and specs/001-course-management/plan.md (Constitution Check III, IV, VI; source tree; test counts)
-- [ ] T073 Run the gates: `dotnet format EducationPlatform.slnx --verify-no-changes`, `dotnet build EducationPlatform.slnx`, unit tests, architecture tests, and `dotnet test tests/EducationPlatform.IntegrationTests/EducationPlatform.IntegrationTests.csproj`
-- [ ] T074 [P] `npm run lint` and `npm run build` in frontend/education-platform-web (for T071)
-- [ ] T075 Check the stories' Independent Tests through Swagger against the running API with the seeded Admin, Teacher and Student users
+- [X] T070 [P] Seal `UpdateCourseDetailsCommandHandler`, `CreateCourseCommandValidator` and `CourseRepository` in their files under src/EducationPlatform.Application/Courses/UseCases/Commands/ and src/EducationPlatform.Infrastructure/Persistence/Repositories/ (Gap 6). *Also sealed `GetCourseByIdEndpoint`, which the constitution requires and the gap list missed.*
+- [X] T071 [P] Add the 13 missing `courses.*` keys (including `title`, `description`, `pagination`, `backToCourses`) to frontend/education-platform-web/src/i18n/locales/ro/translation.json and ru/translation.json (Gap 9)
+- [X] T072 Update specs/001-course-management/spec.md (mark fixed Known Gaps, drop "not implemented yet" notes, fix the restore and reassign routes in API Surface, add Delete) and specs/001-course-management/plan.md (Constitution Check III, IV, VI; source tree; test counts)
+- [X] T073 Run the gates: `dotnet format EducationPlatform.slnx --verify-no-changes`, `dotnet build EducationPlatform.slnx`, unit tests, architecture tests, and `dotnet test tests/EducationPlatform.IntegrationTests/EducationPlatform.IntegrationTests.csproj`
+- [X] T074 [P] `npm run lint` and `npm run build` in frontend/education-platform-web (for T071)
+- [X] T075 Check the stories' Independent Tests through Swagger against the running API with the seeded Admin, Teacher and Student users *(Done 2026-12-05 with scripted HTTP calls instead of Swagger, using the development users from User Secrets: all five stories pass.)*
 
 ---
 
@@ -256,8 +256,10 @@ After withdrawing → 404.
 
 ### Outside this feature
 
-- T047 lands together with 003 T042 (`CourseArchived` errors on session commands), so a course is never
-  archived with a session left stuck.
+- 003 T042 (`CourseArchived` errors on session commands) was planned to land with T047, but T047 shipped
+  first and that was safe: after archiving, every session is Completed or Cancelled, and the domain refuses
+  changes to those. 003 T042 and T049 landed on 2026-12-05: clearer 409s for archived courses, and a 409
+  instead of 500 when a session command loses the archive race (spec Gap 18, resolved).
 - T050's materials check needs 012; until 012 exists, check sessions and enrollments only.
 - T055 needs 008's `CourseInvitation` and lands with 008.
 - Course management screens (create, edit, publish, unpublish, archive, restore, delete, reassign) are
@@ -313,8 +315,8 @@ Task: "Delete handler tests in UT/Application/Courses/DeleteCourseCommandHandler
 
 - [P] tasks touch different files and depend on no unfinished task.
 - Work on a `feature/<snake_case_name>` branch. The pre-commit hook runs `dotnet format`.
-- The only migration is T046's `AddCourseSessionConcurrencyToken`, which changes the model snapshot only
-  (`xmin` already exists on every PostgreSQL row). Delete, restore and reassign use existing columns, and the
+- The only migration is T046's `AddCourseSessionConcurrencyToken`. Its C# has an `AddColumn` for `xmin`, but the
+  generated SQL doesn't change the table (`xmin` already exists on every PostgreSQL row). Delete, restore and reassign use existing columns, and the
   visibility rule reads the existing `Enrollments` table.
 - The concurrency token also protects 003's session commands. Until 003 catches `ConcurrencyConflictException`,
   a session command that loses the race fails with 500 instead of 409, but no data is overwritten.

@@ -5,7 +5,7 @@ using MediatR;
 
 namespace EducationPlatform.Api.Endpoints.Courses;
 
-public class GetCourseByIdEndpoint(ISender sender)
+public sealed class GetCourseByIdEndpoint(ISender sender)
 : Endpoint<GetCourseByIdRequest, GetCourseByIdResponse>
 {
     public override async Task HandleAsync(GetCourseByIdRequest req, CancellationToken ct)

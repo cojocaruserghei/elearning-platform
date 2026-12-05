@@ -5,7 +5,7 @@ using MediatR;
 
 namespace EducationPlatform.Application.Courses.UseCases.Commands.UpdateCourseDetails;
 
-public class UpdateCourseDetailsCommandHandler(
+public sealed class UpdateCourseDetailsCommandHandler(
         IUnitOfWork unitOfWork,
         ICourseRepository courseRepository,
         ICurrentUser currentUser,

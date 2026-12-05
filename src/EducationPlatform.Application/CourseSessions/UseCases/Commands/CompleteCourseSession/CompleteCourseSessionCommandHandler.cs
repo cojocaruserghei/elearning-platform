@@ -1,3 +1,4 @@
+using EducationPlatform.Application.Common.Exceptions;
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.Common.Jobs;
 using EducationPlatform.Application.CourseSessions.Interfaces;
@@ -71,6 +72,12 @@ public sealed class CompleteCourseSessionCommandHandler(
                 CompleteCourseSessionError.SessionDoesNotBelongToCourse);
         }
 
+        if (course.Status == CourseStatus.Archived)
+        {
+            return CompleteCourseSessionResult.Failure(
+                CompleteCourseSessionError.CourseArchived);
+        }
+
         if (session.Status != CourseSessionStatus.Live)
         {
             return CompleteCourseSessionResult.Failure(
@@ -94,7 +101,17 @@ public sealed class CompleteCourseSessionCommandHandler(
                 now.Add(RoomDeletionDelay));
         }
 
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        catch (ConcurrencyConflictException)
+        {
+            // The session or its course changed after it was read (for example, the course was
+            // archived and its sessions cancelled); nothing was saved.
+            return CompleteCourseSessionResult.Failure(
+                CompleteCourseSessionError.ConcurrentChange);
+        }
 
         if (classroom is not null)
         {

@@ -6,5 +6,7 @@ public enum UpdateCourseSessionDetailsError
     CourseNotFound,
     SessionNotFound,
     SessionDoesNotBelongToCourse,
-    SessionCannotBeUpdated
+    SessionCannotBeUpdated,
+    CourseArchived,
+    ConcurrentChange
 }
