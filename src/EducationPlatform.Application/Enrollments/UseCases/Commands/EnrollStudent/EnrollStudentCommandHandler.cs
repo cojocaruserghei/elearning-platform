@@ -62,6 +62,13 @@ public sealed class EnrollStudentCommandHandler(
                     EnrollStudentError.AlreadyEnrolled);
             }
 
+            // FR-006c: only staff can lift a removal block.
+            if (existingEnrollment.IsBlocked)
+            {
+                return EnrollStudentResult.Failure(
+                    EnrollStudentError.RemovedByStaff);
+            }
+
             existingEnrollment.Reactivate(now);
 
             await unitOfWork.SaveChangesAsync(cancellationToken);

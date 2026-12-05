@@ -57,6 +57,10 @@ public sealed class EnrollStudentEndpointTests
             StatusCodes.Status201Created,
             endpoint.HttpContext.Response.StatusCode);
 
+        Assert.Equal(
+            $"/api/courses/{courseId}/enrollments/me",
+            endpoint.HttpContext.Response.Headers.Location.ToString());
+
         responseBody.Position = 0;
 
         var response = await JsonSerializer.DeserializeAsync<EnrollmentResponse>(
@@ -70,6 +74,7 @@ public sealed class EnrollStudentEndpointTests
         Assert.Equal(studentId, response.StudentId);
         Assert.Equal(EnrollmentStatus.Active.ToString(), response.Status);
         Assert.Equal(Now, response.EnrolledAt);
+        Assert.Null(response.WithdrawnAt);
 
         sender.Verify(
             x => x.Send(
@@ -143,6 +148,10 @@ public sealed class EnrollStudentEndpointTests
         EnrollStudentError.AlreadyEnrolled,
         "Already enrolled.",
         "You are already enrolled in this course.")]
+    [InlineData(
+        EnrollStudentError.RemovedByStaff,
+        "You were removed from this course.",
+        "Ask the course's teacher or an administrator to let you enroll again.")]
     public async Task Handle_ConflictOccurs_ReturnsConflictWithProblemDetails(
         EnrollStudentError error,
         string expectedTitle,

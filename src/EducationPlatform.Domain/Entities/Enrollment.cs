@@ -20,6 +20,14 @@ public sealed class Enrollment
 
     public DateTimeOffset? WithdrawnAt { get; private set; }
 
+    /// <summary>
+    /// The teacher or admin who removed the student (FR-006b). While set, the student can't enroll again
+    /// by themselves (FR-006c).
+    /// </summary>
+    public Guid? RemovedBy { get; private set; }
+
+    public bool IsBlocked => RemovedBy is not null;
+
     public Course Course { get; private set; } = null!;
 
     public static Enrollment Create(
@@ -58,11 +66,38 @@ public sealed class Enrollment
         WithdrawnAt = withdrawnAt;
     }
 
+    public void RemoveByStaff(Guid removedBy, DateTimeOffset withdrawnAt)
+    {
+        if (removedBy == Guid.Empty)
+        {
+            throw new ArgumentException("A removal must record who removed the student.", nameof(removedBy));
+        }
+
+        Withdraw(withdrawnAt);
+        RemovedBy = removedBy;
+    }
+
+    public void LiftRemovalBlock()
+    {
+        if (!IsBlocked)
+        {
+            throw new InvalidOperationException("Only enrollments removed by staff can be unblocked.");
+        }
+
+        RemovedBy = null;
+    }
+
     public void Reactivate(DateTimeOffset enrolledAt)
     {
         if (Status != EnrollmentStatus.Withdrawn)
         {
             throw new InvalidOperationException("Only withdrawn enrollments can be reactivated.");
+        }
+
+        if (IsBlocked)
+        {
+            throw new InvalidOperationException(
+                "A student removed by staff can't enroll again until the block is lifted.");
         }
 
         Status = EnrollmentStatus.Active;

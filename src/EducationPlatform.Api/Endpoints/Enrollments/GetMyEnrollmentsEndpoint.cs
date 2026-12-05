@@ -18,34 +18,33 @@ public sealed class GetMyEnrollmentsEndpoint(ISender sender)
         GetMyEnrollmentsRequest request,
         CancellationToken ct)
     {
-        try
-        {
-            var result = await sender.Send(
-                new GetMyEnrollmentsQuery(
-                    request.PageNumber,
-                    request.PageSize),
-                ct);
+        var result = await sender.Send(
+            new GetMyEnrollmentsQuery(
+                request.PageNumber,
+                request.PageSize),
+            ct);
 
-            var response = new GetMyEnrollmentsResponse(
-                result.Items.Select(item => new MyEnrollmentResponse(
-                    item.Enrollment.Id,
-                    item.Enrollment.CourseId,
-                    item.Enrollment.Status.ToString(),
-                    item.Enrollment.EnrolledAt,
-                    item.Enrollment.WithdrawnAt,
-                    item.CourseTitle,
-                    item.CourseDescription)).ToList(),
-                result.TotalCount,
-                result.PageNumber,
-                result.PageSize,
-                (int)Math.Ceiling(
-                    (double)result.TotalCount / result.PageSize));
-
-            await Send.OkAsync(response, ct);
-        }
-        catch (UnauthorizedAccessException)
+        if (!result.Succeeded)
         {
-            await Send.ForbiddenAsync(ct);
+            switch (result.Error)
+            {
+                case GetMyEnrollmentsError.Forbidden:
+                    await Send.ForbiddenAsync(ct);
+                    return;
+
+                default:
+                    throw new InvalidOperationException(
+                        $"Unexpected my-enrollments error: {result.Error}");
+            }
         }
+
+        var response = new GetMyEnrollmentsResponse(
+            result.Items!.Select(MyEnrollmentResponse.From).ToList(),
+            result.TotalCount,
+            result.PageNumber,
+            result.PageSize,
+            result.TotalPages);
+
+        await Send.OkAsync(response, ct);
     }
 }

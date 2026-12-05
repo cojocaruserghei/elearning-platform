@@ -4,5 +4,6 @@ public enum WithdrawEnrollmentError
 {
     Forbidden,
     NotFound,
-    AlreadyWithdrawn
+    AlreadyWithdrawn,
+    CourseArchived
 }

@@ -17,8 +17,8 @@ public sealed class GetMyEnrollmentsQueryHandler(
             currentUser.UserId is null ||
             !currentUser.IsInRole("Student"))
         {
-            throw new UnauthorizedAccessException(
-                "Only authenticated students can access their enrollments.");
+            return GetMyEnrollmentsResult.Failure(
+                GetMyEnrollmentsError.Forbidden);
         }
 
         var (items, totalCount) = await enrollmentRepository.GetByStudentAsync(
@@ -27,7 +27,7 @@ public sealed class GetMyEnrollmentsQueryHandler(
             request.PageSize,
             cancellationToken);
 
-        return new GetMyEnrollmentsResult(
+        return GetMyEnrollmentsResult.Success(
             items,
             totalCount,
             request.PageNumber,

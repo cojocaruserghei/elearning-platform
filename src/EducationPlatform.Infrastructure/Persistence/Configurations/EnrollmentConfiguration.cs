@@ -33,6 +33,11 @@ public sealed class EnrollmentConfiguration : IEntityTypeConfiguration<Enrollmen
         builder.Property(enrollment => enrollment.WithdrawnAt)
             .HasColumnType("timestamp with time zone");
 
+        // No foreign key: the remover is audit data, and Identity users are never deleted.
+        builder.Property(enrollment => enrollment.RemovedBy);
+
+        builder.Ignore(enrollment => enrollment.IsBlocked);
+
         // One enrollment record per student and course.
         builder.HasIndex(enrollment => new
         {

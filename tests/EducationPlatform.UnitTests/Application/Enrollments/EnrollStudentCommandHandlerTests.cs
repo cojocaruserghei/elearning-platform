@@ -302,6 +302,34 @@ public sealed class EnrollStudentCommandHandlerTests
             Times.Once);
     }
 
+    [Fact]
+    public async Task Handle_StudentRemovedByStaff_ReturnsRemovedByStaffAndKeepsBlock()
+    {
+        var studentId = Guid.NewGuid();
+        var course = CreatePublishedCourse();
+
+        var existingEnrollment = Enrollment.Create(course.Id, studentId, Now.AddDays(-10));
+        existingEnrollment.RemoveByStaff(Guid.NewGuid(), Now.AddDays(-5));
+
+        var (handler, enrollmentRepository, unitOfWork) =
+            CreateHandler(
+                course,
+                studentId,
+                ["Student"],
+                existingEnrollment);
+
+        var result = await handler.Handle(
+            new EnrollStudentCommand(course.Id),
+            CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(EnrollStudentError.RemovedByStaff, result.Error);
+        Assert.Equal(EnrollmentStatus.Withdrawn, existingEnrollment.Status);
+        Assert.True(existingEnrollment.IsBlocked);
+
+        VerifyNotSaved(enrollmentRepository, unitOfWork);
+    }
+
     private static Course CreateCourse(CourseStatus status)
     {
         var course = Course.Create(

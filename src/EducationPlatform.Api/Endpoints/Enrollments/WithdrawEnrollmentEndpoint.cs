@@ -48,6 +48,19 @@ public sealed class WithdrawEnrollmentEndpoint(ISender sender)
                         ct);
                     return;
 
+                case WithdrawEnrollmentError.CourseArchived:
+                    HttpContext.Response.StatusCode = StatusCodes.Status409Conflict;
+
+                    await HttpContext.Response.WriteAsJsonAsync(
+                        new ProblemDetails
+                        {
+                            Status = StatusCodes.Status409Conflict,
+                            Title = "Course is archived.",
+                            Detail = "You can't withdraw from a course that has been archived."
+                        },
+                        ct);
+                    return;
+
                 default:
                     throw new InvalidOperationException(
                         $"Unexpected withdrawal error: {result.Error}");

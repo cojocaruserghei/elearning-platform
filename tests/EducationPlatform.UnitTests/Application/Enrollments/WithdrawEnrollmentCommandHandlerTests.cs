@@ -1,4 +1,5 @@
 using EducationPlatform.Application.Common.Interfaces;
+using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.Enrollments.Interfaces;
 using EducationPlatform.Application.Enrollments.UseCases.Commands.WithdrawEnrollment;
 using EducationPlatform.Domain.Entities;
@@ -10,6 +11,7 @@ namespace EducationPlatform.UnitTests.Application.Enrollments;
 public sealed class WithdrawEnrollmentCommandHandlerTests
 {
     private readonly Mock<ICurrentUser> _currentUser = new();
+    private readonly Mock<ICourseRepository> _courseRepository = new();
     private readonly Mock<IEnrollmentRepository> _enrollmentRepository = new();
     private readonly Mock<IUnitOfWork> _unitOfWork = new();
     private readonly FixedTimeProvider _timeProvider;
@@ -28,8 +30,11 @@ public sealed class WithdrawEnrollmentCommandHandlerTests
     {
         _timeProvider = new FixedTimeProvider(Now);
 
+        SetupCourse(CourseStatus.Published);
+
         _handler = new WithdrawEnrollmentCommandHandler(
             _currentUser.Object,
+            _courseRepository.Object,
             _enrollmentRepository.Object,
             _unitOfWork.Object,
             _timeProvider);
@@ -201,6 +206,70 @@ public sealed class WithdrawEnrollmentCommandHandlerTests
                 StudentId,
                 It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Theory]
+    [InlineData(CourseStatus.Draft)]
+    [InlineData(CourseStatus.Published)]
+    public async Task Handle_CourseNotArchived_AllowsWithdrawal(CourseStatus status)
+    {
+        // Arrange
+        var enrollment = Enrollment.Create(CourseId, StudentId, Now.AddDays(-5));
+
+        SetupAuthenticatedStudent();
+        SetupEnrollment(enrollment);
+        SetupCourse(status);
+
+        // Act
+        var result = await _handler.Handle(
+            new WithdrawEnrollmentCommand(CourseId),
+            CancellationToken.None);
+
+        // Assert
+        Assert.True(result.Succeeded);
+        Assert.Equal(EnrollmentStatus.Withdrawn, enrollment.Status);
+    }
+
+    [Fact]
+    public async Task Handle_CourseIsArchived_ReturnsCourseArchivedAndKeepsEnrollmentActive()
+    {
+        // Arrange
+        var enrollment = Enrollment.Create(CourseId, StudentId, Now.AddDays(-5));
+
+        SetupAuthenticatedStudent();
+        SetupEnrollment(enrollment);
+        SetupCourse(CourseStatus.Archived);
+
+        // Act
+        var result = await _handler.Handle(
+            new WithdrawEnrollmentCommand(CourseId),
+            CancellationToken.None);
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.Equal(WithdrawEnrollmentError.CourseArchived, result.Error);
+        Assert.Equal(EnrollmentStatus.Active, enrollment.Status);
+        Assert.Null(enrollment.WithdrawnAt);
+
+        VerifySaveChanges(Times.Never());
+    }
+
+    private void SetupCourse(CourseStatus status)
+    {
+        var course = Course.Create("Course", null, Guid.NewGuid(), Now.AddDays(-30));
+
+        if (status == CourseStatus.Published)
+        {
+            course.Publish(Now.AddDays(-20));
+        }
+        else if (status == CourseStatus.Archived)
+        {
+            course.Archive(Now.AddDays(-1));
+        }
+
+        _courseRepository
+            .Setup(repository => repository.GetByIdAsync(CourseId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(course);
     }
 
     private void SetupAuthenticatedStudent()

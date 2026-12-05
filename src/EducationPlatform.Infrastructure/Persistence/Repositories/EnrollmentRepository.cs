@@ -43,10 +43,60 @@ public sealed class EnrollmentRepository(
             .Select(enrollment => new EnrollmentWithCourse(
                 enrollment,
                 enrollment.Course.Title,
-                enrollment.Course.Description))
+                enrollment.Course.Description,
+                enrollment.Course.Status))
             .ToListAsync(cancellationToken);
 
         return (items, totalCount);
+    }
+
+    public async Task<(IReadOnlyList<CourseRosterEntry> Items, int TotalCount)>
+        GetRosterAsync(
+            Guid courseId,
+            int pageNumber,
+            int pageSize,
+            CancellationToken cancellationToken = default)
+    {
+        var query =
+            from enrollment in dbContext.Enrollments.AsNoTracking()
+            join student in dbContext.Users.AsNoTracking()
+                on enrollment.StudentId equals student.Id
+            where enrollment.CourseId == courseId
+            select new { enrollment, student };
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        // Active first, then by name; the ID keeps paging stable when names repeat.
+        var items = await query
+            .OrderBy(row => row.enrollment.Status)
+            .ThenBy(row => row.student.DisplayName)
+            .ThenBy(row => row.enrollment.Id)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .Select(row => new CourseRosterEntry(
+                row.enrollment.StudentId,
+                row.student.DisplayName,
+                row.student.Email,
+                row.enrollment.Status,
+                row.enrollment.EnrolledAt,
+                row.enrollment.WithdrawnAt,
+                row.enrollment.RemovedBy != null))
+            .ToListAsync(cancellationToken);
+
+        return (items, totalCount);
+    }
+
+    public Task<bool> IsStudentLinkedToTeacherAsync(
+        Guid studentId,
+        Guid teacherId,
+        CancellationToken cancellationToken = default)
+    {
+        return dbContext.Enrollments
+            .AnyAsync(
+                enrollment =>
+                    enrollment.StudentId == studentId &&
+                    enrollment.Course.TeacherId == teacherId,
+                cancellationToken);
     }
 
     public async Task AddAsync(

@@ -62,6 +62,19 @@ public sealed class EnrollStudentEndpoint(ISender sender)
                         ct);
                     return;
 
+                case EnrollStudentError.RemovedByStaff:
+                    HttpContext.Response.StatusCode = StatusCodes.Status409Conflict;
+
+                    await HttpContext.Response.WriteAsJsonAsync(
+                        new ProblemDetails
+                        {
+                            Status = StatusCodes.Status409Conflict,
+                            Title = "You were removed from this course.",
+                            Detail = "Ask the course's teacher or an administrator to let you enroll again."
+                        },
+                        ct);
+                    return;
+
                 default:
                     throw new InvalidOperationException(
                         $"Unexpected enrollment error: {result.Error}");
@@ -70,15 +83,13 @@ public sealed class EnrollStudentEndpoint(ISender sender)
 
         var enrollment = result.Enrollment!;
 
-        var response = new EnrollmentResponse(
-            enrollment.Id,
-            enrollment.CourseId,
-            enrollment.StudentId,
-            enrollment.Status.ToString(),
-            enrollment.EnrolledAt);
+        // Set by hand: Send.CreatedAtAsync needs LinkGenerator, and the URL is a fixed shape.
+        HttpContext.Response.Headers.Location =
+            GetMyCourseEnrollmentEndpoint.PathFor(enrollment.CourseId);
 
-        HttpContext.Response.StatusCode = StatusCodes.Status201Created;
-
-        await HttpContext.Response.WriteAsJsonAsync(response, ct);
+        await Send.ResponseAsync(
+            EnrollmentResponse.From(enrollment),
+            StatusCodes.Status201Created,
+            ct);
     }
 }

@@ -119,4 +119,88 @@ public class EnrollmentTests
         Assert.Throws<InvalidOperationException>(() =>
             enrollment.Reactivate(Now.AddDays(1)));
     }
+
+    // FR-006b, FR-006c: removal by staff.
+
+    [Fact]
+    public void RemoveByStaff_WithdrawsAndBlocks()
+    {
+        var enrollment = CreateEnrollment();
+        var staffId = Guid.NewGuid();
+
+        enrollment.RemoveByStaff(staffId, Now.AddDays(1));
+
+        Assert.Equal(EnrollmentStatus.Withdrawn, enrollment.Status);
+        Assert.Equal(Now.AddDays(1), enrollment.WithdrawnAt);
+        Assert.Equal(staffId, enrollment.RemovedBy);
+        Assert.True(enrollment.IsBlocked);
+    }
+
+    [Fact]
+    public void RemoveByStaff_WhenWithdrawn_Throws()
+    {
+        var enrollment = CreateEnrollment();
+        enrollment.Withdraw(Now.AddDays(1));
+
+        Assert.Throws<InvalidOperationException>(
+            () => enrollment.RemoveByStaff(Guid.NewGuid(), Now.AddDays(2)));
+        Assert.False(enrollment.IsBlocked);
+    }
+
+    [Fact]
+    public void RemoveByStaff_WithEmptyStaffId_Throws()
+    {
+        var enrollment = CreateEnrollment();
+
+        Assert.Throws<ArgumentException>(
+            () => enrollment.RemoveByStaff(Guid.Empty, Now.AddDays(1)));
+        Assert.Equal(EnrollmentStatus.Active, enrollment.Status);
+    }
+
+    [Fact]
+    public void Withdraw_BySelf_NeverBlocks()
+    {
+        var enrollment = CreateEnrollment();
+
+        enrollment.Withdraw(Now.AddDays(1));
+
+        Assert.False(enrollment.IsBlocked);
+        Assert.Null(enrollment.RemovedBy);
+    }
+
+    [Fact]
+    public void Reactivate_WhenBlocked_Throws()
+    {
+        var enrollment = CreateEnrollment();
+        enrollment.RemoveByStaff(Guid.NewGuid(), Now.AddDays(1));
+
+        Assert.Throws<InvalidOperationException>(
+            () => enrollment.Reactivate(Now.AddDays(2)));
+        Assert.Equal(EnrollmentStatus.Withdrawn, enrollment.Status);
+    }
+
+    [Fact]
+    public void LiftRemovalBlock_ClearsBlockAndKeepsWithdrawn()
+    {
+        var enrollment = CreateEnrollment();
+        enrollment.RemoveByStaff(Guid.NewGuid(), Now.AddDays(1));
+
+        enrollment.LiftRemovalBlock();
+
+        Assert.False(enrollment.IsBlocked);
+        Assert.Null(enrollment.RemovedBy);
+        Assert.Equal(EnrollmentStatus.Withdrawn, enrollment.Status);
+
+        enrollment.Reactivate(Now.AddDays(2));
+        Assert.Equal(EnrollmentStatus.Active, enrollment.Status);
+    }
+
+    [Fact]
+    public void LiftRemovalBlock_WhenNotBlocked_Throws()
+    {
+        var enrollment = CreateEnrollment();
+        enrollment.Withdraw(Now.AddDays(1));
+
+        Assert.Throws<InvalidOperationException>(() => enrollment.LiftRemovalBlock());
+    }
 }

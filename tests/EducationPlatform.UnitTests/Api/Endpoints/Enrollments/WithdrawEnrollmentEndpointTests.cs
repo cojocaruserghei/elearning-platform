@@ -93,6 +93,45 @@ public sealed class WithdrawEnrollmentEndpointTests
     }
 
     [Fact]
+    public async Task Handle_CourseArchived_ReturnsConflictWithProblemDetails()
+    {
+        var sender = new Mock<ISender>();
+        sender
+            .Setup(x => x.Send(
+                It.IsAny<WithdrawEnrollmentCommand>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                WithdrawEnrollmentResult.Failure(
+                    WithdrawEnrollmentError.CourseArchived));
+
+        var endpoint = Factory.Create<WithdrawEnrollmentEndpoint>(sender.Object);
+
+        endpoint.HttpContext.Request.RouteValues["id"] = Guid.NewGuid();
+
+        using var responseBody = new MemoryStream();
+        endpoint.HttpContext.Response.Body = responseBody;
+
+        await endpoint.HandleAsync(CancellationToken.None);
+
+        Assert.Equal(
+            StatusCodes.Status409Conflict,
+            endpoint.HttpContext.Response.StatusCode);
+
+        responseBody.Position = 0;
+
+        using var document = await JsonDocument.ParseAsync(responseBody);
+        var root = document.RootElement;
+
+        Assert.Equal(
+            StatusCodes.Status409Conflict,
+            root.GetProperty("status").GetInt32());
+
+        Assert.Equal(
+            "Course is archived.",
+            root.GetProperty("title").GetString());
+    }
+
+    [Fact]
     public async Task Handle_EnrollmentAlreadyWithdrawn_ReturnsConflict()
     {
         var sender = new Mock<ISender>();

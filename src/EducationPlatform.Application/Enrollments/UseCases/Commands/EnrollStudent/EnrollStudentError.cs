@@ -5,5 +5,6 @@ public enum EnrollStudentError
     Forbidden,
     CourseNotFound,
     CourseNotAvailable,
-    AlreadyEnrolled
+    AlreadyEnrolled,
+    RemovedByStaff
 }

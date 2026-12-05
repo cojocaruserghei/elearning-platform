@@ -1,4 +1,5 @@
 using EducationPlatform.Application.Common.Interfaces;
+using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.Enrollments.Interfaces;
 using EducationPlatform.Domain.Enums;
 using MediatR;
@@ -7,6 +8,7 @@ namespace EducationPlatform.Application.Enrollments.UseCases.Commands.WithdrawEn
 
 public sealed class WithdrawEnrollmentCommandHandler(
     ICurrentUser currentUser,
+    ICourseRepository courseRepository,
     IEnrollmentRepository enrollmentRepository,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
@@ -34,6 +36,17 @@ public sealed class WithdrawEnrollmentCommandHandler(
         {
             return WithdrawEnrollmentResult.Failure(
                 WithdrawEnrollmentError.NotFound);
+        }
+
+        // FR-006a: the enrollment is the student's record of a finished course.
+        var course = await courseRepository.GetByIdAsync(
+            request.CourseId,
+            cancellationToken);
+
+        if (course?.Status == CourseStatus.Archived)
+        {
+            return WithdrawEnrollmentResult.Failure(
+                WithdrawEnrollmentError.CourseArchived);
         }
 
         if (enrollment.Status != EnrollmentStatus.Active)

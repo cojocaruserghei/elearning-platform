@@ -34,7 +34,8 @@ public sealed class GetMyEnrollmentsEndpointTests
             new(
                 enrollment,
                 "C# Fundamentals",
-                "Learn the fundamentals of C#.")
+                "Learn the fundamentals of C#.",
+                CourseStatus.Archived)
         };
 
         var sender = new Mock<ISender>();
@@ -43,7 +44,7 @@ public sealed class GetMyEnrollmentsEndpointTests
             .Setup(x => x.Send(
                 It.IsAny<GetMyEnrollmentsQuery>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new GetMyEnrollmentsResult(
+            .ReturnsAsync(GetMyEnrollmentsResult.Success(
                 items,
                 21,
                 2,
@@ -94,6 +95,7 @@ public sealed class GetMyEnrollmentsEndpointTests
         Assert.Equal(
             "Learn the fundamentals of C#.",
             item.CourseDescription);
+        Assert.Equal("Archived", item.CourseStatus);
 
         sender.Verify(
             x => x.Send(
@@ -126,10 +128,10 @@ public sealed class GetMyEnrollmentsEndpointTests
             .Setup(x => x.Send(
                 It.IsAny<GetMyEnrollmentsQuery>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new GetMyEnrollmentsResult(
+            .ReturnsAsync(GetMyEnrollmentsResult.Success(
                 new List<EnrollmentWithCourse>
                 {
-                    new(enrollment, "C# Fundamentals", null)
+                    new(enrollment, "C# Fundamentals", null, CourseStatus.Published)
                 },
                 1,
                 1,
@@ -177,7 +179,8 @@ public sealed class GetMyEnrollmentsEndpointTests
             .Setup(x => x.Send(
                 It.IsAny<GetMyEnrollmentsQuery>(),
                 It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new UnauthorizedAccessException());
+            .ReturnsAsync(GetMyEnrollmentsResult.Failure(
+                GetMyEnrollmentsError.Forbidden));
 
         var endpoint = Factory.Create<GetMyEnrollmentsEndpoint>(
             sender.Object);
@@ -203,7 +206,7 @@ public sealed class GetMyEnrollmentsEndpointTests
             .Setup(x => x.Send(
                 It.IsAny<GetMyEnrollmentsQuery>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new GetMyEnrollmentsResult(
+            .ReturnsAsync(GetMyEnrollmentsResult.Success(
                 Array.Empty<EnrollmentWithCourse>(),
                 0,
                 1,

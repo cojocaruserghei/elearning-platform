@@ -3,6 +3,7 @@ using EducationPlatform.Application.Enrollments.DTO;
 using EducationPlatform.Application.Enrollments.Interfaces;
 using EducationPlatform.Application.Enrollments.UseCases.Queries.GetMyEnrollments;
 using EducationPlatform.Domain.Entities;
+using EducationPlatform.Domain.Enums;
 using Moq;
 
 namespace EducationPlatform.UnitTests.Application.Enrollments;
@@ -49,8 +50,11 @@ public sealed class GetMyEnrollmentsQueryHandlerTests
             new GetMyEnrollmentsQuery(1, 2),
             CancellationToken.None);
 
+        Assert.True(result.Succeeded);
+        Assert.Null(result.Error);
         Assert.Equal(3, result.TotalCount);
-        Assert.Equal(2, result.Items.Count);
+        Assert.Equal(2, result.Items!.Count);
+        Assert.Equal(2, result.TotalPages);
         Assert.Equal(1, result.PageNumber);
         Assert.Equal(2, result.PageSize);
 
@@ -64,16 +68,19 @@ public sealed class GetMyEnrollmentsQueryHandlerTests
     }
 
     [Fact]
-    public async Task Handle_UserIsNotAuthenticated_ThrowsUnauthorizedAccessException()
+    public async Task Handle_UserIsNotAuthenticated_ReturnsForbidden()
     {
         _currentUser.Setup(x => x.IsAuthenticated).Returns(false);
 
         var handler = CreateHandler();
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(
-            () => handler.Handle(
-                new GetMyEnrollmentsQuery(),
-                CancellationToken.None));
+        var result = await handler.Handle(
+            new GetMyEnrollmentsQuery(),
+            CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(GetMyEnrollmentsError.Forbidden, result.Error);
+        Assert.Null(result.Items);
 
         _enrollmentRepository.Verify(
             x => x.GetByStudentAsync(
@@ -85,8 +92,7 @@ public sealed class GetMyEnrollmentsQueryHandlerTests
     }
 
     [Fact]
-    public async Task Handle_UserIsNotStudent_ThrowsUnauthorizedAccessException(
-)
+    public async Task Handle_UserIsNotStudent_ReturnsForbidden()
     {
         _currentUser.Setup(x => x.IsAuthenticated).Returns(true);
         _currentUser.Setup(x => x.UserId).Returns(Guid.NewGuid());
@@ -94,10 +100,13 @@ public sealed class GetMyEnrollmentsQueryHandlerTests
 
         var handler = CreateHandler();
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(
-            () => handler.Handle(
-                new GetMyEnrollmentsQuery(),
-                CancellationToken.None));
+        var result = await handler.Handle(
+            new GetMyEnrollmentsQuery(),
+            CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(GetMyEnrollmentsError.Forbidden, result.Error);
+        Assert.Null(result.Items);
 
         _enrollmentRepository.Verify(
             x => x.GetByStudentAsync(
@@ -109,17 +118,20 @@ public sealed class GetMyEnrollmentsQueryHandlerTests
     }
 
     [Fact]
-    public async Task Handle_UserIdIsNull_ThrowsUnauthorizedAccessException()
+    public async Task Handle_UserIdIsNull_ReturnsForbidden()
     {
         _currentUser.Setup(x => x.IsAuthenticated).Returns(true);
         _currentUser.Setup(x => x.UserId).Returns((Guid?)null);
 
         var handler = CreateHandler();
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(
-            () => handler.Handle(
-                new GetMyEnrollmentsQuery(),
-                CancellationToken.None));
+        var result = await handler.Handle(
+            new GetMyEnrollmentsQuery(),
+            CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(GetMyEnrollmentsError.Forbidden, result.Error);
+        Assert.Null(result.Items);
 
         _enrollmentRepository.Verify(
             x => x.GetByStudentAsync(
@@ -154,8 +166,22 @@ public sealed class GetMyEnrollmentsQueryHandlerTests
             new GetMyEnrollmentsQuery(),
             CancellationToken.None);
 
-        Assert.Empty(result.Items);
+        Assert.True(result.Succeeded);
+        Assert.Empty(result.Items!);
         Assert.Equal(0, result.TotalCount);
+        Assert.Equal(0, result.TotalPages);
+    }
+
+    [Theory]
+    [InlineData(0, 20, 0)]
+    [InlineData(20, 20, 1)]
+    [InlineData(21, 20, 2)]
+    [InlineData(21, 10, 3)]
+    public void TotalPages_RoundsUp(int totalCount, int pageSize, int expectedTotalPages)
+    {
+        var result = GetMyEnrollmentsResult.Success([], totalCount, 1, pageSize);
+
+        Assert.Equal(expectedTotalPages, result.TotalPages);
     }
 
     private static EnrollmentWithCourse CreateEnrollment(
@@ -170,6 +196,7 @@ public sealed class GetMyEnrollmentsQueryHandlerTests
         return new EnrollmentWithCourse(
             enrollment,
             courseTitle,
-            $"Description for {courseTitle}");
+            $"Description for {courseTitle}",
+            CourseStatus.Published);
     }
 }

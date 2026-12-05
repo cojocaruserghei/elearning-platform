@@ -17,6 +17,20 @@ public interface IEnrollmentRepository
             int pageSize,
             CancellationToken cancellationToken = default);
 
+    /// <summary>A course's enrollments in every status, with each student's Identity details (FR-009c).</summary>
+    Task<(IReadOnlyList<CourseRosterEntry> Items, int TotalCount)>
+        GetRosterAsync(
+            Guid courseId,
+            int pageNumber,
+            int pageSize,
+            CancellationToken cancellationToken = default);
+
+    /// <summary>Whether the student is or was enrolled in any course the teacher teaches (FR-009d).</summary>
+    Task<bool> IsStudentLinkedToTeacherAsync(
+        Guid studentId,
+        Guid teacherId,
+        CancellationToken cancellationToken = default);
+
     Task AddAsync(
         Enrollment enrollment,
         CancellationToken cancellationToken = default);
