@@ -12,6 +12,7 @@ through the 009 outbox ([email.md](email.md)). How a later feature raises its ow
 |--------------|-----|-------|
 | Session scheduled, rescheduled, cancelled | The course's Active students | Yes, unless they turned email off |
 | Daily digest | Teachers and Active students with a session today from 07:00 UTC | Yes, unless they turned email off |
+| Course invitation ([spec 008](../specs/008-course-invitations/spec.md)) | In-app for invited registered students; email for every invited student or address | Always. It is not optional, so turning email off doesn't stop it |
 
 The bell in the header polls the unread count every 60 seconds while the tab is visible. Users turn
 optional emails off in **Settings → Notifications** or with the unsubscribe link in any optional email.

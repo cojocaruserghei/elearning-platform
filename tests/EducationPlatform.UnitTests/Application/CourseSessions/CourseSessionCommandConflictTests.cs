@@ -1,5 +1,6 @@
 using EducationPlatform.Application.Common.Exceptions;
 using EducationPlatform.Application.Common.Interfaces;
+using EducationPlatform.Application.CourseInvitations.Interfaces;
 using EducationPlatform.Application.Common.Jobs;
 using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Application.CourseSessions.UseCases.Commands.CancelCourseSession;
@@ -31,12 +32,16 @@ public sealed class CourseSessionCommandConflictTests
     private readonly Mock<ICourseSessionRepository> sessionRepository = new();
     private readonly Mock<IUnitOfWork> unitOfWork = new();
     private readonly Mock<ILiveClassroomRepository> classroomRepository = new();
+    private readonly Mock<ICourseInvitationRepository> invitationRepository = new();
     private readonly Mock<IClassroomHandRaiseStore> handRaiseStore = new();
     private readonly Mock<IJobScheduler> jobScheduler = new();
     private readonly FixedTimeProvider timeProvider = new(Now);
 
     public CourseSessionCommandConflictTests()
     {
+        invitationRepository
+            .Setup(x => x.GetPendingByCourseForUpdateAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
         currentUser.SetupGet(user => user.IsAuthenticated).Returns(true);
         currentUser.SetupGet(user => user.UserId).Returns(teacherId);
         currentUser.Setup(user => user.IsInRole(It.IsAny<string>())).Returns<string>(role => role == "Teacher");
@@ -256,7 +261,8 @@ public sealed class CourseSessionCommandConflictTests
             sessionRepository.Object,
             unitOfWork.Object,
             timeProvider,
-            classroomRepository.Object);
+            classroomRepository.Object,
+            invitationRepository.Object);
 
     private CompleteCourseSessionCommandHandler CreateCompleteHandler() =>
         new(

@@ -1,5 +1,6 @@
 using EducationPlatform.Application.Common.Exceptions;
 using EducationPlatform.Application.Common.Interfaces;
+using EducationPlatform.Application.CourseInvitations.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Domain.Enums;
@@ -12,7 +13,8 @@ public sealed class ArchiveCourseCommandHandler(
     ICourseRepository courseRepository,
     ICourseSessionRepository sessionRepository,
     ICurrentUser currentUser,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    ICourseInvitationRepository invitationRepository)
     : IRequestHandler<ArchiveCourseCommand, ArchiveCourseResult>
 {
     public async Task<ArchiveCourseResult> Handle(
@@ -73,6 +75,14 @@ public sealed class ArchiveCourseCommandHandler(
         }
 
         course.Archive(now);
+
+        // 008 research R5: Pending invitations are revoked in the same save.
+        foreach (var invitation in await invitationRepository.GetPendingByCourseForUpdateAsync(
+                     course.Id,
+                     cancellationToken))
+        {
+            invitation.Revoke(now);
+        }
 
         try
         {

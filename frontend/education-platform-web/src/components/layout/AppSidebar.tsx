@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { BookOpen } from 'lucide-react'
 
 import { useCurrentUser } from '../../features/auth/hooks/use-current-user'
+import { useMyInvitations } from '../../features/invitations/hooks/use-my-invitations'
 import {
     navigationItems,
     settingsNavigationItem,
@@ -11,6 +12,8 @@ import {
 export function AppSidebar() {
     const { t } = useTranslation()
     const { data: currentUser } = useCurrentUser()
+    const { data: invitations } = useMyInvitations()
+    const invitationCount = invitations?.length ?? 0
 
     const userRoles = currentUser?.roles ?? []
 
@@ -53,7 +56,15 @@ export function AppSidebar() {
                             }
                         >
                             <Icon size={19} />
-                            <span>{t(labelKey)}</span>
+                            <span className="flex-1">{t(labelKey)}</span>
+                            {path === '/invitations' && invitationCount > 0 && (
+                                <span
+                                    className="rounded-full bg-indigo-600 px-2 py-0.5 text-xs font-semibold text-white"
+                                    aria-label={t('invitations.mine.count', { count: invitationCount })}
+                                >
+                                    {invitationCount}
+                                </span>
+                            )}
                         </NavLink>
                     ),
                 )}

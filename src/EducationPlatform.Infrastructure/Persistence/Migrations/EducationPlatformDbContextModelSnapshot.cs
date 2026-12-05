@@ -16,7 +16,7 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205201318_AddUnsubscribePageUrl";
+    public override string LastMigrationId => "20261205223232_AddCourseInvitations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -91,6 +91,65 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("TeacherId");
 
                 b.ToTable("Courses");
+            });
+
+        modelBuilder.Entity("EducationPlatform.Domain.Entities.CourseInvitation", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("CourseId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Email")
+                    .HasColumnType("varchar(256)");
+
+                b.Property<Guid>("InvitedByTeacherId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset?>("RespondedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Status")
+                    .HasColumnType("integer");
+
+                b.Property<Guid?>("StudentId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("TokenHash")
+                    .IsRequired()
+                    .HasColumnType("char(64)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("InvitedByTeacherId");
+
+                b.HasIndex("TokenHash")
+                    .IsUnique();
+
+                b.HasIndex("CourseId", "CreatedAt");
+
+                b.HasIndex("CourseId", "Email")
+                    .IsUnique()
+                    .HasDatabaseName("IX_CourseInvitations_CourseId_Email_Pending")
+                    .HasFilter("\"Status\" = 1 AND \"Email\" IS NOT NULL");
+
+                b.HasIndex("CourseId", "StudentId")
+                    .IsUnique()
+                    .HasDatabaseName("IX_CourseInvitations_CourseId_StudentId_Pending")
+                    .HasFilter("\"Status\" = 1 AND \"StudentId\" IS NOT NULL");
+
+                b.HasIndex("Email", "Status");
+
+                b.HasIndex("StudentId", "Status");
+
+                b.ToTable("CourseInvitations", t =>
+                    {
+                        t.HasCheckConstraint("CK_CourseInvitations_Target", "(\"StudentId\" IS NULL) <> (\"Email\" IS NULL)");
+                    });
             });
 
         modelBuilder.Entity("EducationPlatform.Domain.Entities.CourseSession", b =>
@@ -600,6 +659,26 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("TeacherId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("EducationPlatform.Domain.Entities.CourseInvitation", b =>
+            {
+                b.HasOne("EducationPlatform.Domain.Entities.Course", null)
+                    .WithMany()
+                    .HasForeignKey("CourseId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("EducationPlatform.Infrastructure.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("InvitedByTeacherId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("EducationPlatform.Infrastructure.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("StudentId")
+                    .OnDelete(DeleteBehavior.Restrict);
             });
 
         modelBuilder.Entity("EducationPlatform.Domain.Entities.CourseSession", b =>

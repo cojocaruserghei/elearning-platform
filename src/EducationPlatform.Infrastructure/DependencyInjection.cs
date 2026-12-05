@@ -1,5 +1,6 @@
 using EducationPlatform.Application.Catalog.Interfaces;
 using EducationPlatform.Application.Common.Interfaces;
+using EducationPlatform.Application.CourseInvitations.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Application.Enrollments.Interfaces;
@@ -64,6 +65,7 @@ public static class DependencyInjection
         services.AddScoped<IUserProfileRepository, UserProfileRepository>();
         services.AddScoped<ICatalogReadRepository, CatalogReadRepository>();
         services.AddScoped<IClassroomMessageRepository, ClassroomMessageRepository>();
+        services.AddScoped<ICourseInvitationRepository, CourseInvitationRepository>();
 
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<EducationPlatformDbContext>());
         services.AddScoped<IClassroomConnectionTokenProvider, LiveKitClassroomConnectionTokenProvider>();

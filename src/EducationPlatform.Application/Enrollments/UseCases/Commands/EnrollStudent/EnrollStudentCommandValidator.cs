@@ -9,5 +9,9 @@ public sealed class EnrollStudentCommandValidator
     {
         RuleFor(command => command.CourseId)
             .NotEmpty();
+
+        // A malformed token isn't a validation error: it is answered as "not valid" (008 research R2).
+        RuleFor(command => command.InvitationToken)
+            .MaximumLength(256);
     }
 }

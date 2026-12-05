@@ -4,6 +4,7 @@ import {
     BookOpen,
     CalendarDays,
     Clock,
+    Mail,
     Video,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -11,9 +12,12 @@ import { useTranslation } from 'react-i18next'
 
 import { PageContainer } from '../components/ui/PageContainer'
 import { PageHeader } from '../components/ui/PageHeader'
+import { useMyInvitations } from '../features/invitations/hooks/use-my-invitations'
 
 export function DashboardPage() {
     const { t } = useTranslation()
+    const { data: invitations } = useMyInvitations()
+    const invitationCount = invitations?.length ?? 0
 
     const stats = [
         {
@@ -48,6 +52,25 @@ export function DashboardPage() {
                 title={t('dashboard.title')}
                 description={t('dashboard.subtitle')}
             />
+
+            {/* 008 US3: only Students ask, so only they can see this. */}
+            {invitationCount > 0 && (
+                <Link
+                    to="/invitations"
+                    className="flex items-center gap-4 rounded-xl border border-indigo-200 bg-indigo-50 p-5 hover:bg-indigo-100"
+                >
+                    <div className="rounded-lg bg-white p-2 text-indigo-600">
+                        <Mail size={20} aria-hidden="true" />
+                    </div>
+                    <div className="flex-1">
+                        <p className="font-semibold text-indigo-900">
+                            {t('invitations.dashboard.title', { count: invitationCount })}
+                        </p>
+                        <p className="text-sm text-indigo-800">{t('invitations.dashboard.description')}</p>
+                    </div>
+                    <ArrowUpRight size={18} aria-hidden="true" className="text-indigo-600" />
+                </Link>
+            )}
 
             <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {stats.map(({ id, label, value, icon: Icon }) => (

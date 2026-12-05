@@ -6,20 +6,24 @@ import { ConfirmDialog } from '../../../components/ui/ConfirmDialog'
 import { StatusBadge } from '../../../components/ui/StatusBadge'
 import { SessionsTab } from '../../course-sessions/components/SessionsTab'
 import { StudentsTab } from '../../enrollments/components/StudentsTab'
+import { InvitationsTab } from '../../invitations/components/InvitationsTab'
 import { getCourseActions, type CourseViewer } from '../course-actions'
 import type { Course } from '../types'
 import { CourseDetailsTab } from './CourseDetailsTab'
 import { CourseStatusActions } from './CourseStatusActions'
 
 /**
- * The tabs that ship now (research R1). Invitations (008), Materials and FAQ (012) join this list
- * once their backends exist.
+ * The tabs that ship now (research R1). Invitations (008) is shown only to the course's teacher;
+ * Materials and FAQ (012) join this list once their backends exist.
  */
-const TABS = ['details', 'sessions', 'students'] as const
-type Tab = (typeof TABS)[number]
+const ALL_TABS = ['details', 'sessions', 'students', 'invitations'] as const
+type Tab = (typeof ALL_TABS)[number]
 
-function isTab(value: string | null): value is Tab {
-    return TABS.includes(value as Tab)
+/** 008 FR-001: only the course's teacher invites; Admins never see the tab. */
+function visibleTabs(course: Course, viewer: CourseViewer): readonly Tab[] {
+    return course.teacherId === viewer.id && !viewer.isAdmin
+        ? ALL_TABS
+        : ALL_TABS.filter(tab => tab !== 'invitations')
 }
 
 interface CourseManagementViewProps {
@@ -32,10 +36,11 @@ export function CourseManagementView({ course, viewer }: CourseManagementViewPro
     const { t } = useTranslation()
     const [searchParams, setSearchParams] = useSearchParams()
     const tabParam = searchParams.get('tab')
-    const activeTab: Tab = isTab(tabParam) ? tabParam : 'details'
+    const tabs = visibleTabs(course, viewer)
+    const activeTab: Tab = tabs.includes(tabParam as Tab) ? tabParam as Tab : 'details'
     const [dirty, setDirty] = useState(false)
     const [pendingTab, setPendingTab] = useState<Tab | null>(null)
-    const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ details: null, sessions: null, students: null })
+    const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ details: null, sessions: null, students: null, invitations: null })
 
     const actions = getCourseActions(course, viewer)
 
@@ -75,17 +80,17 @@ export function CourseManagementView({ course, viewer }: CourseManagementViewPro
     }
 
     const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-        const index = TABS.indexOf(activeTab)
+        const index = tabs.indexOf(activeTab)
         let next: number | null = null
 
-        if (event.key === 'ArrowRight') next = (index + 1) % TABS.length
-        if (event.key === 'ArrowLeft') next = (index - 1 + TABS.length) % TABS.length
+        if (event.key === 'ArrowRight') next = (index + 1) % tabs.length
+        if (event.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length
         if (event.key === 'Home') next = 0
-        if (event.key === 'End') next = TABS.length - 1
+        if (event.key === 'End') next = tabs.length - 1
 
         if (next !== null) {
             event.preventDefault()
-            const tab = TABS[next]!
+            const tab = tabs[next]!
             tabRefs.current[tab]?.focus()
             requestTab(tab)
         }
@@ -107,7 +112,7 @@ export function CourseManagementView({ course, viewer }: CourseManagementViewPro
             </div>
 
             <div role="tablist" aria-label={t('courses.manage.tabsLabel')} className="flex gap-1 overflow-x-auto border-b border-slate-200">
-                {TABS.map(tab => {
+                {tabs.map(tab => {
                     const selected = tab === activeTab
 
                     return (
@@ -140,6 +145,7 @@ export function CourseManagementView({ course, viewer }: CourseManagementViewPro
                     <SessionsTab courseId={course.id} courseStatus={course.status} onDirtyChange={setDirty} />
                 )}
                 {activeTab === 'students' && <StudentsTab courseId={course.id} courseStatus={course.status} />}
+                {activeTab === 'invitations' && <InvitationsTab courseId={course.id} courseStatus={course.status} />}
             </div>
 
             {pendingTab && (

@@ -1,4 +1,5 @@
 using EducationPlatform.Application.Common.Interfaces;
+using EducationPlatform.Application.CourseInvitations.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Domain.Enums;
 using MediatR;
@@ -9,7 +10,8 @@ public sealed class UnpublishCourseCommandHandler(
     IUnitOfWork unitOfWork,
     ICourseRepository courseRepository,
     ICurrentUser currentUser,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    ICourseInvitationRepository invitationRepository)
     : IRequestHandler<UnpublishCourseCommand, UnpublishCourseResult>
 {
     public async Task<UnpublishCourseResult> Handle(
@@ -50,7 +52,17 @@ public sealed class UnpublishCourseCommandHandler(
                 UnpublishCourseError.InvalidStatus);
         }
 
-        course.Unpublish(timeProvider.GetUtcNow());
+        var now = timeProvider.GetUtcNow();
+
+        course.Unpublish(now);
+
+        // 008 research R5: Pending invitations are revoked in the same save and stay revoked.
+        foreach (var invitation in await invitationRepository.GetPendingByCourseForUpdateAsync(
+                     course.Id,
+                     cancellationToken))
+        {
+            invitation.Revoke(now);
+        }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

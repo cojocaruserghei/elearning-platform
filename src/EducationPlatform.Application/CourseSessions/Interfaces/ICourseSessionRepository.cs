@@ -36,6 +36,14 @@ public interface ICourseSessionRepository
         Guid? excludedSessionId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Whether any session of the course is Live or Completed. A Cancelled session never started
+    /// (008 research R4).
+    /// </summary>
+    Task<bool> HasStartedSessionAsync(
+        Guid courseId,
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<CourseSessionWithCourse>> GetAllWithCoursesAsync(
         CourseSessionRange range,
         CancellationToken cancellationToken = default);

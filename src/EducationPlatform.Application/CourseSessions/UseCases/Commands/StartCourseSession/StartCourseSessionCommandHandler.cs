@@ -1,5 +1,6 @@
 using EducationPlatform.Application.Common.Exceptions;
 using EducationPlatform.Application.Common.Interfaces;
+using EducationPlatform.Application.CourseInvitations.Interfaces;
 using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
@@ -15,7 +16,8 @@ public sealed class StartCourseSessionCommandHandler(
     ICourseSessionRepository courseSessionRepository,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
-    ILiveClassroomRepository liveClassroomRepository)
+    ILiveClassroomRepository liveClassroomRepository,
+    ICourseInvitationRepository invitationRepository)
     : IRequestHandler<StartCourseSessionCommand, StartCourseSessionResult>
 {
     public async Task<StartCourseSessionResult> Handle(
@@ -96,6 +98,14 @@ public sealed class StartCourseSessionCommandHandler(
         await liveClassroomRepository.AddAsync(
             classroom,
             cancellationToken);
+
+        // 008 research R5 and 003 FR-017: the first start ends every Pending invitation, in the same save.
+        foreach (var invitation in await invitationRepository.GetPendingByCourseForUpdateAsync(
+                     course.Id,
+                     cancellationToken))
+        {
+            invitation.Expire(now);
+        }
 
         try
         {

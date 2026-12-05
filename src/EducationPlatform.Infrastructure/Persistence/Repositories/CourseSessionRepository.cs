@@ -48,6 +48,17 @@ public sealed class CourseSessionRepository(
                 cancellationToken);
     }
 
+    public Task<bool> HasStartedSessionAsync(
+        Guid courseId,
+        CancellationToken cancellationToken = default)
+    {
+        return dbContext.CourseSessions.AnyAsync(
+            session =>
+                session.CourseId == courseId &&
+                (session.Status == CourseSessionStatus.Live || session.Status == CourseSessionStatus.Completed),
+            cancellationToken);
+    }
+
     public async Task<bool> HasOverlappingSessionAsync(
         Guid teacherId,
         DateTimeOffset startsAt,

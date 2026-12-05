@@ -18,20 +18,13 @@ The teacher lists and revokes invitations. Unpublishing or archiving the course 
 ones, and the course's first session start expires them, both in the same save as that change
 (001 FR-019, 003 FR-017).
 
-> **Update 2026-12-05**: 009 (email delivery) is now implemented. Invitation emails can use
-> `IEmailOutbox.Enqueue` from the send handler, following 009's
-> [contracts/email-outbox.md](../009-email-delivery/contracts/email-outbox.md) "Adding an email type".
-> In-app notifications (011) are still not built.
+**Delivery (009, 011)**: both features are built. Before its single save, the send handler:
+- queues one `CourseInvitation` email per new invitation through `IEmailOutbox.Enqueue`, ignoring the
+  email opt-out (FR-010)
+- publishes `InvitationReceived` with `Email = null` for each invited registered student (FR-011)
 
-**Delivery before 009 and 011 (research R1)**: email (009) and in-app notifications (011) aren't built.
-This plan ships 008 without them:
-- The send response returns a link for every new invitation, and the teacher can copy and share it.
-- Registered students find their invitations on a new "My invitations" page, with a count on the
-  dashboard and in the sidebar.
-- The send handler has one marked place where 009's `IEmailOutbox` and 011's `INotificationPublisher`
-  plug in later, in the same save.
-
-FR-010, FR-011 and the email part of SC-002 stay open until then, recorded as Known Gaps.
+The send response still returns each new invitation's link, so the teacher can copy it. See spec FR-007
+for where the plain token is kept.
 
 The backend adds a `CourseInvitation` entity, one table, the `GET /api/students` search, and seven
 invitation endpoints. It also changes four existing handlers: enroll, unpublish, archive and start
@@ -151,8 +144,8 @@ Gates come from `.specify/memory/constitution.md`:
 - The data model adds one entity and one table.
 - The contract adds `/api/students` and the invitation endpoints, and changes the enroll body
   compatibly: `invitationToken` is optional.
-- Delivery through 009 and 011 is left to those features, with a defined hook point (R1), not built
-  ahead of them.
+- Delivery uses 009's outbox and 011's publisher in the same save as the invitations, following their
+  published contracts.
 
 ## Project Structure
 
@@ -261,8 +254,22 @@ frontend/education-platform-web/src/
 
 ## Complexity Tracking
 
-No constitution violations. One scope choice is recorded instead:
+No constitution violations and no scope exceptions.
 
-| Choice | Why | Alternative rejected because |
-|--------|-----|------------------------------|
-| Ship 008 before 009 (email) and 011 (notifications), with a copyable link and the "My invitations" page as interim delivery (R1). | 008's core (invite, accept, decline, revoke, expire) doesn't depend on delivery. Teachers can share the link through their own channels today. | Building a minimal mailer inside 008 would duplicate 009's outbox, templates and retry design. Waiting for 009 and 011 would block the 007 Invitations tab and 002 FR-006d. |
+## Implementation Notes (2026-12-06)
+
+Where the build differs from this plan:
+
+- `InvitationEmails` checks addresses with `System.Net.Mail.MailAddress` plus the length and
+  normalization rules, not a FluentValidation rule, because the send handler reports a bad address
+  as the `InvalidEmail` outcome instead of failing the request (T008).
+- Enroll-with-invitation unit tests live in
+  `tests/EducationPlatform.UnitTests/Application/Enrollments/EnrollStudentWithInvitationTests.cs`, next to
+  the existing `EnrollStudentCommandHandlerTests` (T042).
+- The Invitations tab decides that a course has started from `useCourseSessions`: any Live or Completed
+  session closes the tab. The server still enforces the rule.
+- `ServiceDefaults` rewrites the trace `url.path` of `GET /api/invitations/{token}` to the route
+  template, so the plain token never reaches the trace exporter (FR-007).
+- `EnrollStudentEndpoint` clears FastEndpoints' default accepts metadata and uses
+  `EnrollStudentRequestBinder`, so `POST /api/courses/{id}/enrollments` still works with no body (002)
+  as well as with `{ "invitationToken": "..." }`. OpenAPI no longer lists a request body for it.

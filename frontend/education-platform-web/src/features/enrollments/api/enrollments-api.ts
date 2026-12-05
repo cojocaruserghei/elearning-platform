@@ -18,10 +18,14 @@ export const enrollmentsApi = {
         }
     },
 
-    /** 002's enroll step: POST /api/courses/{id}/enrollments. */
-    enrollInCourse(courseId: string): Promise<Enrollment> {
+    /**
+     * 002's enroll step: POST /api/courses/{id}/enrollments. An invitation link's token (008) goes in
+     * the body; without one the body stays empty, as before.
+     */
+    enrollInCourse(courseId: string, invitationToken?: string | null): Promise<Enrollment> {
         return apiClient.post<Enrollment>(
             `/api/courses/${encodeURIComponent(courseId)}/enrollments`,
+            invitationToken ? { invitationToken } : undefined,
         )
     },
 

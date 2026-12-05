@@ -53,6 +53,28 @@ public interface IIdentityService
         bool isActive,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// The accounts with these emails (trimmed and lowercase), in one query (008 research R6 step 3).
+    /// </summary>
+    Task<IReadOnlyList<AccountMatch>> FindByEmailsAsync(
+        IReadOnlyCollection<string> normalizedEmails,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>The accounts with these IDs, in one query (008 research R6 step 4).</summary>
+    Task<IReadOnlyList<AccountMatch>> FindByIdsAsync(
+        IReadOnlyCollection<Guid> userIds,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Active users in the Student role whose display name contains <paramref name="search"/> (ignoring
+    /// case) or whose email equals it exactly, ordered by display name then ID (008 FR-014, research R9).
+    /// </summary>
+    Task<(IReadOnlyList<StudentOption> Items, int TotalCount)> SearchStudentsAsync(
+        string search,
+        int pageNumber,
+        int pageSize,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Ends a lockout and resets the failed-login count. Returns false for an unknown user.</summary>
     Task<bool> UnlockAsync(
         Guid userId,

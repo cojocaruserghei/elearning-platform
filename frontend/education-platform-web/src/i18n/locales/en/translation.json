@@ -6,7 +6,8 @@
     "schedule": "Schedule",
     "students": "Students",
     "settings": "Settings",
-    "catalog": "Browse courses"
+    "catalog": "Browse courses",
+    "invitations": "My invitations"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -126,7 +127,8 @@
       "tabs": {
         "details": "Details",
         "sessions": "Sessions",
-        "students": "Students"
+        "students": "Students",
+        "invitations": "Invitations"
       },
       "readOnly": "This course is archived and can't be changed.",
       "saved": "Changes saved",
@@ -254,7 +256,12 @@
     "cancelled": "Cancelled",
     "active": "Active",
     "withdrawn": "Withdrawn",
-    "removed": "Removed"
+    "removed": "Removed",
+    "pending": "Pending",
+    "accepted": "Accepted",
+    "declined": "Declined",
+    "revoked": "Revoked",
+    "expired": "Expired"
   },
   "editor": {
     "write": "Write",
@@ -446,5 +453,111 @@
     "toSettings": "Open Settings",
     "invalid": "This link isn't valid. Sign in and change email notifications in Settings.",
     "tooMany": "Too many attempts. Try again in a minute."
+  },
+  "invitations": {
+    "errors": {
+      "notPublished": "Publish the course before you invite students.",
+      "started": "The course has already started, so you can't send invitations anymore.",
+      "concurrentChange": "The invitations changed while sending. Try again.",
+      "dailyLimit": "You've reached today's invitation limit for this course. You can invite {{remaining}} more today.",
+      "notPending": "This invitation is no longer pending.",
+      "notValid": "This invitation is no longer valid.",
+      "otherEmail": "This invitation was sent to another email address. Sign in with that address to use it.",
+      "notOwner": "Only the course's teacher can manage invitations.",
+      "conflict": "The invitation changed. Reload and try again."
+    },
+    "picker": {
+      "label": "Registered students",
+      "selected": "Selected students",
+      "remove": "Remove {{name}}",
+      "search": "Search students by name or full email",
+      "minLength": "Type at least {{count}} characters to search.",
+      "loadError": "We couldn't search students. Try again.",
+      "noResults": "No students match."
+    },
+    "dialog": {
+      "title": "Invite students",
+      "emailsLabel": "Email addresses",
+      "emailsHint": "Paste addresses separated by commas, spaces or new lines. People without an account get an email with a link.",
+      "count": "{{count}} of {{max}} recipients",
+      "tooMany": "Remove some: you can invite at most {{max}} at once.",
+      "send": "Send invitations",
+      "sending": "Sending...",
+      "done": "Done"
+    },
+    "results": {
+      "summary": "Invited: {{invited}}. Skipped: {{skipped}}. You can still invite {{remaining}} today.",
+      "recipient": "Recipient",
+      "outcome": "Result",
+      "link": "Link",
+      "student": "Student",
+      "copyLink": "Copy link",
+      "copied": "Copied"
+    },
+    "outcomes": {
+      "invited": "Invited",
+      "alreadyEnrolled": "Already enrolled",
+      "alreadyInvited": "Already invited",
+      "declined": "Declined earlier",
+      "invalidEmail": "Not a valid email",
+      "notAStudent": "Not a student account"
+    },
+    "banner": {
+      "invited": "{{teacher}} invited you to this course.",
+      "notValid": "This invitation is no longer valid. You can still enroll if the course is open."
+    },
+    "enroll": {
+      "withoutInvitation": "Enroll without the invitation"
+    },
+    "tab": {
+      "title": "Invite students",
+      "description": "Invite registered students by name, or anyone by email.",
+      "invite": "Invite",
+      "closedNotPublished": "This course isn't published, so you can't send invitations.",
+      "closedStarted": "This course has already started, so you can't send invitations."
+    },
+    "list": {
+      "filter": "Status",
+      "all": "All",
+      "loadError": "We couldn't load the invitations.",
+      "empty": "No invitations yet.",
+      "emptyFiltered": "No invitations with this status.",
+      "recipient": "Recipient",
+      "status": "Status",
+      "sent": "Sent",
+      "responded": "Responded",
+      "actions": "Actions",
+      "kind": {
+        "student": "Registered student",
+        "email": "By email"
+      }
+    },
+    "revoke": {
+      "action": "Revoke",
+      "title": "Revoke this invitation?",
+      "message": "{{recipient}} won't be able to use this invitation anymore.",
+      "done": "Invitation revoked"
+    },
+    "mine": {
+      "title": "My invitations",
+      "description": "Courses your teachers invited you to.",
+      "loadError": "We couldn't load your invitations.",
+      "empty": "No invitations",
+      "emptyDescription": "When a teacher invites you to a course, it appears here.",
+      "from": "From {{teacher}}",
+      "sent": "Sent {{date}}",
+      "viewCourse": "View course",
+      "decline": "Decline",
+      "declineTitle": "Decline this invitation?",
+      "declineMessage": "You won't be able to use the invitation to {{course}} again. You can still enroll yourself while the course is open.",
+      "declined": "Invitation declined",
+      "count_one": "{{count}} invitation",
+      "count_other": "{{count}} invitations"
+    },
+    "dashboard": {
+      "title_one": "You have {{count}} course invitation",
+      "title_other": "You have {{count}} course invitations",
+      "description": "Open them to enroll or decline."
+    }
   }
 }

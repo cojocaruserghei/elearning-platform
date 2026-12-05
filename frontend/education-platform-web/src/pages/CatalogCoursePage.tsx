@@ -1,6 +1,6 @@
 import { ArrowLeft, UserRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 
 import { MarkdownContent } from '../components/ui/MarkdownContent'
 import { PageContainer } from '../components/ui/PageContainer'
@@ -9,11 +9,18 @@ import { CatalogEnrollButton } from '../features/catalog/components/CatalogEnrol
 import { CatalogRequestError } from '../features/catalog/components/CatalogRequestError'
 import { CatalogSchedule } from '../features/catalog/components/CatalogSchedule'
 import { useCatalogCourse } from '../features/catalog/hooks/use-catalog-course'
+import { InvitationBanner } from '../features/invitations/components/InvitationBanner'
 
-/** 006 User Story 2: one Published course with its description and public schedule. */
+/**
+ * 006 User Story 2: one Published course with its description and public schedule. Opened from an
+ * invitation link (`?invitation=`), it shows the invitation banner and enrolls with the token (008 US2).
+ */
 export function CatalogCoursePage() {
     const { t } = useTranslation()
     const { id = '' } = useParams()
+    const [searchParams] = useSearchParams()
+    const invitationToken = searchParams.get('invitation')?.trim() || null
+    const banner = invitationToken ? <InvitationBanner courseId={id} token={invitationToken} /> : null
     const { data: course, isPending, isError, error, refetch } = useCatalogCourse(id)
 
     const backLink = (
@@ -44,6 +51,7 @@ export function CatalogCoursePage() {
         return (
             <PageContainer>
                 {backLink}
+                {banner}
                 <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
                     <h2 className="text-lg font-semibold text-slate-900">{t('catalog.notAvailableTitle')}</h2>
                     <p className="mt-1 text-sm text-slate-500">{t('catalog.notAvailableDescription')}</p>
@@ -64,6 +72,7 @@ export function CatalogCoursePage() {
     return (
         <PageContainer>
             {backLink}
+            {banner}
 
             <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
                 <div>
@@ -75,7 +84,7 @@ export function CatalogCoursePage() {
                 </div>
 
                 <div className="shrink-0">
-                    <CatalogEnrollButton courseId={course.id} />
+                    <CatalogEnrollButton courseId={course.id} invitationToken={invitationToken} />
                 </div>
             </div>
 

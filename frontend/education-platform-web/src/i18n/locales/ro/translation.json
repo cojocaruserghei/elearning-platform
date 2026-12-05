@@ -6,7 +6,8 @@
     "schedule": "Program",
     "students": "Studenți",
     "settings": "Setări",
-    "catalog": "Catalog de cursuri"
+    "catalog": "Catalog de cursuri",
+    "invitations": "Invitațiile mele"
   },
   "dashboard": {
     "title": "Panou de control",
@@ -121,7 +122,8 @@
       "tabs": {
         "details": "Detalii",
         "sessions": "Sesiuni",
-        "students": "Studenți"
+        "students": "Studenți",
+        "invitations": "Invitații"
       },
       "readOnly": "Acest curs este arhivat și nu poate fi modificat.",
       "saved": "Modificările au fost salvate",
@@ -251,7 +253,12 @@
     "cancelled": "Anulată",
     "active": "Activ",
     "withdrawn": "Retras",
-    "removed": "Eliminat"
+    "removed": "Eliminat",
+    "pending": "În așteptare",
+    "accepted": "Acceptată",
+    "declined": "Refuzată",
+    "revoked": "Retrasă",
+    "expired": "Expirată"
   },
   "editor": {
     "write": "Scrie",
@@ -447,5 +454,113 @@
     "toSettings": "Deschideți Setări",
     "invalid": "Acest link nu este valid. Autentificați-vă și modificați notificările prin e-mail din Setări.",
     "tooMany": "Prea multe încercări. Încercați din nou peste un minut."
+  },
+  "invitations": {
+    "errors": {
+      "notPublished": "Publicați cursul înainte de a invita studenți.",
+      "started": "Cursul a început deja, deci nu mai puteți trimite invitații.",
+      "concurrentChange": "Invitațiile s-au schimbat în timpul trimiterii. Încercați din nou.",
+      "dailyLimit": "Ați atins limita zilnică de invitații pentru acest curs. Astăzi mai puteți invita {{remaining}}.",
+      "notPending": "Această invitație nu mai este în așteptare.",
+      "notValid": "Această invitație nu mai este valabilă.",
+      "otherEmail": "Această invitație a fost trimisă la altă adresă de email. Conectați-vă cu acea adresă pentru a o folosi.",
+      "notOwner": "Doar profesorul cursului poate gestiona invitațiile.",
+      "conflict": "Invitația s-a schimbat. Reîncărcați și încercați din nou."
+    },
+    "picker": {
+      "label": "Studenți înregistrați",
+      "selected": "Studenți selectați",
+      "remove": "Eliminați {{name}}",
+      "search": "Căutați studenți după nume sau email complet",
+      "minLength": "Introduceți cel puțin {{count}} caractere pentru a căuta.",
+      "loadError": "Nu am putut căuta studenții. Încercați din nou.",
+      "noResults": "Niciun student nu corespunde."
+    },
+    "dialog": {
+      "title": "Invitați studenți",
+      "emailsLabel": "Adrese de email",
+      "emailsHint": "Lipiți adrese separate prin virgule, spații sau rânduri noi. Persoanele fără cont primesc un email cu un link.",
+      "count": "{{count}} din {{max}} destinatari",
+      "tooMany": "Eliminați câțiva: puteți invita cel mult {{max}} odată.",
+      "send": "Trimiteți invitațiile",
+      "sending": "Se trimite...",
+      "done": "Gata"
+    },
+    "results": {
+      "summary": "Invitați: {{invited}}. Omiși: {{skipped}}. Astăzi mai puteți invita {{remaining}}.",
+      "recipient": "Destinatar",
+      "outcome": "Rezultat",
+      "link": "Link",
+      "student": "Student",
+      "copyLink": "Copiați linkul",
+      "copied": "Copiat"
+    },
+    "outcomes": {
+      "invited": "Invitat",
+      "alreadyEnrolled": "Deja înscris",
+      "alreadyInvited": "Deja invitat",
+      "declined": "A refuzat anterior",
+      "invalidEmail": "Email nevalid",
+      "notAStudent": "Nu este cont de student"
+    },
+    "banner": {
+      "invited": "{{teacher}} v-a invitat la acest curs.",
+      "notValid": "Această invitație nu mai este valabilă. Vă puteți înscrie în continuare dacă cursul este deschis."
+    },
+    "enroll": {
+      "withoutInvitation": "Înscrieți-vă fără invitație"
+    },
+    "tab": {
+      "title": "Invitați studenți",
+      "description": "Invitați studenți înregistrați după nume sau pe oricine prin email.",
+      "invite": "Invitați",
+      "closedNotPublished": "Acest curs nu este publicat, deci nu puteți trimite invitații.",
+      "closedStarted": "Acest curs a început deja, deci nu puteți trimite invitații."
+    },
+    "list": {
+      "filter": "Stare",
+      "all": "Toate",
+      "loadError": "Nu am putut încărca invitațiile.",
+      "empty": "Încă nu există invitații.",
+      "emptyFiltered": "Nu există invitații cu această stare.",
+      "recipient": "Destinatar",
+      "status": "Stare",
+      "sent": "Trimisă",
+      "responded": "Răspuns",
+      "actions": "Acțiuni",
+      "kind": {
+        "student": "Student înregistrat",
+        "email": "Prin email"
+      }
+    },
+    "revoke": {
+      "action": "Retrageți",
+      "title": "Retrageți această invitație?",
+      "message": "{{recipient}} nu va mai putea folosi această invitație.",
+      "done": "Invitație retrasă"
+    },
+    "mine": {
+      "title": "Invitațiile mele",
+      "description": "Cursurile la care v-au invitat profesorii.",
+      "loadError": "Nu am putut încărca invitațiile.",
+      "empty": "Nicio invitație",
+      "emptyDescription": "Când un profesor vă invită la un curs, invitația apare aici.",
+      "from": "De la {{teacher}}",
+      "sent": "Trimisă pe {{date}}",
+      "viewCourse": "Vedeți cursul",
+      "decline": "Refuzați",
+      "declineTitle": "Refuzați această invitație?",
+      "declineMessage": "Nu veți mai putea folosi invitația la {{course}}. Vă puteți înscrie singur cât timp cursul este deschis.",
+      "declined": "Invitație refuzată",
+      "count_one": "{{count}} invitație",
+      "count_few": "{{count}} invitații",
+      "count_other": "{{count}} de invitații"
+    },
+    "dashboard": {
+      "title_one": "Aveți {{count}} invitație la un curs",
+      "title_few": "Aveți {{count}} invitații la cursuri",
+      "title_other": "Aveți {{count}} de invitații la cursuri",
+      "description": "Deschideți-le pentru a vă înscrie sau a refuza."
+    }
   }
 }

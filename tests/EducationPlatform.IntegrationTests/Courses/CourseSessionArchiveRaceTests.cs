@@ -48,7 +48,8 @@ public sealed class CourseSessionArchiveRaceTests(PostgresFixture fixture)
             new CourseSessionRepository(starting),
             unitOfWork,
             TimeProvider.System,
-            new LiveClassroomRepository(starting));
+            new LiveClassroomRepository(starting),
+            new CourseInvitationRepository(starting));
 
         // Act
         var result = await handler.Handle(

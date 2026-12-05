@@ -22,8 +22,12 @@ export type ProblemAction =
     | 'removeStudent'
     | 'liftBlock'
     | 'listTeachers'
+    | 'sendInvitations'
+    | 'listInvitations'
+    | 'revokeInvitation'
+    | 'declineInvitation'
 
-type ActionGroup = 'courses' | 'sessions' | 'roster' | 'users'
+type ActionGroup = 'courses' | 'sessions' | 'roster' | 'users' | 'invitations'
 
 const groups: Record<ProblemAction, ActionGroup> = {
     createCourse: 'courses',
@@ -42,6 +46,10 @@ const groups: Record<ProblemAction, ActionGroup> = {
     removeStudent: 'roster',
     liftBlock: 'roster',
     listTeachers: 'users',
+    sendInvitations: 'invitations',
+    listInvitations: 'invitations',
+    revokeInvitation: 'invitations',
+    declineInvitation: 'invitations',
 }
 
 /** Server texts as the backend sends them today (contract, "Known texts"). */
@@ -69,6 +77,16 @@ const knownTexts: Partial<Record<ActionGroup, Record<string, string>>> = {
         'Enrollment already withdrawn.': 'roster.errors.alreadyWithdrawn',
         'Course is archived.': 'roster.errors.courseArchived',
         'Student is not blocked.': 'roster.errors.notBlocked',
+    },
+    // 008 contract, "Error texts" (research R16).
+    invitations: {
+        'Course is not published.': 'invitations.errors.notPublished',
+        'Course has already started.': 'invitations.errors.started',
+        'Invitations changed while sending. Try again.': 'invitations.errors.concurrentChange',
+        'Daily invitation limit reached for this course.': 'invitations.errors.dailyLimit',
+        'Invitation is not pending.': 'invitations.errors.notPending',
+        'This invitation is no longer valid.': 'invitations.errors.notValid',
+        'This invitation is for another email address.': 'invitations.errors.otherEmail',
     },
 }
 
@@ -107,7 +125,7 @@ export function getProblemMessageKey(action: ProblemAction, error: unknown): str
         case 400:
             return 'errors.validation'
         case 403:
-            return group === 'users' ? 'errors.forbidden' : 'errors.notOwner'
+            return forbiddenKey(action, group)
         case 404:
             return 'errors.notFound'
         case 409:
@@ -117,6 +135,26 @@ export function getProblemMessageKey(action: ProblemAction, error: unknown): str
         default:
             return 'common.unexpectedError'
     }
+}
+
+function forbiddenKey(action: ProblemAction, group: ActionGroup): string {
+    if (group === 'users' || action === 'declineInvitation') {
+        return 'errors.forbidden'
+    }
+
+    // 008: only the course's teacher manages its invitations, never an Admin.
+    return group === 'invitations' ? 'invitations.errors.notOwner' : 'errors.notOwner'
+}
+
+/** A number from the ProblemDetails extensions, such as 008's `remainingToday` on a 429. */
+export function getProblemNumber(error: unknown, name: string): number | null {
+    if (!(error instanceof ApiError) || typeof error.responseBody !== 'object' || error.responseBody === null) {
+        return null
+    }
+
+    const value = (error.responseBody as Record<string, unknown>)[name]
+
+    return typeof value === 'number' ? value : null
 }
 
 /** Whether the failure means the cached course may be out of date and should be read again. */

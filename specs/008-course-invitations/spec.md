@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-04
 
-**Status**: Draft
+**Status**: Implemented (2026-12-06)
 
 **Input**: Flow modeling, 2026-12-04: "as teacher can open it's course and ... send invitations to specific
 students (registered in system) ... send invitations to emails (to advertise a course for not registered
@@ -122,7 +122,7 @@ The owner sees all invitations of their course and revokes Pending ones.
 - **FR-004**: A bulk invite MUST return a per-recipient result: `invited`, `alreadyEnrolled`, `alreadyInvited`, `declined`, `invalidEmail` or `notAStudent`. Skipped recipients MUST NOT fail the request.
 - **FR-005**: At most one Pending invitation MUST exist per course and student, and per course and email.
 - **FR-006**: A Declined invitation MUST block any further invitation for that course and student or email.
-- **FR-007**: Each invitation MUST carry a random token, stored only as a hash. Links MUST contain the token, never the invitation ID alone.
+- **FR-007**: Each invitation MUST carry a random token, stored only as a hash in `CourseInvitations`. The plain token MAY exist only in the invitation email's queued data in the 009 outbox (`ModelJson`), which 009 sets to null when the email is Sent or Failed. It MUST NOT be logged or stored anywhere else. Links MUST contain the token, never the invitation ID alone.
 - **FR-008**: Using an email invitation MUST require the current user's email to equal the invited email (case-insensitive).
 - **FR-009**: Enrolling with a valid invitation MUST follow 002 FR-006d: skip and clear a removal block, and mark the invitation Accepted in the same save.
 - **FR-010**: Every invitation MUST be emailed through 009, ignoring the email opt-out, in the recipient's preferred language (014) or English.
@@ -187,4 +187,25 @@ The owner sees all invitations of their course and revokes Pending ones.
 ## Assumptions
 
 - Because 005 has no email confirmation yet, the exact-email rule proves only that the person has the link and registered with that address. This is accepted.
+- The invitation email has to carry the link, so the plain token sits in the 009 outbox row until that email is sent or fails (usually seconds, or a few minutes after a retry). Anyone who can read that table could use a waiting invitation. This is accepted, in the same way as 009's other queued emails.
 - Teachers never see student emails (014). Exact-email matching lets a teacher find a known student without the search revealing other addresses.
+
+## Implementation Notes
+
+- 2026-12-06: Built on top of 009 (email outbox) and 011 (notifications), so research R1's interim gaps are closed. A send stores the invitations, the `InvitationReceived` notification for registered students and a `CourseInvitation` email for every recipient in one save (FR-010, FR-011). The send response still returns each new link for "Copy link".
+- The plain token exists only in the send response and in the outbox `ModelJson` until that email is Sent or Failed (FR-007). Traces show the preview route as `/api/invitations/{token}`, never the real path.
+- Unpublish and archive revoke Pending invitations, and the first session start expires them, each in the same save (001 FR-019, 003 FR-017). Enrolling with an invitation lifts a removal block (002 FR-006d).
+- The Invitations tab treats a course as started when any of its sessions is Live or Completed.
+- 2026-12-06 quickstart run against the local API, Postgres and Mailpit, with throwaway accounts:
+  - Passed: §3 search by exact email; §4 send to a registered student, a new address, a bad address and
+    an existing student by email; §5 the email arrived in Mailpit with a working link, the public
+    preview, another account refused (403), the newcomer enrolled with the token (201), and the
+    preview then showed the invitation as no longer usable; §6 decline (204) and enrolling without an
+    invitation; §7 revoke (204). The plain token was not found in `CourseInvitations`, and the sent
+    outbox rows had `ModelJson` cleared.
+  - The run found two bugs, both fixed with tests: `GET /api/me/invitations` answered 500 (EF couldn't
+    translate an ordering placed after the projection), and enrolling with no body answered 415 once the
+    request DTO gained a body property. Enroll now clears the default accepts metadata and uses a binder
+    that reads the body only when one is sent.
+  - Covered by integration tests instead of by hand: §7 expiry on session start and revoke on
+    unpublish or archive, and §8 limits and races. Not checked: §9 language and timing in the browser UI.

@@ -18,11 +18,16 @@ Technical Context had no open "NEEDS CLARIFICATION" items.
   saves, it has one marked step: "deliver". Today the step does nothing.
   - 009 adds `IEmailOutbox.Queue(...)` there, so an email is stored in the same save (009 FR-002).
   - 011 adds `INotificationPublisher` there for `InvitationReceived` (011 FR-004).
-  - Job payloads must not carry tokens (015 `IJob` rule). So when 009 lands, the email body is built
-    while the token is still in memory, before the save.
+  - Job payloads must not carry tokens (015 `IJob` rule), and they don't: 009's job carries only the
+    email ID. The token is in `OutboxEmail.ModelJson` until 009 sets it to null on Sent or Failed
+    (spec FR-007).
 
 FR-010, FR-011 and the "from the email link" part of SC-002 stay open. They are recorded in the
 spec's Known Gaps when 008 is implemented.
+
+**Update 2026-12-06**: 009 and 011 were built before 008, so the "deliver" step queues the email and
+publishes `InvitationReceived` in the same save. FR-010, FR-011 and SC-002 are no longer open; see the
+spec's Implementation Notes.
 
 **Rationale**: Inviting, accepting, declining, revoking and expiring don't depend on how the message
 arrives. 015's job runner is already built, but 009 (outbox, SMTP, templates in three languages) and
@@ -82,8 +87,9 @@ framework reference (Principle I).
    - All of this happens in one `SaveChangesAsync`.
 5. **When none applies**: the FR-006c block still answers 409 as today.
 
-The user's email comes from `IIdentityService.FindByIdAsync`, because `ICurrentUser` has only ID and
-roles. That lookup runs only when an invitation by email is involved.
+The user's email comes from `IIdentityService.FindByIdAsync`, because `ICurrentUser` has only the ID and
+roles. Step 3 matches by email too, so the lookup runs once on every Student enroll that passes step 1.
+It's a single primary-key read.
 
 **Rationale**: One enroll path keeps 002's rules in one place, and the spec says accepting means
 enrolling. Matching without a token means a student who was invited in the app never has to handle a

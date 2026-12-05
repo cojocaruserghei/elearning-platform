@@ -136,7 +136,7 @@ paged list of the students and their enrollment status.
 - **FR-001a**: The enroll step in the frontend MUST tell the student that live sessions are recorded ([013](../013-session-recordings/spec.md)). Enrolling counts as accepting it. *(Flow modeling 2026-12-04; frontend not built yet, see Gap 7.)*
 - **FR-006b**: The owning Teacher and Admins MUST be able to withdraw a student's Active enrollment in that course. FR-006 and FR-006a apply. Nobody but the student can enroll them. *(Clarified 2026-12-04; done 2026-12-05.)*
 - **FR-006c**: An enrollment withdrawn by staff (FR-006b) MUST be marked as removed. While it's marked, the student's own enroll attempts MUST return 409. The owning Teacher or an Admin MUST be able to clear the mark, and the student can then enroll again under the normal rules. A student's own withdrawal never sets the mark. *(Clarified 2026-12-04; done 2026-12-05.)*
-- **FR-006d**: Enrolling with a valid invitation ([008](../008-course-invitations/spec.md)) MUST skip the FR-006c block, clear it, and mark the invitation Accepted, all in the same save. An email invitation MUST only be used by an account with the invited email. *(Flow modeling 2026-12-04; not implemented yet, see Gap 12.)*
+- **FR-006d**: Enrolling with a valid invitation ([008](../008-course-invitations/spec.md)) MUST skip the FR-006c block, clear it, and mark the invitation Accepted, all in the same save. An email invitation MUST only be used by an account with the invited email. *(Flow modeling 2026-12-04; implemented by 008 on 2026-12-06.)*
 - **FR-002**: Students MUST be able to enroll only in Published courses.
 - **FR-003**: The system MUST keep at most one enrollment record per (course, student). The database enforces this with a unique index.
 - **FR-004**: Enrolling while an Active enrollment exists MUST be rejected with 409. This applies even when two requests arrive at the same moment.
@@ -276,8 +276,8 @@ kept stable so tasks and commits can refer to them.
    and earlier withdrawals are lost. Needs a product decision (T031).
 7. **No frontend.** There's no enroll or withdraw action and no "My courses" page, and the
    dashboard's "Enrolled Courses" number is hard-coded (T033).
-12. **Enrolling ignores invitations.** FR-006d needs an optional invitation token on enroll, which
-    depends on 008's `CourseInvitation` (T037).
+12. ~~**Enrolling ignores invitations.**~~ Closed 2026-12-06: 008 added the optional invitation token on
+    enroll (FR-006d).
 13. **The roster has no avatars.** FR-009c lists an avatar, but there is no avatar field until 014.
     Add it to `CourseRosterEntry` and the roster response when 014 lands.
 

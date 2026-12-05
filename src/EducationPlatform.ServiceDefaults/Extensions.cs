@@ -16,6 +16,7 @@ public static class Extensions
 {
     private const string HealthEndpointPath = "/health";
     private const string AlivenessEndpointPath = "/alive";
+    private const string InvitationPreviewPath = "/api/invitations";
 
     // Activity source and meter of background jobs (Infrastructure JobsTelemetry.SourceName, spec 015).
     private const string BackgroundJobsTelemetryName = "EducationPlatform.Jobs";
@@ -69,11 +70,21 @@ public static class Extensions
                 tracing.AddSource(builder.Environment.ApplicationName)
                     .AddSource(BackgroundJobsTelemetryName)
                     .AddAspNetCoreInstrumentation(tracing =>
+                    {
                         // Exclude health check requests from tracing
                         tracing.Filter = context =>
                             !context.Request.Path.StartsWithSegments(HealthEndpointPath)
-                            && !context.Request.Path.StartsWithSegments(AlivenessEndpointPath)
-                    )
+                            && !context.Request.Path.StartsWithSegments(AlivenessEndpointPath);
+
+                        // Spec 008: the invitation preview path holds a plain token, so traces get the template.
+                        tracing.EnrichWithHttpResponse = (activity, response) =>
+                        {
+                            if (response.HttpContext.Request.Path.StartsWithSegments(InvitationPreviewPath))
+                            {
+                                activity.SetTag("url.path", InvitationPreviewPath + "/{token}");
+                            }
+                        };
+                    })
                     // Uncomment the following line to enable gRPC instrumentation (requires the OpenTelemetry.Instrumentation.GrpcNetClient package)
                     //.AddGrpcClientInstrumentation()
                     .AddHttpClientInstrumentation();

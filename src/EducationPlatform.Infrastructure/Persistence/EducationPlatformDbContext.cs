@@ -25,6 +25,7 @@ public sealed class EducationPlatformDbContext(
     public DbSet<OutgoingEmail> OutgoingEmails => Set<OutgoingEmail>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<NotificationPreferences> NotificationPreferences => Set<NotificationPreferences>();
+    public DbSet<CourseInvitation> CourseInvitations => Set<CourseInvitation>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

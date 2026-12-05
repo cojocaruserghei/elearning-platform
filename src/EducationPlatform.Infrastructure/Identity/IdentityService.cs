@@ -322,6 +322,79 @@ public sealed class IdentityService(
         }
     }
 
+    public async Task<IReadOnlyList<AccountMatch>> FindByEmailsAsync(
+        IReadOnlyCollection<string> normalizedEmails,
+        CancellationToken cancellationToken = default)
+    {
+        if (normalizedEmails.Count == 0)
+        {
+            return [];
+        }
+
+        var keys = normalizedEmails
+            .Select(email => userManager.NormalizeEmail(email.Trim()))
+            .Distinct()
+            .ToArray();
+
+        return await MatchesAsync(
+            dbContext.Users.Where(user => keys.Contains(user.NormalizedEmail!)),
+            cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<AccountMatch>> FindByIdsAsync(
+        IReadOnlyCollection<Guid> userIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (userIds.Count == 0)
+        {
+            return [];
+        }
+
+        var ids = userIds.Distinct().ToArray();
+
+        return await MatchesAsync(
+            dbContext.Users.Where(user => ids.Contains(user.Id)),
+            cancellationToken);
+    }
+
+    public async Task<(IReadOnlyList<StudentOption> Items, int TotalCount)> SearchStudentsAsync(
+        string search,
+        int pageNumber,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        var text = search.Trim();
+        var upper = text.ToUpperInvariant();
+        var emailKey = userManager.NormalizeEmail(text);
+        var studentRole = roleManager.NormalizeKey(IdentityRules.StudentRole);
+
+        // 008 research R9: a display name that contains the text, or an email that equals it. Never a
+        // partial email, so the search can't reveal addresses one letter at a time.
+        var query = dbContext.Users
+            .AsNoTracking()
+            .Where(user => user.IsActive)
+            .Where(user => dbContext.UserRoles.Any(userRole =>
+                userRole.UserId == user.Id &&
+                dbContext.Roles.Any(storedRole =>
+                    storedRole.Id == userRole.RoleId &&
+                    storedRole.NormalizedName == studentRole)))
+            .Where(user =>
+                user.DisplayName.ToUpper().Contains(upper) ||
+                user.NormalizedEmail == emailKey);
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        var items = await query
+            .OrderBy(user => user.DisplayName)
+            .ThenBy(user => user.Id)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .Select(user => new StudentOption(user.Id, user.DisplayName, null))
+            .ToListAsync(cancellationToken);
+
+        return (items, totalCount);
+    }
+
     public async Task<bool> UnlockAsync(
         Guid userId,
         CancellationToken cancellationToken = default)
@@ -350,6 +423,38 @@ public sealed class IdentityService(
 
         return administrators.Any(administrator =>
             administrator.Id != userId && administrator.IsActive);
+    }
+
+    private async Task<IReadOnlyList<AccountMatch>> MatchesAsync(
+        IQueryable<ApplicationUser> users,
+        CancellationToken cancellationToken)
+    {
+        var studentRole = roleManager.NormalizeKey(IdentityRules.StudentRole);
+
+        var rows = await users
+            .AsNoTracking()
+            .Select(user => new
+            {
+                user.Id,
+                user.Email,
+                user.DisplayName,
+                user.IsActive,
+                IsStudent = dbContext.UserRoles.Any(userRole =>
+                    userRole.UserId == user.Id &&
+                    dbContext.Roles.Any(storedRole =>
+                        storedRole.Id == userRole.RoleId &&
+                        storedRole.NormalizedName == studentRole))
+            })
+            .ToListAsync(cancellationToken);
+
+        return rows
+            .Select(row => new AccountMatch(
+                row.Id,
+                (row.Email ?? string.Empty).Trim().ToLowerInvariant(),
+                row.DisplayName,
+                row.IsActive,
+                row.IsStudent))
+            .ToArray();
     }
 
     private static UserAccount ToAccount(

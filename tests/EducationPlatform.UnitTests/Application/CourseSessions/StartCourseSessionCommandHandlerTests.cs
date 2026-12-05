@@ -1,4 +1,5 @@
 using EducationPlatform.Application.Common.Interfaces;
+using EducationPlatform.Application.CourseInvitations.Interfaces;
 using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Application.CourseSessions.UseCases.Commands.StartCourseSession;
 using EducationPlatform.Application.Courses.Interfaces;
@@ -19,10 +20,14 @@ public sealed class StartCourseSessionCommandHandlerTests
     private readonly Mock<ICourseSessionRepository> sessionRepository = new();
     private readonly Mock<IUnitOfWork> unitOfWork = new();
     private readonly Mock<ILiveClassroomRepository> classroomRepository = new();
+    private readonly Mock<ICourseInvitationRepository> invitationRepository = new();
     private readonly Mock<TimeProvider> timeProvider = new();
 
     public StartCourseSessionCommandHandlerTests()
     {
+        invitationRepository
+            .Setup(x => x.GetPendingByCourseForUpdateAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
         timeProvider.Setup(provider => provider.GetUtcNow()).Returns(Now);
         AuthenticateAs(teacherId, "Teacher");
     }
@@ -148,6 +153,41 @@ public sealed class StartCourseSessionCommandHandlerTests
         Assert.Equal(CourseSessionStatus.Scheduled, session.Status);
     }
 
+    // 008 research R5 and 003 FR-017: the first start expires every Pending invitation in the same save.
+    [Fact]
+    public async Task Handle_PendingInvitations_AreExpiredBeforeTheSave()
+    {
+        var (course, session) = ArrangeScheduledSession(Now.AddMinutes(10), Now.AddMinutes(70));
+        var invitation = CourseInvitation.CreateForEmail(course.Id, teacherId, "ana@example.com", new string('a', 64), Now.AddDays(-1));
+        invitationRepository
+            .Setup(x => x.GetPendingByCourseForUpdateAsync(course.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([invitation]);
+        InvitationStatus? statusAtSave = null;
+        unitOfWork
+            .Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => statusAtSave = invitation.Status)
+            .ReturnsAsync(1);
+
+        var result = await CreateHandler().Handle(new StartCourseSessionCommand(course.Id, session.Id), CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(InvitationStatus.Expired, statusAtSave);
+        Assert.Equal(Now, invitation.RespondedAt);
+    }
+
+    [Fact]
+    public async Task Handle_Refused_DoesNotTouchInvitations()
+    {
+        var (course, session) = ArrangeScheduledSession(Now.AddMinutes(10), Now.AddMinutes(70));
+        session.Start(Now.AddMinutes(-1));
+
+        await CreateHandler().Handle(new StartCourseSessionCommand(course.Id, session.Id), CancellationToken.None);
+
+        invitationRepository.Verify(
+            x => x.GetPendingByCourseForUpdateAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
     private async Task AssertFailsWith(StartCourseSessionError error, Guid courseId, Guid sessionId)
     {
         var result = await CreateHandler().Handle(
@@ -169,7 +209,8 @@ public sealed class StartCourseSessionCommandHandlerTests
             sessionRepository.Object,
             unitOfWork.Object,
             timeProvider.Object,
-            classroomRepository.Object);
+            classroomRepository.Object,
+            invitationRepository.Object);
 
     private void AuthenticateAs(Guid userId, string role)
     {

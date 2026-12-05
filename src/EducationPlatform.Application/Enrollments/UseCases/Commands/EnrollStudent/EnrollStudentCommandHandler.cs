@@ -1,17 +1,28 @@
 using EducationPlatform.Application.Common.Interfaces;
+using EducationPlatform.Application.CourseInvitations;
+using EducationPlatform.Application.CourseInvitations.Interfaces;
+using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
+using EducationPlatform.Application.Enrollments.Exceptions;
 using EducationPlatform.Application.Enrollments.Interfaces;
+using EducationPlatform.Application.Identity.Interfaces;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Domain.Enums;
 using MediatR;
-using EducationPlatform.Application.Enrollments.Exceptions;
 
 namespace EducationPlatform.Application.Enrollments.UseCases.Commands.EnrollStudent;
 
+/// <summary>
+/// 002 enrollment, plus spec 008 research R3: a usable invitation for the student, given by token or
+/// found by ID or email, is accepted in the same save, and it lifts a removal block (002 FR-006d).
+/// </summary>
 public sealed class EnrollStudentCommandHandler(
     ICurrentUser currentUser,
     ICourseRepository courseRepository,
     IEnrollmentRepository enrollmentRepository,
+    ICourseInvitationRepository invitationRepository,
+    ICourseSessionRepository sessionRepository,
+    IIdentityService identityService,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
     : IRequestHandler<EnrollStudentCommand, EnrollStudentResult>
@@ -52,24 +63,41 @@ public sealed class EnrollStudentCommandHandler(
                 studentId,
                 cancellationToken);
 
+        if (existingEnrollment?.Status == EnrollmentStatus.Active)
+        {
+            return EnrollStudentResult.Failure(
+                EnrollStudentError.AlreadyEnrolled);
+        }
+
+        // 008 research R3 steps 2–3.
+        var (invitation, invitationError) = await FindInvitationAsync(
+            request,
+            studentId,
+            cancellationToken);
+
+        if (invitationError is not null)
+        {
+            return EnrollStudentResult.Failure(invitationError.Value);
+        }
+
         var now = timeProvider.GetUtcNow();
 
         if (existingEnrollment is not null)
         {
-            if (existingEnrollment.Status == EnrollmentStatus.Active)
-            {
-                return EnrollStudentResult.Failure(
-                    EnrollStudentError.AlreadyEnrolled);
-            }
-
-            // FR-006c: only staff can lift a removal block.
             if (existingEnrollment.IsBlocked)
             {
-                return EnrollStudentResult.Failure(
-                    EnrollStudentError.RemovedByStaff);
+                // FR-006c: only staff can lift a removal block, unless an invitation does (FR-006d).
+                if (invitation is null)
+                {
+                    return EnrollStudentResult.Failure(
+                        EnrollStudentError.RemovedByStaff);
+                }
+
+                existingEnrollment.LiftRemovalBlock();
             }
 
             existingEnrollment.Reactivate(now);
+            invitation?.Accept(now);
 
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -85,6 +113,8 @@ public sealed class EnrollStudentCommandHandler(
             enrollment,
             cancellationToken);
 
+        invitation?.Accept(now);
+
         try
         {
             await unitOfWork.SaveChangesAsync(cancellationToken);
@@ -96,5 +126,57 @@ public sealed class EnrollStudentCommandHandler(
         }
 
         return EnrollStudentResult.Success(enrollment);
+    }
+
+    private async Task<(CourseInvitation? Invitation, EnrollStudentError? Error)> FindInvitationAsync(
+        EnrollStudentCommand request,
+        Guid studentId,
+        CancellationToken cancellationToken)
+    {
+        // Matching by email needs the address: one primary-key read per enroll (research R3).
+        var account = await identityService.FindByIdAsync(studentId, cancellationToken);
+        var email = account is null ? null : InvitationEmails.Normalize(account.Email);
+
+        if (request.InvitationToken is not null)
+        {
+            if (!InvitationTokens.IsWellFormed(request.InvitationToken))
+            {
+                return (null, EnrollStudentError.InvitationNotValid);
+            }
+
+            var found = await invitationRepository.GetByTokenHashAsync(
+                InvitationTokens.Hash(request.InvitationToken),
+                cancellationToken);
+
+            if (found is null || found.Invitation.CourseId != request.CourseId)
+            {
+                return (null, EnrollStudentError.InvitationNotValid);
+            }
+
+            if (!found.Invitation.IsFor(studentId, email))
+            {
+                return (null, EnrollStudentError.InvitationForAnotherUser);
+            }
+
+            return found.IsUsable
+                ? (found.Invitation, null)
+                : (null, EnrollStudentError.InvitationNotValid);
+        }
+
+        var pending = await invitationRepository.FindPendingForUserAsync(
+            request.CourseId,
+            studentId,
+            email,
+            cancellationToken);
+
+        if (pending is null)
+        {
+            return (null, null);
+        }
+
+        // The course is Published here; a started session ends every invitation (003 FR-017).
+        var started = await sessionRepository.HasStartedSessionAsync(request.CourseId, cancellationToken);
+
+        return started ? (null, null) : (pending, null);
     }
 }

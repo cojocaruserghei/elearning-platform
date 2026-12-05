@@ -199,4 +199,63 @@ public sealed class EnrollStudentEndpointTests
         Assert.Equal(expectedTitle, problem.Title);
         Assert.Equal(expectedDetail, problem.Detail);
     }
+
+    // Spec 008 contract "Changed endpoint (002)".
+    [Theory]
+    [InlineData(
+        EnrollStudentError.InvitationNotValid,
+        StatusCodes.Status409Conflict,
+        "This invitation is no longer valid.")]
+    [InlineData(
+        EnrollStudentError.InvitationForAnotherUser,
+        StatusCodes.Status403Forbidden,
+        "This invitation is for another email address.")]
+    public async Task Handle_InvitationFailure_ReturnsTheContractText(
+        EnrollStudentError error,
+        int expectedStatus,
+        string expectedDetail)
+    {
+        var sender = new Mock<ISender>();
+        sender
+            .Setup(x => x.Send(It.IsAny<EnrollStudentCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(EnrollStudentResult.Failure(error));
+        var endpoint = Factory.Create<EnrollStudentEndpoint>(sender.Object);
+        using var responseBody = new MemoryStream();
+        endpoint.HttpContext.Response.Body = responseBody;
+
+        await endpoint.HandleAsync(
+            new EnrollStudentRequest { Id = Guid.NewGuid(), InvitationToken = "token" },
+            CancellationToken.None);
+
+        Assert.Equal(expectedStatus, endpoint.HttpContext.Response.StatusCode);
+        responseBody.Position = 0;
+        var problem = await JsonSerializer.DeserializeAsync<ProblemDetails>(
+            responseBody,
+            new JsonSerializerOptions(JsonSerializerDefaults.Web),
+            cancellationToken: CancellationToken.None);
+        Assert.Equal(expectedDetail, problem!.Detail);
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("", null)]
+    [InlineData("abc", "abc")]
+    public async Task Handle_PassesTheTokenOrNull(string? token, string? expected)
+    {
+        var courseId = Guid.NewGuid();
+        var sender = new Mock<ISender>();
+        sender
+            .Setup(x => x.Send(It.IsAny<EnrollStudentCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(EnrollStudentResult.Success(Enrollment.Create(courseId, Guid.NewGuid(), Now)));
+        var endpoint = Factory.Create<EnrollStudentEndpoint>(sender.Object);
+        endpoint.HttpContext.Response.Body = new MemoryStream();
+
+        await endpoint.HandleAsync(
+            new EnrollStudentRequest { Id = courseId, InvitationToken = token },
+            CancellationToken.None);
+
+        sender.Verify(
+            x => x.Send(new EnrollStudentCommand(courseId, expected), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
 }

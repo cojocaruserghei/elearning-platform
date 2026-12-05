@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { ApiError } from './api-client'
-import { getProblemMessageKey, shouldRefetchCourse, type ProblemAction } from './problem-messages'
+import { getProblemMessageKey, getProblemNumber, shouldRefetchCourse, type ProblemAction } from './problem-messages'
 
 function problem(status: number, detail?: string, title?: string) {
     return new ApiError(`API request failed with status ${status}`, status, { status, title, detail })
@@ -77,5 +77,35 @@ describe('shouldRefetchCourse', () => {
         expect(shouldRefetchCourse(problem(409))).toBe(true)
         expect(shouldRefetchCourse(problem(400))).toBe(false)
         expect(shouldRefetchCourse(new Error('x'))).toBe(false)
+    })
+})
+
+// 008 contract "Error texts": each fixed detail maps to its invitations key.
+describe('getProblemMessageKey invitations', () => {
+    it.each<[ProblemAction, number, string, string]>([
+        ['sendInvitations', 409, 'Course is not published.', 'invitations.errors.notPublished'],
+        ['sendInvitations', 409, 'Course has already started.', 'invitations.errors.started'],
+        ['sendInvitations', 409, 'Invitations changed while sending. Try again.', 'invitations.errors.concurrentChange'],
+        ['sendInvitations', 429, 'Daily invitation limit reached for this course.', 'invitations.errors.dailyLimit'],
+        ['revokeInvitation', 409, 'Invitation is not pending.', 'invitations.errors.notPending'],
+        ['declineInvitation', 409, 'This invitation is no longer valid.', 'invitations.errors.notValid'],
+        ['declineInvitation', 403, 'This invitation is for another email address.', 'invitations.errors.otherEmail'],
+    ])('%s %i "%s"', (action, status, detail, key) => {
+        expect(getProblemMessageKey(action, problem(status, detail))).toBe(key)
+    })
+
+    it('uses notOwner for an owner-endpoint 403, and the plain 403 for a decline', () => {
+        expect(getProblemMessageKey('sendInvitations', problem(403))).toBe('invitations.errors.notOwner')
+        expect(getProblemMessageKey('listInvitations', problem(403))).toBe('invitations.errors.notOwner')
+        expect(getProblemMessageKey('declineInvitation', problem(403))).toBe('errors.forbidden')
+        expect(getProblemMessageKey('revokeInvitation', problem(409))).toBe('invitations.errors.conflict')
+    })
+
+    it('reads remainingToday from a 429', () => {
+        const error = new ApiError('429', 429, { detail: 'Daily invitation limit reached for this course.', remainingToday: 3 })
+
+        expect(getProblemNumber(error, 'remainingToday')).toBe(3)
+        expect(getProblemNumber(problem(429), 'remainingToday')).toBeNull()
+        expect(getProblemNumber(new Error('x'), 'remainingToday')).toBeNull()
     })
 })

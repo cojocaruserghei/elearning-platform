@@ -1,6 +1,9 @@
 
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
+using EducationPlatform.Application.CourseInvitations.Interfaces;
+using EducationPlatform.Application.CourseSessions.Interfaces;
+using EducationPlatform.Application.Identity.Interfaces;
 using EducationPlatform.Application.Enrollments.Exceptions;
 using EducationPlatform.Application.Enrollments.Interfaces;
 using EducationPlatform.Application.Enrollments.UseCases.Commands.EnrollStudent;
@@ -411,6 +414,9 @@ public sealed class EnrollStudentCommandHandlerTests
             currentUser.Object,
             courseRepository.Object,
             enrollmentRepository.Object,
+            new Mock<ICourseInvitationRepository>().Object,
+            new Mock<ICourseSessionRepository>().Object,
+            new Mock<IIdentityService>().Object,
             unitOfWork.Object,
             new FixedTimeProvider(Now));
 

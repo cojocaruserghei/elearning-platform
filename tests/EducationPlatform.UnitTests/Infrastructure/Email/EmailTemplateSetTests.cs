@@ -39,6 +39,7 @@ public sealed class EmailTemplateSetTests
         Assert.Contains("SessionScheduled", Catalog.MessageTypes.Keys);
         Assert.Contains("SessionRescheduled", Catalog.MessageTypes.Keys);
         Assert.Contains("SessionCancelled", Catalog.MessageTypes.Keys);
+        Assert.Contains("CourseInvitation", Catalog.MessageTypes.Keys);
         Assert.Empty(Catalog.FindMissing());
     }
 

@@ -6,6 +6,17 @@ the same transaction. A background job then renders the email in the recipient's
 ru) and hands it to the SMTP server, at most once, with retries. How to add a new email type is in
 [contracts/email-outbox.md](../specs/009-email-delivery/contracts/email-outbox.md).
 
+## Email types
+
+| Template | Sent by | Optional |
+|----------|---------|----------|
+| `TestEmail` | Admin test endpoint, Development only | No |
+| `SessionScheduled`, `SessionRescheduled`, `SessionCancelled`, `DailyDigest` | Notifications ([notifications.md](notifications.md)) | Yes |
+| `CourseInvitation` | Course invitations ([spec 008](../specs/008-course-invitations/spec.md)) | No |
+
+A `CourseInvitation` email holds the plain invitation link in its stored model until it is Sent or
+Failed; after that the model is cleared, so only the token hash is kept (008 FR-007).
+
 ## Mailpit (local mail catcher)
 
 `docker compose up -d` starts Mailpit with the other local services. Nothing leaves your machine.

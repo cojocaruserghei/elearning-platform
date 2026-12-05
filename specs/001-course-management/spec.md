@@ -183,7 +183,7 @@ back to the list.
 - **FR-016**: Course screens MUST be reachable only by signed-in users (`ProtectedRoute`) and appear in the navigation for Admin, Teacher and Student.
 - **FR-017**: All course screen text MUST go through i18next (`courses.*` and `common.*` keys).
 - **FR-018**: The course description MUST be treated as Markdown and rendered without raw HTML on every screen ([007](../007-course-management-ui/spec.md), [006](../006-public-course-catalog/spec.md)). *(Flow modeling 2026-12-04.)*
-- **FR-019**: Unpublishing or archiving a course MUST revoke all its Pending invitations ([008](../008-course-invitations/spec.md)) in the same save. *(Flow modeling 2026-12-04; not implemented yet, see Gap 16.)*
+- **FR-019**: Unpublishing or archiving a course MUST revoke all its Pending invitations ([008](../008-course-invitations/spec.md)) in the same save. *(Flow modeling 2026-12-04; implemented by 008 on 2026-12-06.)*
 
 ### Key Entities
 
@@ -315,8 +315,8 @@ kept stable so tasks and commits can refer to them.
    Specified in [007](../007-course-management-ui/spec.md).
 15. **The delete check doesn't include materials yet.** FR-014a's "no materials" part waits on 012.
     Sessions and enrollments are checked.
-16. **Unpublish and archive don't touch invitations.** FR-019 requires revoking Pending invitations.
-    This depends on 008's `CourseInvitation` (task T055).
+16. ~~**Unpublish and archive don't touch invitations.**~~ Closed 2026-12-06: 008 revokes Pending
+    invitations in the same save (FR-019).
 17. **A delete that races with new content answers 500.** If a session or enrollment is added between
     the delete's content check and its save, the foreign key (`Restrict`) refuses the delete. Nothing
     translates that database error, so the client gets 500 instead of the `HasContent` 409. No data is lost.

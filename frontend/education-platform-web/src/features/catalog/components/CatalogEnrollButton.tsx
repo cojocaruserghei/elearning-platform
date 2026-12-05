@@ -10,6 +10,8 @@ import { useEnrollState } from '../hooks/use-enroll-state'
 
 interface CatalogEnrollButtonProps {
     courseId: string
+    /** The token of the invitation link the page was opened from (008 US2). */
+    invitationToken?: string | null
 }
 
 const primaryButton =
@@ -18,10 +20,29 @@ const primaryButton =
 const secondaryButton =
     'inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50'
 
-/** Maps 002's 409 titles to translated messages. */
+const INVITATION_NOT_VALID = 'This invitation is no longer valid.'
+const INVITATION_OTHER_EMAIL = 'This invitation is for another email address.'
+
+function problemDetail(error: unknown): string | undefined {
+    return error instanceof ApiError
+        ? (error.responseBody as { detail?: string } | undefined)?.detail
+        : undefined
+}
+
+/** Maps 002's 409 titles, and 008's invitation details, to translated messages. */
 function enrollErrorKey(error: unknown): string {
     if (!(error instanceof ApiError)) {
         return 'catalog.enroll.error'
+    }
+
+    const detail = problemDetail(error)
+
+    if (detail === INVITATION_NOT_VALID) {
+        return 'invitations.errors.notValid'
+    }
+
+    if (detail === INVITATION_OTHER_EMAIL) {
+        return 'invitations.errors.otherEmail'
     }
 
     const title = (error.responseBody as { title?: string } | undefined)?.title
@@ -53,11 +74,20 @@ function RecordingNotice() {
 }
 
 /** The enroll call to action on a catalog course page (006 User Story 3, FR-011). */
-export function CatalogEnrollButton({ courseId }: CatalogEnrollButtonProps) {
+export function CatalogEnrollButton({ courseId, invitationToken = null }: CatalogEnrollButtonProps) {
     const { t } = useTranslation()
     const state = useEnrollState(courseId)
     const enroll = useEnrollInCourse()
     const [confirming, setConfirming] = useState(false)
+    // Cleared when the student chooses to enroll without an invitation that is no longer valid.
+    const [useInvitation, setUseInvitation] = useState(true)
+    const token = useInvitation ? invitationToken : null
+
+    // 008: Log in and Register come back to the full link, invitation included.
+    const here = invitationToken
+        ? `/catalog/${courseId}?invitation=${encodeURIComponent(invitationToken)}`
+        : `/catalog/${courseId}`
+    const invitationNotValid = enroll.isError && problemDetail(enroll.error) === INVITATION_NOT_VALID
 
     if (state === 'staff') {
         return null
@@ -70,13 +100,13 @@ export function CatalogEnrollButton({ courseId }: CatalogEnrollButtonProps) {
     if (state === 'guest') {
         return (
             <div className="space-y-2">
-                <Link to={withReturnTo('/login', `/catalog/${courseId}`)} className={primaryButton}>
+                <Link to={withReturnTo('/login', here)} className={primaryButton}>
                     {t('catalog.enroll.logInToEnroll')}
                 </Link>
                 <p className="text-sm text-slate-500">
                     {t('catalog.enroll.noAccount')}{' '}
                     <Link
-                        to={withReturnTo('/register', `/catalog/${courseId}`)}
+                        to={withReturnTo('/register', here)}
                         className="font-medium text-indigo-600 hover:text-indigo-800"
                     >
                         {t('catalog.signUp')}
@@ -98,7 +128,8 @@ export function CatalogEnrollButton({ courseId }: CatalogEnrollButtonProps) {
         )
     }
 
-    if (state === 'removed') {
+    // 002 FR-006d: a usable invitation lifts the removal block, so the student may try with it.
+    if (state === 'removed' && !token) {
         return (
             <div className="space-y-2">
                 <button type="button" disabled className={primaryButton}>
@@ -130,10 +161,23 @@ export function CatalogEnrollButton({ courseId }: CatalogEnrollButtonProps) {
                 <p role="alert" className="text-sm text-red-700">{t(enrollErrorKey(enroll.error))}</p>
             )}
 
+            {invitationNotValid && state === 'can-enroll' && (
+                <button
+                    type="button"
+                    onClick={() => {
+                        enroll.reset()
+                        setUseInvitation(false)
+                    }}
+                    className="text-sm font-medium text-indigo-600 hover:text-indigo-800"
+                >
+                    {t('invitations.enroll.withoutInvitation')}
+                </button>
+            )}
+
             <div className="flex flex-wrap gap-3">
                 <button
                     type="button"
-                    onClick={() => enroll.mutate(courseId)}
+                    onClick={() => enroll.mutate({ courseId, invitationToken: token })}
                     disabled={enroll.isPending}
                     className={primaryButton}
                 >

@@ -6,6 +6,7 @@ using EducationPlatform.Domain.Enums;
 using EducationPlatform.Infrastructure.Identity;
 using EducationPlatform.Infrastructure.Persistence;
 using EducationPlatform.Infrastructure.Persistence.Repositories;
+using EducationPlatform.IntegrationTests.CourseInvitations;
 using Microsoft.EntityFrameworkCore;
 
 namespace EducationPlatform.IntegrationTests.Enrollments;
@@ -63,6 +64,9 @@ public sealed class EnrollmentRepositoryTests(PostgresFixture fixture)
             new StudentUser(studentId),
             new CourseRepository(context),
             new EnrollmentRepository(context),
+            new CourseInvitationRepository(context),
+            new CourseSessionRepository(context),
+            new DbAccountLookup(context),
             unitOfWork,
             TimeProvider.System);
 

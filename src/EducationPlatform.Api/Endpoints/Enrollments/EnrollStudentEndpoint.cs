@@ -1,3 +1,4 @@
+using EducationPlatform.Api.Endpoints.CourseInvitations;
 using EducationPlatform.Api.Endpoints.Enrollments.DTO;
 using EducationPlatform.Application.Enrollments.UseCases.Commands.EnrollStudent;
 using FastEndpoints;
@@ -14,6 +15,11 @@ public sealed class EnrollStudentEndpoint(ISender sender)
     {
         Post("/api/courses/{id:guid}/enrollments");
         Policies("AuthenticatedUser");
+
+        // The body is optional (002 enrolls with none; 008 may send a token). Without this, routing
+        // answers 415 to a request with no JSON content type, before the binder runs.
+        Description(builder => builder.ClearDefaultAccepts());
+        RequestBinder(new EnrollStudentRequestBinder());
     }
 
     public override async Task HandleAsync(
@@ -21,7 +27,9 @@ public sealed class EnrollStudentEndpoint(ISender sender)
         CancellationToken ct)
     {
         var result = await sender.Send(
-            new EnrollStudentCommand(request.Id),
+            new EnrollStudentCommand(
+                request.Id,
+                string.IsNullOrEmpty(request.InvitationToken) ? null : request.InvitationToken),
             ct);
 
         if (!result.Succeeded)
@@ -73,6 +81,14 @@ public sealed class EnrollStudentEndpoint(ISender sender)
                             Detail = "Ask the course's teacher or an administrator to let you enroll again."
                         },
                         ct);
+                    return;
+
+                case EnrollStudentError.InvitationNotValid:
+                    await InvitationConflicts.SendConflictAsync(HttpContext, InvitationConflicts.NotValid, ct);
+                    return;
+
+                case EnrollStudentError.InvitationForAnotherUser:
+                    await InvitationConflicts.SendForbiddenAsync(HttpContext, InvitationConflicts.OtherEmail, ct);
                     return;
 
                 default:

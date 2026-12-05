@@ -1,6 +1,7 @@
 
 using EducationPlatform.Application.Common.Exceptions;
 using EducationPlatform.Application.Common.Interfaces;
+using EducationPlatform.Application.CourseInvitations.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.Courses.UseCases.Commands.ArchiveCourse;
 using EducationPlatform.Application.CourseSessions.Interfaces;
@@ -19,6 +20,7 @@ public sealed class ArchiveCourseCommandHandlerTests
     private readonly Mock<ICourseRepository> _courseRepository = new();
     private readonly Mock<ICourseSessionRepository> _sessionRepository = new();
     private readonly Mock<ICurrentUser> _currentUser = new();
+    private readonly Mock<ICourseInvitationRepository> _invitationRepository = new();
 
     private readonly TimeProvider _timeProvider = new FixedTimeProvider(Now);
 
@@ -26,6 +28,9 @@ public sealed class ArchiveCourseCommandHandlerTests
 
     public ArchiveCourseCommandHandlerTests()
     {
+        _invitationRepository
+            .Setup(x => x.GetPendingByCourseForUpdateAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
         _sessionRepository
             .Setup(x => x.GetByCourseForUpdateAsync(
                 It.IsAny<Guid>(),
@@ -37,7 +42,8 @@ public sealed class ArchiveCourseCommandHandlerTests
             _courseRepository.Object,
             _sessionRepository.Object,
             _currentUser.Object,
-            _timeProvider);
+            _timeProvider,
+            _invitationRepository.Object);
     }
 
     [Fact]
@@ -350,6 +356,67 @@ public sealed class ArchiveCourseCommandHandlerTests
         Assert.Equal(Now.AddMinutes(-1), course.UpdatedAt);
 
         VerifySaveChanges(Times.Never());
+    }
+
+    // 008 research R5: Pending invitations are revoked in the same save.
+    [Fact]
+    public async Task Handle_PendingInvitations_AreRevokedBeforeTheSave()
+    {
+        var teacherId = Guid.NewGuid();
+        var course = CreatePublishedCourse(teacherId);
+        var invitations = new[]
+        {
+            CourseInvitation.CreateForStudent(course.Id, teacherId, Guid.NewGuid(), new string('a', 64), DateTimeOffset.UnixEpoch),
+            CourseInvitation.CreateForEmail(course.Id, teacherId, "ana@example.com", new string('b', 64), DateTimeOffset.UnixEpoch)
+        };
+        _invitationRepository
+            .Setup(x => x.GetPendingByCourseForUpdateAsync(course.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(invitations);
+        var revokedAtSave = 0;
+        _unitOfWork
+            .Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => revokedAtSave = invitations.Count(i => i.Status == InvitationStatus.Revoked))
+            .ReturnsAsync(1);
+        SetupAuthenticatedUser(teacherId, "Teacher");
+        SetupCourse(course);
+
+        var result = await _handler.Handle(new ArchiveCourseCommand(course.Id), CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(2, revokedAtSave);
+        Assert.All(invitations, i => Assert.Equal(_timeProvider.GetUtcNow(), i.RespondedAt));
+        VerifySaveChanges(Times.Once());
+    }
+
+    [Fact]
+    public async Task Handle_NoPendingInvitations_ChangesNothingElse()
+    {
+        var teacherId = Guid.NewGuid();
+        var course = CreatePublishedCourse(teacherId);
+        _invitationRepository
+            .Setup(x => x.GetPendingByCourseForUpdateAsync(course.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        SetupAuthenticatedUser(teacherId, "Teacher");
+        SetupCourse(course);
+
+        var result = await _handler.Handle(new ArchiveCourseCommand(course.Id), CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        VerifySaveChanges(Times.Once());
+    }
+
+    [Fact]
+    public async Task Handle_Refused_DoesNotTouchInvitations()
+    {
+        var course = CreatePublishedCourse();
+        SetupAuthenticatedUser(Guid.NewGuid(), "Student");
+        SetupCourse(course);
+
+        await _handler.Handle(new ArchiveCourseCommand(course.Id), CancellationToken.None);
+
+        _invitationRepository.Verify(
+            x => x.GetPendingByCourseForUpdateAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     private static Course CreateDraftCourse(Guid? teacherId = null)

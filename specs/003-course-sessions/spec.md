@@ -188,7 +188,7 @@ course's title.
 - **FR-014**: Reschedule and cancel MUST require a `reason` of 1–500 characters, stored as the session's `LastChangeReason`. *(Flow modeling 2026-12-04; done 2026-12-05, T046.)*
 - **FR-015**: Create, reschedule and cancel MUST notify the course's Active-enrollment students through an Application `ISessionChangeNotifier` called by the use case, stored in the same save ([011](../011-notifications/spec.md)). The notification carries the description (create) or the reason. *(Flow modeling 2026-12-04; implemented by 011 on 2026-12-05.)*
 - **FR-016**: Start MUST start the session recording through `ISessionRecorder` ([013](../013-session-recordings/spec.md)) after the session and classroom are saved. A recording failure MUST NOT fail the start. *(Flow modeling 2026-12-04; not implemented yet, see Gap 15.)*
-- **FR-017**: The first start of any session of a course MUST expire the course's Pending invitations ([008](../008-course-invitations/spec.md)) in the same save. *(Flow modeling 2026-12-04; not implemented yet, see Gap 15.)*
+- **FR-017**: The first start of any session of a course MUST expire the course's Pending invitations ([008](../008-course-invitations/spec.md)) in the same save. *(Flow modeling 2026-12-04; implemented by 008 on 2026-12-06.)*
 
 ### Key Entities
 
@@ -303,8 +303,8 @@ endpoints, and the course details page doesn't list sessions.
    Live session can be cancelled is still open. Today it can't; it can only be completed. Live sessions
    whose `endsAt` has passed stay Live until completed by hand, which is intended.
 11. **No frontend.** `/schedule` is a placeholder, and the course details page doesn't list sessions.
-15. **Start has no side effects beyond the classroom.** FR-016 (recording, 013) and FR-017 (invitation
-    expiry, 008) are missing.
+15. **Start has no side effects beyond the classroom.** FR-016 (recording, 013) is missing. FR-017 (invitation
+    expiry) was built by 008 on 2026-12-06.
 16. **The overlap check can race.** Two create or reschedule requests for the same teacher at the same
     moment can both pass the check (FR-003b), because no database constraint backs it.
 17. **No single-session GET.** The `Location` header of a created session points to

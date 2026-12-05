@@ -15,6 +15,7 @@ import { CatalogLayoutSwitch } from './components/layout/CatalogLayoutSwitch'
 import { NotificationsPage } from './pages/NotificationsPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { UnsubscribePage } from './pages/UnsubscribePage'
+import { MyInvitationsPage } from './pages/MyInvitationsPage'
 
 import { RoleProtectedRoute } from './features/auth/components/RoleProtectedRoute'
 
@@ -90,6 +91,15 @@ function AppRoutes() {
                                 />
                                 <Route path="/settings" element={<SettingsPage />} />
                                 <Route path="/notifications" element={<NotificationsPage />} />
+                                {/* 008 US3: a student's invitations. */}
+                                <Route
+                                    path="/invitations"
+                                    element={
+                                        <RoleProtectedRoute allowedRoles={['Student']}>
+                                            <MyInvitationsPage />
+                                        </RoleProtectedRoute>
+                                    }
+                                />
                                 <Route path="*" element={<Navigate to="/" replace />} />
                             </Routes>
                         </AppLayout>

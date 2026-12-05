@@ -90,6 +90,7 @@ builder.Services.AddAuthorizationBuilder()
 builder.Services.AddProblemDetails();
 builder.Services.AddIdentityRateLimiting();
 builder.Services.AddCatalogRateLimiting();
+builder.Services.AddInvitationRateLimiting();
 builder.Services.AddUnsubscribeRateLimiting();
 builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
 

@@ -3,6 +3,7 @@ import {
     CalendarDays,
     LayoutDashboard,
     Library,
+    Mail,
     Settings,
     Users,
     Video,
@@ -39,6 +40,13 @@ export const navigationItems: NavigationItem[] = [
         path: '/catalog',
         icon: Library,
         roles: ['Admin', 'Teacher', 'Student'],
+    },
+    {
+        // 008 US3: shows the count of usable invitations.
+        labelKey: 'navigation.invitations',
+        path: '/invitations',
+        icon: Mail,
+        roles: ['Student'],
     },
     {
         labelKey: 'navigation.liveClasses',
