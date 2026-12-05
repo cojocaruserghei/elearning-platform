@@ -79,31 +79,33 @@ history (`1ccb072` … `633ad7e`). Tasks T031 and later are **open gaps** found 
 - [x] T029 [US5] `GET /api/me/course-sessions` in src/EducationPlatform.Api/Endpoints/CourseSessions/GetMyCourseSessionsEndpoint.cs
 - [x] T030 [US5] Repository methods `GetAll/ByTeacher/ByStudentWithCoursesAsync` in CourseSessionRepository.cs
 
-**Checkpoint**: all five stories are delivered on the API. There is no frontend, and most commands
-are untested.
+**Checkpoint**: all five stories are delivered on the API. There is no frontend. *(When migrated, most
+commands were untested; T031–T036 closed that on 2026-12-05.)*
 
 ---
 
 ## Phase 8: Open Gaps (found during migration)
 
-These are **not done**. Each one points to a gap in [spec.md](./spec.md#known-gaps).
+Each one points to a gap in [spec.md](./spec.md#known-gaps). As of 2026-12-05 only T044 (frontend, a
+new feature), T047 (needs 011) and T048 (needs 013 and 008) are open, and the T040 question of
+cancelling a Live session is still undecided.
 
-- [ ] T031 [P] [US3] **Highest priority.** Handler tests for `StartCourseSession` (creates classroom; not Scheduled → error) and `CompleteCourseSession` (closes classroom, clears hands; no classroom; not Live → error) (Gap 1)
-- [ ] T032 [P] [US3] Handler tests for `CancelCourseSession` (Gap 1)
-- [ ] T033 [P] [US2] Handler tests for `RescheduleCourseSession` and `UpdateCourseSessionDetails`, including the wrong-course case (Gap 1)
-- [ ] T034 [P] [US5] Handler tests for `GetMyCourseSessions` for each role (Gap 1)
-- [ ] T035 [P] Return ProblemDetails with a title and detail for the five bare 409 responses (Update, Reschedule, Start, Complete, Cancel) (Gap 3)
-- [ ] T036 [P] Endpoint tests for the six untested endpoints, including the `ClassroomClosed` broadcast on Complete (Gap 2)
-- [ ] T037 [P] [US5] Rename `GetMyCourseSessionsResult.IsSuccess` to `Succeeded`, and drop the explicit `= 1` in `GetMyCourseSessionsError` (Gap 8)
-- [ ] T038 [US3] Move the `ClassroomClosed` broadcast behind an Application interface called from the Complete handler. Decide how to handle a Redis failure after the save, for example best-effort clearing with logging (Gap 9)
-- [ ] T039 [P] [US1] Return 201 from `CreateCourseSessionEndpoint` with a `Location` header (Gap 10)
-- [ ] T040 Time rules (decided 2026-12-04): refuse a past `startsAt` on create and reschedule (400, FR-003a), and allow Start only from 15 minutes before `startsAt` until `endsAt` (409 ProblemDetails, FR-005a). No auto-complete. Whether Live sessions can be cancelled is still undecided (Gap 4)
-- [ ] T041 Refuse create and reschedule when the range overlaps another Scheduled or Live session of the same teacher across all their courses (409, FR-003b). Add a repository query; back-to-back sessions are allowed (Gap 5)
+- [X] T031 [P] [US3] **Highest priority.** Handler tests for `StartCourseSession` (creates classroom; not Scheduled → error) and `CompleteCourseSession` (closes classroom, clears hands; no classroom; not Live → error) (Gap 1) *(Done 2026-12-05: `StartCourseSessionCommandHandlerTests`; `CompleteCourseSessionCommandHandlerTests` already covered completion and now also the notifier and Redis failures.)*
+- [X] T032 [P] [US3] Handler tests for `CancelCourseSession` (Gap 1) *(Done 2026-12-05: `CancelCourseSessionCommandHandlerTests`.)*
+- [X] T033 [P] [US2] Handler tests for `RescheduleCourseSession` and `UpdateCourseSessionDetails`, including the wrong-course case (Gap 1) *(Done 2026-12-05: `RescheduleCourseSessionCommandHandlerTests`, `UpdateCourseSessionDetailsCommandHandlerTests`.)*
+- [X] T034 [P] [US5] Handler tests for `GetMyCourseSessions` for each role (Gap 1) *(Done 2026-12-05 together with T043: `GetMyCourseSessionsQueryHandlerTests`.)*
+- [X] T035 [P] Return ProblemDetails with a title and detail for the five bare 409 responses (Update, Reschedule, Start, Complete, Cancel) (Gap 3) *(Done 2026-12-05: `CourseSessionConflicts.SendInvalidStatusAsync`, titles such as "Session cannot be started.")*
+- [X] T036 [P] Endpoint tests for the six untested endpoints, including the `ClassroomClosed` broadcast on Complete (Gap 2) *(Done 2026-12-05: `CourseSessionCommandEndpointTests` and `GetMyCourseSessionsEndpointTests`. The `ClassroomClosed` broadcast moved to the handler (T038), so its test is in `CompleteCourseSessionCommandHandlerTests`.)*
+- [X] T037 [P] [US5] Rename `GetMyCourseSessionsResult.IsSuccess` to `Succeeded`, and drop the explicit `= 1` in `GetMyCourseSessionsError` (Gap 8) *(Done 2026-12-05.)*
+- [X] T038 [US3] Move the `ClassroomClosed` broadcast behind an Application interface called from the Complete handler. Decide how to handle a Redis failure after the save, for example best-effort clearing with logging (Gap 9) *(Done 2026-12-05: `IClassroomNotifier` in Application/LiveClassrooms, `SignalRClassroomNotifier` in Api. After the save, clearing hands and notifying are best effort: a failure is logged and the request still answers 204.)*
+- [X] T039 [P] [US1] Return 201 from `CreateCourseSessionEndpoint` with a `Location` header (Gap 10) *(Done 2026-12-05: `Location: /api/courses/{courseId}/sessions/{sessionId}`. There is no single-session GET, so the Location is the URL that edits and cancels the session.)*
+- [X] T040 Time rules (decided 2026-12-04): refuse a past `startsAt` on create and reschedule (400, FR-003a), and allow Start only from 15 minutes before `startsAt` until `endsAt` (409 ProblemDetails, FR-005a). No auto-complete. Whether Live sessions can be cancelled is still undecided (Gap 4) *(Done 2026-12-05: the create and reschedule validators refuse a past start; Start returns `OutsideStartWindow`, 409 "Session is outside its start window." A Live session still can't be cancelled; the open decision is unchanged.)*
+- [X] T041 Refuse create and reschedule when the range overlaps another Scheduled or Live session of the same teacher across all their courses (409, FR-003b). Add a repository query; back-to-back sessions are allowed (Gap 5) *(Done 2026-12-05: `ICourseSessionRepository.HasOverlappingSessionAsync`, checked against the course's teacher (also when an admin acts); `ScheduleOverlap` → 409 "Session overlaps another session.")*
 - [X] T042 [P] Add a `CourseArchived` error to every session command (update, reschedule, start, complete, cancel) per FR-002. Coordinate with 001 so archiving a course with a Live session is refused or handled (Gap 6). *(Done 2026-12-05: checked after the session lookups and before the session status; 409 ProblemDetails "Course is archived." from `Api/Endpoints/CourseSessions/CourseSessionConflicts.cs`. 001 refuses archiving while a session is Live (001 FR-006a). Tests in `CourseSessionCommandConflictTests` and `CourseSessionCommandEndpointConflictTests`.)*
-- [ ] T043 [US5] "My sessions" for the calendar (010): required `from` and `to` (max 62 days, 400 otherwise), optional `status`, ordered by `startsAt`, plus `teacherDisplayName` and `liveClassroomId`. Handler, endpoint and tests (FR-013, flow modeling 2026-12-04) (Gap 7)
+- [X] T043 [US5] "My sessions" for the calendar (010): required `from` and `to` (max 62 days, 400 otherwise), optional `status`, ordered by `startsAt`, plus `teacherDisplayName` and `liveClassroomId`. Handler, endpoint and tests (FR-013, flow modeling 2026-12-04) (Gap 7) *(Done 2026-12-05: `GET /api/me/course-sessions?from=&to=&status=`, a validator for the 62-day range, `CourseSessionRange`, and `teacherDisplayName` and `liveClassroomId` on each item. Contract change for 010.)*
 - [ ] T044 Schedule page and a sessions list on the course details page. This is a new feature: `/speckit-specify` (Gap 11)
-- [ ] T045 Integration tests: repository joins (Active-enrollment filter, course title) and start saving the session and classroom together (Gap 12)
-- [ ] T046 Required `reason` (1–500) on reschedule and cancel: requests, validators, a `CourseSession.LastChangeReason` column and migration, and tests (FR-014, flow modeling 2026-12-04) (Gap 13)
+- [X] T045 Integration tests: repository joins (Active-enrollment filter, course title) and start saving the session and classroom together (Gap 12) *(Done 2026-12-05: `tests/EducationPlatform.IntegrationTests/CourseSessions/CourseSessionRepositoryTests.cs`, 5 tests.)*
+- [X] T046 Required `reason` (1–500) on reschedule and cancel: requests, validators, a `CourseSession.LastChangeReason` column and migration, and tests (FR-014, flow modeling 2026-12-04) (Gap 13) *(Done 2026-12-05: `Reason` on the reschedule body and on a JSON body for `DELETE`; migration `20261205030612_AddCourseSessionLastChangeReason`. Archiving a course cancels its sessions without a reason.)*
 - [ ] T047 `ISessionChangeNotifier` called by the create, reschedule and cancel handlers, with tests that it is called once per change (FR-015, needs 011) (Gap 14)
 - [ ] T048 Start: call `ISessionRecorder` after saving, ignoring and logging failures (FR-016, needs 013), and expire Pending invitations on the course's first start (FR-017, needs 008), with tests (Gap 15)
 - [X] T049 Catch `ConcurrencyConflictException` around the save in update, reschedule, start, complete and cancel, and return a new `ConcurrentChange` error, mapped to 409 ProblemDetails "Session was changed by another request." A command that loses the race with archiving no longer answers 500 (001 FR-006a, 001 Gap 18). Handler and endpoint unit tests, plus `CourseSessionArchiveRaceTests` against PostgreSQL *(added and done 2026-12-05)*
@@ -121,3 +123,5 @@ These are **not done**. Each one points to a gap in [spec.md](./spec.md#known-ga
 ## Notes
 
 - Quality gates for any gap fix: `dotnet format`, `dotnet build`, unit tests, architecture tests.
+- The 2026-12-05 gap fixes change the API contract: reschedule and cancel need a `reason`, and "my sessions"
+  needs `from` and `to`. No frontend code calls these endpoints yet; 007 and 010 must use the new shapes.

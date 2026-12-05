@@ -1,0 +1,112 @@
+using System.Text;
+using System.Text.Json;
+using EducationPlatform.Infrastructure.LiveKit;
+using Livekit.Server.Sdk.Dotnet;
+using Microsoft.Extensions.Options;
+using Moq;
+
+namespace EducationPlatform.UnitTests.Infrastructure.LiveKit;
+
+public sealed class LiveKitClassroomConnectionTokenProviderTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 5, 10, 0, 0, TimeSpan.Zero);
+
+    private readonly Guid classroomId = Guid.NewGuid();
+    private readonly Guid participantId = Guid.NewGuid();
+
+    [Fact]
+    public async Task GenerateAsync_Student_JoinsAndSubscribesButCannotPublish()
+    {
+        var video = await GenerateVideoGrantAsync(isModerator: false, canPublishMedia: false);
+
+        Assert.True(video.GetProperty("roomJoin").GetBoolean());
+        Assert.Equal($"classroom-{classroomId:N}", video.GetProperty("room").GetString());
+        Assert.True(video.GetProperty("canSubscribe").GetBoolean());
+        Assert.False(video.GetProperty("canPublish").GetBoolean());
+        Assert.False(video.GetProperty("canPublishData").GetBoolean());
+        Assert.False(TryGetBoolean(video, "roomAdmin"));
+        Assert.False(video.TryGetProperty("canPublishSources", out _));
+    }
+
+    [Fact]
+    public async Task GenerateAsync_Moderator_IsRoomAdminAndPublishesEverySource()
+    {
+        // 004 FR-011c: moderators can always share their screen.
+        var video = await GenerateVideoGrantAsync(isModerator: true, canPublishMedia: true);
+
+        Assert.True(video.GetProperty("roomAdmin").GetBoolean());
+        Assert.True(video.GetProperty("canPublish").GetBoolean());
+        Assert.False(video.GetProperty("canPublishData").GetBoolean());
+        Assert.Equal(
+            ["camera", "microphone", "screen_share", "screen_share_audio"],
+            video.GetProperty("canPublishSources").EnumerateArray().Select(source => source.GetString()));
+    }
+
+    [Fact]
+    public async Task GenerateAsync_SetsIdentityNameAndExpiry()
+    {
+        var (token, claims) = await GenerateAsync(isModerator: false, canPublishMedia: false, name: "  Sam  ");
+
+        Assert.Equal(participantId.ToString("N"), claims.GetProperty("sub").GetString());
+        Assert.Equal("Sam", claims.GetProperty("name").GetString());
+        Assert.Equal("ws://localhost:7880", token.ServerUrl);
+        Assert.Equal(Now.AddMinutes(30), token.ExpiresAt);
+    }
+
+    [Fact]
+    public void CreatePermission_Revoked_CannotPublishAnySource()
+    {
+        var permission = LiveKitMediaPermissions.CreatePermission(canPublishMedia: false);
+
+        Assert.False(permission.CanPublish);
+        Assert.True(permission.CanSubscribe);
+        Assert.False(permission.CanPublishData);
+        Assert.Empty(permission.CanPublishSources);
+    }
+
+    [Fact]
+    public void CreatePermission_Granted_CoversCameraMicrophoneAndScreenShare()
+    {
+        // 004 FR-011b and FR-011c.
+        var permission = LiveKitMediaPermissions.CreatePermission(canPublishMedia: true);
+
+        Assert.True(permission.CanPublish);
+        Assert.True(permission.CanSubscribe);
+        Assert.False(permission.CanPublishData);
+        Assert.Equal(
+            [TrackSource.Camera, TrackSource.Microphone, TrackSource.ScreenShare, TrackSource.ScreenShareAudio],
+            permission.CanPublishSources);
+    }
+
+    private async Task<JsonElement> GenerateVideoGrantAsync(bool isModerator, bool canPublishMedia) =>
+        (await GenerateAsync(isModerator, canPublishMedia, "Sam")).Claims.GetProperty("video");
+
+    private async Task<(EducationPlatform.Application.LiveClassrooms.DTO.ClassroomConnectionToken Token, JsonElement Claims)> GenerateAsync(
+        bool isModerator,
+        bool canPublishMedia,
+        string name)
+    {
+        var timeProvider = new Mock<TimeProvider>();
+        timeProvider.Setup(provider => provider.GetUtcNow()).Returns(Now);
+        var provider = new LiveKitClassroomConnectionTokenProvider(
+            Options.Create(new LiveKitOptions
+            {
+                Url = "http://localhost:7880",
+                ApiKey = "test-key",
+                ApiSecret = "test-secret-that-is-long-enough-for-hmac-sha256",
+                TokenLifetimeMinutes = 30
+            }),
+            timeProvider.Object);
+
+        var token = await provider.GenerateAsync(classroomId, participantId, name, isModerator, canPublishMedia);
+
+        var payload = token.AccessToken.Split('.')[1].Replace('-', '+').Replace('_', '/');
+        payload = payload.PadRight(payload.Length + ((4 - payload.Length % 4) % 4), '=');
+        var claims = JsonDocument.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(payload))).RootElement.Clone();
+
+        return (token, claims);
+    }
+
+    private static bool TryGetBoolean(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.GetBoolean();
+}

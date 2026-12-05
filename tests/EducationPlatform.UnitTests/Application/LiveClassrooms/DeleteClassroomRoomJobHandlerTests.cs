@@ -6,34 +6,33 @@ namespace EducationPlatform.UnitTests.Application.LiveClassrooms;
 
 public sealed class DeleteClassroomRoomJobHandlerTests
 {
+    private readonly Mock<ILiveKitRoomService> liveKit = new();
+    private readonly Mock<IClassroomPresenceStore> presence = new();
+    private readonly Mock<IClassroomHandRaiseStore> hands = new();
+    private readonly Mock<IClassroomBlockStore> blocks = new();
+    private readonly Mock<IClassroomMediaGrantStore> mediaGrants = new();
+
     [Fact]
-    public async Task HandleAsync_DeletesRoomThenClearsPresence()
+    public async Task HandleAsync_DeletesTheRoomThenSweepsEveryClassroomStore()
     {
+        // 004 Gap 6: nothing of a closed classroom stays in Redis.
         var classroomId = Guid.NewGuid();
         var calls = new List<string>();
-        var liveKit = new Mock<ILiveKitRoomService>();
-        liveKit
-            .Setup(service => service.DeleteRoomAsync(classroomId, It.IsAny<CancellationToken>()))
-            .Callback(() => calls.Add("room"))
-            .Returns(Task.CompletedTask);
-        var presence = new Mock<IClassroomPresenceStore>();
-        presence
-            .Setup(store => store.ClearAsync(classroomId, It.IsAny<CancellationToken>()))
-            .Callback(() => calls.Add("presence"))
-            .Returns(Task.CompletedTask);
-        var handler = new DeleteClassroomRoomJobHandler(liveKit.Object, presence.Object);
+        liveKit.Setup(s => s.DeleteRoomAsync(classroomId, It.IsAny<CancellationToken>())).Callback(() => calls.Add("room")).Returns(Task.CompletedTask);
+        presence.Setup(s => s.ClearAsync(classroomId, It.IsAny<CancellationToken>())).Callback(() => calls.Add("presence")).Returns(Task.CompletedTask);
+        hands.Setup(s => s.ClearAsync(classroomId, It.IsAny<CancellationToken>())).Callback(() => calls.Add("hands")).Returns(Task.CompletedTask);
+        blocks.Setup(s => s.ClearAsync(classroomId, It.IsAny<CancellationToken>())).Callback(() => calls.Add("blocks")).Returns(Task.CompletedTask);
+        mediaGrants.Setup(s => s.ClearAsync(classroomId, It.IsAny<CancellationToken>())).Callback(() => calls.Add("media")).Returns(Task.CompletedTask);
 
-        await handler.HandleAsync(new DeleteClassroomRoomJob(classroomId), CancellationToken.None);
+        await CreateHandler().HandleAsync(new DeleteClassroomRoomJob(classroomId), CancellationToken.None);
 
-        Assert.Equal(["room", "presence"], calls);
+        Assert.Equal(["room", "presence", "hands", "blocks", "media"], calls);
     }
 
     [Fact]
     public async Task HandleAsync_RunTwice_SucceedsBothTimes()
     {
-        var handler = new DeleteClassroomRoomJobHandler(
-            new Mock<ILiveKitRoomService>().Object,
-            new Mock<IClassroomPresenceStore>().Object);
+        var handler = CreateHandler();
         var job = new DeleteClassroomRoomJob(Guid.NewGuid());
 
         await handler.HandleAsync(job, CancellationToken.None);
@@ -45,33 +44,31 @@ public sealed class DeleteClassroomRoomJobHandlerTests
     [Fact]
     public async Task HandleAsync_LiveKitFails_RethrowsSoTheJobIsRetried()
     {
-        var liveKit = new Mock<ILiveKitRoomService>();
         liveKit
             .Setup(service => service.DeleteRoomAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new HttpRequestException("LiveKit unavailable"));
-        var presence = new Mock<IClassroomPresenceStore>();
-        var handler = new DeleteClassroomRoomJobHandler(liveKit.Object, presence.Object);
 
         await Assert.ThrowsAsync<HttpRequestException>(
-            () => handler.HandleAsync(new DeleteClassroomRoomJob(Guid.NewGuid()), CancellationToken.None));
+            () => CreateHandler().HandleAsync(new DeleteClassroomRoomJob(Guid.NewGuid()), CancellationToken.None));
 
-        presence.Verify(
-            store => store.ClearAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
-            Times.Never);
+        presence.Verify(store => store.ClearAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
-    public async Task HandleAsync_PassesCancellationTokenToBothServices()
+    public async Task HandleAsync_PassesTheCancellationTokenToEveryService()
     {
         using var cancellation = new CancellationTokenSource();
-        var liveKit = new Mock<ILiveKitRoomService>();
-        var presence = new Mock<IClassroomPresenceStore>();
-        var handler = new DeleteClassroomRoomJobHandler(liveKit.Object, presence.Object);
         var classroomId = Guid.NewGuid();
 
-        await handler.HandleAsync(new DeleteClassroomRoomJob(classroomId), cancellation.Token);
+        await CreateHandler().HandleAsync(new DeleteClassroomRoomJob(classroomId), cancellation.Token);
 
         liveKit.Verify(service => service.DeleteRoomAsync(classroomId, cancellation.Token), Times.Once);
         presence.Verify(store => store.ClearAsync(classroomId, cancellation.Token), Times.Once);
+        hands.Verify(store => store.ClearAsync(classroomId, cancellation.Token), Times.Once);
+        blocks.Verify(store => store.ClearAsync(classroomId, cancellation.Token), Times.Once);
+        mediaGrants.Verify(store => store.ClearAsync(classroomId, cancellation.Token), Times.Once);
     }
+
+    private DeleteClassroomRoomJobHandler CreateHandler() =>
+        new(liveKit.Object, presence.Object, hands.Object, blocks.Object, mediaGrants.Object);
 }

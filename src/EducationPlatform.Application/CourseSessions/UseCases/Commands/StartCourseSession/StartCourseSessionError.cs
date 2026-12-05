@@ -8,5 +8,6 @@ public enum StartCourseSessionError
     SessionDoesNotBelongToCourse,
     SessionCannotBeStarted,
     CourseArchived,
-    ConcurrentChange
+    ConcurrentChange,
+    OutsideStartWindow
 }

@@ -11,6 +11,7 @@ using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Domain.Enums;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
 namespace EducationPlatform.UnitTests.Application.CourseSessions;
@@ -67,7 +68,7 @@ public sealed class CourseSessionCommandConflictTests
 
         // Act
         var result = await CreateRescheduleHandler().Handle(
-            new RescheduleCourseSessionCommand(course.Id, session.Id, Now.AddDays(2), Now.AddDays(2).AddHours(1)),
+            new RescheduleCourseSessionCommand(course.Id, session.Id, Now.AddDays(2), Now.AddDays(2).AddHours(1), "Room change"),
             CancellationToken.None);
 
         // Assert
@@ -126,7 +127,7 @@ public sealed class CourseSessionCommandConflictTests
 
         // Act
         var result = await CreateCancelHandler().Handle(
-            new CancelCourseSessionCommand(course.Id, session.Id),
+            new CancelCourseSessionCommand(course.Id, session.Id, "Teacher is ill"),
             CancellationToken.None);
 
         // Assert
@@ -165,7 +166,7 @@ public sealed class CourseSessionCommandConflictTests
 
         // Act
         var result = await CreateRescheduleHandler().Handle(
-            new RescheduleCourseSessionCommand(course.Id, session.Id, Now.AddDays(2), Now.AddDays(2).AddHours(1)),
+            new RescheduleCourseSessionCommand(course.Id, session.Id, Now.AddDays(2), Now.AddDays(2).AddHours(1), "Room change"),
             CancellationToken.None);
 
         // Assert
@@ -227,7 +228,7 @@ public sealed class CourseSessionCommandConflictTests
 
         // Act
         var result = await CreateCancelHandler().Handle(
-            new CancelCourseSessionCommand(course.Id, session.Id),
+            new CancelCourseSessionCommand(course.Id, session.Id, "Teacher is ill"),
             CancellationToken.None);
 
         // Assert
@@ -259,7 +260,9 @@ public sealed class CourseSessionCommandConflictTests
             timeProvider,
             classroomRepository.Object,
             handRaiseStore.Object,
-            jobScheduler.Object);
+            jobScheduler.Object,
+            Mock.Of<IClassroomNotifier>(),
+            NullLogger<CompleteCourseSessionCommandHandler>.Instance);
 
     private CancelCourseSessionCommandHandler CreateCancelHandler() =>
         new(currentUser.Object, courseRepository.Object, sessionRepository.Object, unitOfWork.Object, timeProvider);
@@ -279,8 +282,9 @@ public sealed class CourseSessionCommandConflictTests
             courseId,
             "Lesson 1",
             null,
-            Now.AddHours(1),
-            Now.AddHours(2),
+            // Inside the start window (003 FR-005a), so Start reaches the save.
+            Now.AddMinutes(10),
+            Now.AddMinutes(70),
             Now.AddDays(-7));
         sessionRepository
             .Setup(repository => repository.GetByIdAsync(session.Id, It.IsAny<CancellationToken>()))

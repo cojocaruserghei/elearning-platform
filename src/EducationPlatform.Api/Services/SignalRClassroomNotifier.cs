@@ -1,0 +1,16 @@
+using EducationPlatform.Api.Hubs;
+using EducationPlatform.Application.LiveClassrooms.Interfaces;
+using Microsoft.AspNetCore.SignalR;
+
+namespace EducationPlatform.Api.Services;
+
+public sealed class SignalRClassroomNotifier(IHubContext<ClassroomHub> hubContext)
+    : IClassroomNotifier
+{
+    public Task ClassroomClosedAsync(
+        Guid classroomId,
+        CancellationToken cancellationToken = default) =>
+        hubContext.Clients
+            .Group($"classroom-{classroomId:N}")
+            .SendAsync("ClassroomClosed", classroomId, cancellationToken);
+}

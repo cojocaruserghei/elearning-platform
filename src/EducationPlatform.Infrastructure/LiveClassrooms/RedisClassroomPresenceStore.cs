@@ -13,11 +13,15 @@ public sealed class RedisClassroomPresenceStore(
     private const string AddConnectionScript = """
         local added = redis.call('SADD', KEYS[1], ARGV[1])
 
+        -- 004 Gap 6: the keys expire if the close-time sweep never runs.
+        redis.call('EXPIRE', KEYS[1], ARGV[4])
+
         if added == 1 then
             local count = redis.call('SCARD', KEYS[1])
 
             if count == 1 then
                 redis.call('HSET', KEYS[2], ARGV[2], ARGV[3])
+                redis.call('EXPIRE', KEYS[2], ARGV[4])
             end
 
             if count == 1 then
@@ -69,7 +73,8 @@ public sealed class RedisClassroomPresenceStore(
             [
                 connectionId,
                 participantId.ToString("N"),
-                displayName.Trim()
+                displayName.Trim(),
+                (long)ClassroomRedisKeys.StateLifetime.TotalSeconds
             ]);
 
         return (long)result == 1;

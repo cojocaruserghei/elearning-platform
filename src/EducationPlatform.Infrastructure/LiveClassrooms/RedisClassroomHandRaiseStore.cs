@@ -21,6 +21,10 @@ public sealed class RedisClassroomHandRaiseStore(
 
         if added == 1 then
             redis.call('HSET', KEYS[2], ARGV[2], ARGV[3])
+
+            -- 004 Gap 6: the keys expire if the close-time sweep never runs.
+            redis.call('EXPIRE', KEYS[1], ARGV[4])
+            redis.call('EXPIRE', KEYS[2], ARGV[4])
         end
 
         return added
@@ -59,7 +63,8 @@ public sealed class RedisClassroomHandRaiseStore(
             [
                 raisedAt.ToUnixTimeMilliseconds(),
                 participantId.ToString("N"),
-                displayName.Trim()
+                displayName.Trim(),
+                (long)ClassroomRedisKeys.StateLifetime.TotalSeconds
             ]);
 
         return (long)result == 1;

@@ -3,7 +3,7 @@ using EducationPlatform.Application.CourseSessions.DTO;
 namespace EducationPlatform.Application.CourseSessions.UseCases.Queries.GetMyCourseSessions;
 
 public sealed record GetMyCourseSessionsResult(
-    bool IsSuccess,
+    bool Succeeded,
     GetMyCourseSessionsError? Error,
     IReadOnlyList<CourseSessionWithCourse> Sessions)
 {

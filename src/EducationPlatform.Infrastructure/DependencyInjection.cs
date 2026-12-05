@@ -67,6 +67,9 @@ public static class DependencyInjection
         services.AddSingleton<TimeProvider>(TimeProvider.System);
         services.AddSingleton<IClassroomPresenceStore, RedisClassroomPresenceStore>();
         services.AddSingleton<IClassroomHandRaiseStore, RedisClassroomHandRaiseStore>();
+        services.AddSingleton<IClassroomBlockStore, RedisClassroomBlockStore>();
+        services.AddSingleton<IClassroomMediaGrantStore, RedisClassroomMediaGrantStore>();
+        services.AddSingleton<IClassroomEvictionChannel, RedisClassroomEvictionChannel>();
 
         services.AddAuthentication()
             .AddBearerToken(IdentityConstants.BearerScheme, options =>

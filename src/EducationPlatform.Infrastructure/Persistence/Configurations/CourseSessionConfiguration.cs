@@ -34,6 +34,9 @@ public sealed class CourseSessionConfiguration
             .HasColumnType("timestamp with time zone")
             .IsRequired();
 
+        builder.Property(session => session.LastChangeReason)
+            .HasMaxLength(CourseSession.MaxChangeReasonLength);
+
         builder.Property(session => session.Status)
             .HasConversion<int>()
             .IsRequired();

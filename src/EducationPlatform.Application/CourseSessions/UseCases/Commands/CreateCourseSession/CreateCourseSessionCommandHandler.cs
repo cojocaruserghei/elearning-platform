@@ -53,6 +53,18 @@ public sealed class CreateCourseSessionCommandHandler(
                 CreateCourseSessionError.CourseArchived);
         }
 
+        // 003 FR-003b: across all the courses of the course's teacher, also when an admin schedules.
+        if (await courseSessionRepository.HasOverlappingSessionAsync(
+                course.TeacherId,
+                request.StartsAt,
+                request.EndsAt,
+                excludedSessionId: null,
+                cancellationToken))
+        {
+            return CreateCourseSessionResult.Failure(
+                CreateCourseSessionError.ScheduleOverlap);
+        }
+
         var now = timeProvider.GetUtcNow();
 
         var session = CourseSession.Create(

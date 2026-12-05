@@ -5,6 +5,8 @@ using EducationPlatform.Api.Services;
 using EducationPlatform.Application.Common.Behaviors;
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.Courses.UseCases.Commands.CreateCourse;
+using EducationPlatform.Application.LiveClassrooms.Access;
+using EducationPlatform.Application.LiveClassrooms.Interfaces;
 using EducationPlatform.Infrastructure;
 using EducationPlatform.Infrastructure.Identity;
 using FastEndpoints;
@@ -59,6 +61,10 @@ builder.Services.SwaggerDocument(options =>
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+builder.Services.AddScoped<IClassroomNotifier, SignalRClassroomNotifier>();
+builder.Services.AddScoped<IClassroomAccessService, ClassroomAccessService>();
+builder.Services.AddSingleton<ClassroomConnectionRegistry>();
+builder.Services.AddHostedService<ClassroomEvictionListener>();
 
 builder.Services.AddMediatR(cfg =>
 {

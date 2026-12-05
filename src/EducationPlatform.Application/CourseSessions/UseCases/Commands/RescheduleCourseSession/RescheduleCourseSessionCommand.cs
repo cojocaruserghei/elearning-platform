@@ -6,4 +6,5 @@ public sealed record RescheduleCourseSessionCommand(
     Guid CourseId,
     Guid SessionId,
     DateTimeOffset StartsAt,
-    DateTimeOffset EndsAt) : IRequest<RescheduleCourseSessionResult>;
+    DateTimeOffset EndsAt,
+    string Reason) : IRequest<RescheduleCourseSessionResult>;

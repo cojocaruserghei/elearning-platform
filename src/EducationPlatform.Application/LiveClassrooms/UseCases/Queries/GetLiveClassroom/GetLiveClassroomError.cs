@@ -2,6 +2,6 @@ namespace EducationPlatform.Application.LiveClassrooms.UseCases.Queries.GetLiveC
 
 public enum GetLiveClassroomError
 {
-    Forbidden = 1,
-    NotFound = 2
+    Forbidden,
+    NotFound
 }

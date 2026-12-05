@@ -8,5 +8,6 @@ public enum RescheduleCourseSessionError
     SessionDoesNotBelongToCourse,
     SessionCannotBeRescheduled,
     CourseArchived,
-    ConcurrentChange
+    ConcurrentChange,
+    ScheduleOverlap
 }

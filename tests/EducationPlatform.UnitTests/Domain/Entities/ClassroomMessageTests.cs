@@ -1,0 +1,55 @@
+using EducationPlatform.Domain.Entities;
+
+namespace EducationPlatform.UnitTests.Domain.Entities;
+
+public sealed class ClassroomMessageTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 5, 10, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void Create_TrimsTheNameAndContent()
+    {
+        var classroomId = Guid.NewGuid();
+        var senderId = Guid.NewGuid();
+
+        var message = ClassroomMessage.Create(classroomId, senderId, "  Sam  ", "  Hello  ", Now);
+
+        Assert.NotEqual(Guid.Empty, message.Id);
+        Assert.Equal(classroomId, message.ClassroomId);
+        Assert.Equal(senderId, message.SenderId);
+        Assert.Equal("Sam", message.SenderDisplayName);
+        Assert.Equal("Hello", message.Content);
+        Assert.Equal(Now, message.SentAt);
+    }
+
+    [Fact]
+    public void Create_2000CharactersAfterTrimming_IsAllowed()
+    {
+        var message = ClassroomMessage.Create(Guid.NewGuid(), Guid.NewGuid(), "Sam", $" {new string('a', 2000)} ", Now);
+
+        Assert.Equal(2000, message.Content.Length);
+    }
+
+    [Fact]
+    public void Create_Over2000Characters_Throws()
+    {
+        Assert.Throws<ArgumentException>(
+            () => ClassroomMessage.Create(Guid.NewGuid(), Guid.NewGuid(), "Sam", new string('a', 2001), Now));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Create_BlankContentOrName_Throws(string blank)
+    {
+        Assert.ThrowsAny<ArgumentException>(() => ClassroomMessage.Create(Guid.NewGuid(), Guid.NewGuid(), "Sam", blank, Now));
+        Assert.ThrowsAny<ArgumentException>(() => ClassroomMessage.Create(Guid.NewGuid(), Guid.NewGuid(), blank, "Hi", Now));
+    }
+
+    [Fact]
+    public void Create_EmptyIds_Throw()
+    {
+        Assert.Throws<ArgumentException>(() => ClassroomMessage.Create(Guid.Empty, Guid.NewGuid(), "Sam", "Hi", Now));
+        Assert.Throws<ArgumentException>(() => ClassroomMessage.Create(Guid.NewGuid(), Guid.Empty, "Sam", "Hi", Now));
+    }
+}

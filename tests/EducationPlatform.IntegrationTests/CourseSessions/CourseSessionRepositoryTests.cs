@@ -1,0 +1,220 @@
+using EducationPlatform.Application.Common.Interfaces;
+using EducationPlatform.Application.CourseSessions.DTO;
+using EducationPlatform.Application.CourseSessions.UseCases.Commands.StartCourseSession;
+using EducationPlatform.Domain.Entities;
+using EducationPlatform.Domain.Enums;
+using EducationPlatform.Infrastructure.Identity;
+using EducationPlatform.Infrastructure.Persistence;
+using EducationPlatform.Infrastructure.Persistence.Repositories;
+using Microsoft.EntityFrameworkCore;
+
+namespace EducationPlatform.IntegrationTests.CourseSessions;
+
+/// <summary>
+/// 003 against PostgreSQL (Gap 12): the "my sessions" joins (Active-enrollment filter, course title, teacher
+/// name, live classroom, range and status), the overlap query (FR-003b), the change reason column (FR-014),
+/// and Start saving the session and its classroom together (FR-006).
+/// </summary>
+[Collection(PostgresCollection.Name)]
+public sealed class CourseSessionRepositoryTests(PostgresFixture fixture)
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 5, 10, 0, 0, TimeSpan.Zero);
+    private static readonly CourseSessionRange Week = new(Now, Now.AddDays(7), null);
+
+    [Fact]
+    public async Task GetByStudent_ReturnsOnlyActiveEnrollmentsInTheRange_WithCourseAndTeacher_OrderedByStart()
+    {
+        // Arrange
+        var connectionString = await fixture.CreateDatabaseAsync();
+        await using var context = PostgresFixture.CreateDbContext(connectionString);
+        var teacher = AddUser(context, "Ana Teacher");
+        var student = AddUser(context, "Student");
+        var enrolled = AddCourse(context, "Algebra", teacher.Id);
+        var withdrawn = AddCourse(context, "Biology", teacher.Id);
+        var notEnrolled = AddCourse(context, "Chemistry", teacher.Id);
+
+        context.Enrollments.Add(Enrollment.Create(enrolled.Id, student.Id, Now.AddDays(-5)));
+        var withdrawnEnrollment = Enrollment.Create(withdrawn.Id, student.Id, Now.AddDays(-5));
+        withdrawnEnrollment.Withdraw(Now.AddDays(-1));
+        context.Enrollments.Add(withdrawnEnrollment);
+
+        var later = AddSession(context, enrolled.Id, Now.AddDays(2));
+        var sooner = AddSession(context, enrolled.Id, Now.AddDays(1));
+        AddSession(context, enrolled.Id, Now.AddDays(8)); // after the range
+        AddSession(context, enrolled.Id, Now.AddDays(-1)); // before the range
+        AddSession(context, withdrawn.Id, Now.AddDays(1));
+        AddSession(context, notEnrolled.Id, Now.AddDays(1));
+        await context.SaveChangesAsync();
+
+        // Act
+        await using var read = PostgresFixture.CreateDbContext(connectionString);
+        var result = await new CourseSessionRepository(read).GetByStudentWithCoursesAsync(student.Id, Week);
+
+        // Assert
+        Assert.Equal([sooner.Id, later.Id], result.Select(item => item.Session.Id));
+        Assert.All(result, item =>
+        {
+            Assert.Equal("Algebra", item.CourseTitle);
+            Assert.Equal("Ana Teacher", item.TeacherDisplayName);
+            Assert.Null(item.LiveClassroomId);
+        });
+    }
+
+    [Fact]
+    public async Task GetByTeacher_ReturnsOwnCourses_WithStatusFilterAndLiveClassroom()
+    {
+        // Arrange
+        var connectionString = await fixture.CreateDatabaseAsync();
+        await using var context = PostgresFixture.CreateDbContext(connectionString);
+        var teacher = AddUser(context, "Ana Teacher");
+        var otherTeacher = AddUser(context, "Other Teacher");
+        var own = AddCourse(context, "Algebra", teacher.Id);
+        var other = AddCourse(context, "Biology", otherTeacher.Id);
+
+        var live = AddSession(context, own.Id, Now.AddHours(1));
+        live.Start(Now.AddHours(1));
+        var classroom = LiveClassroom.Create(live.Id, Now.AddHours(1));
+        context.LiveClassrooms.Add(classroom);
+        AddSession(context, own.Id, Now.AddDays(1)); // Scheduled, filtered out by status
+        AddSession(context, other.Id, Now.AddHours(1)).Start(Now.AddHours(1));
+        await context.SaveChangesAsync();
+
+        // Act
+        await using var read = PostgresFixture.CreateDbContext(connectionString);
+        var result = await new CourseSessionRepository(read).GetByTeacherWithCoursesAsync(
+            teacher.Id,
+            Week with { Status = CourseSessionStatus.Live });
+
+        // Assert
+        var item = Assert.Single(result);
+        Assert.Equal(live.Id, item.Session.Id);
+        Assert.Equal(classroom.Id, item.LiveClassroomId);
+
+        var all = await new CourseSessionRepository(read).GetAllWithCoursesAsync(Week);
+        Assert.Equal(3, all.Count);
+    }
+
+    [Fact]
+    public async Task HasOverlappingSession_ChecksScheduledAndLiveSessionsOfTheTeachersCourses()
+    {
+        // Arrange: the teacher has 10:00–11:00 in one course and 12:00–13:00 (cancelled) in another.
+        var connectionString = await fixture.CreateDatabaseAsync();
+        await using var context = PostgresFixture.CreateDbContext(connectionString);
+        var teacher = AddUser(context, "Ana Teacher");
+        var otherTeacher = AddUser(context, "Other Teacher");
+        var first = AddCourse(context, "Algebra", teacher.Id);
+        var second = AddCourse(context, "Biology", teacher.Id);
+        var otherCourse = AddCourse(context, "Chemistry", otherTeacher.Id);
+        var start = Now.AddDays(1);
+        var booked = AddSession(context, first.Id, start);
+        AddSession(context, second.Id, start.AddHours(2)).Cancel(Now, "Holiday");
+        AddSession(context, otherCourse.Id, start.AddHours(4));
+        await context.SaveChangesAsync();
+
+        var repository = new CourseSessionRepository(context);
+
+        // Act + Assert
+        Assert.True(await repository.HasOverlappingSessionAsync(teacher.Id, start.AddMinutes(30), start.AddMinutes(90), null));
+        Assert.True(await repository.HasOverlappingSessionAsync(teacher.Id, start.AddMinutes(-30), start.AddMinutes(1), null));
+        Assert.False(await repository.HasOverlappingSessionAsync(teacher.Id, start.AddHours(1), start.AddHours(2), null)); // back-to-back
+        Assert.False(await repository.HasOverlappingSessionAsync(teacher.Id, start.AddHours(-1), start, null)); // back-to-back
+        Assert.False(await repository.HasOverlappingSessionAsync(teacher.Id, start.AddHours(2), start.AddHours(3), null)); // cancelled
+        Assert.False(await repository.HasOverlappingSessionAsync(teacher.Id, start.AddHours(4), start.AddHours(5), null)); // other teacher
+        Assert.False(await repository.HasOverlappingSessionAsync(teacher.Id, start.AddMinutes(30), start.AddMinutes(90), booked.Id)); // itself
+    }
+
+    [Fact]
+    public async Task StartSession_SavesTheSessionAndItsClassroomTogether()
+    {
+        // Arrange
+        var connectionString = await fixture.CreateDatabaseAsync();
+        Guid courseId, sessionId, teacherId;
+        await using (var seed = PostgresFixture.CreateDbContext(connectionString))
+        {
+            var teacher = AddUser(seed, "Ana Teacher");
+            var course = AddCourse(seed, "Algebra", teacher.Id);
+            var session = AddSession(seed, course.Id, DateTimeOffset.UtcNow.AddMinutes(5));
+            await seed.SaveChangesAsync();
+            (courseId, sessionId, teacherId) = (course.Id, session.Id, teacher.Id);
+        }
+
+        await using var context = PostgresFixture.CreateDbContext(connectionString);
+        var handler = new StartCourseSessionCommandHandler(
+            new TeacherUser(teacherId),
+            new CourseRepository(context),
+            new CourseSessionRepository(context),
+            context,
+            TimeProvider.System,
+            new LiveClassroomRepository(context));
+
+        // Act
+        var result = await handler.Handle(new StartCourseSessionCommand(courseId, sessionId), CancellationToken.None);
+
+        // Assert
+        Assert.True(result.Succeeded);
+        await using var verify = PostgresFixture.CreateDbContext(connectionString);
+        Assert.Equal(CourseSessionStatus.Live, (await verify.CourseSessions.SingleAsync(s => s.Id == sessionId)).Status);
+        var classroom = await verify.LiveClassrooms.SingleAsync(c => c.CourseSessionId == sessionId);
+        Assert.Equal(LiveClassroomStatus.Open, classroom.Status);
+    }
+
+    [Fact]
+    public async Task LastChangeReason_IsStored()
+    {
+        var connectionString = await fixture.CreateDatabaseAsync();
+        Guid sessionId;
+        await using (var context = PostgresFixture.CreateDbContext(connectionString))
+        {
+            var teacher = AddUser(context, "Ana Teacher");
+            var course = AddCourse(context, "Algebra", teacher.Id);
+            var session = AddSession(context, course.Id, Now.AddDays(1));
+            session.Reschedule(Now.AddDays(2), Now.AddDays(2).AddHours(1), Now, new string('r', CourseSession.MaxChangeReasonLength));
+            await context.SaveChangesAsync();
+            sessionId = session.Id;
+        }
+
+        await using var verify = PostgresFixture.CreateDbContext(connectionString);
+        Assert.Equal(
+            CourseSession.MaxChangeReasonLength,
+            (await verify.CourseSessions.SingleAsync(s => s.Id == sessionId)).LastChangeReason!.Length);
+    }
+
+    private static ApplicationUser AddUser(EducationPlatformDbContext context, string displayName)
+    {
+        var user = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = $"user-{Guid.NewGuid():N}@example.test",
+            Email = $"user-{Guid.NewGuid():N}@example.test",
+            DisplayName = displayName
+        };
+        context.Users.Add(user);
+        return user;
+    }
+
+    private static Course AddCourse(EducationPlatformDbContext context, string title, Guid teacherId)
+    {
+        var course = Course.Create(title, null, teacherId, Now.AddDays(-30));
+        course.Publish(Now.AddDays(-29));
+        context.Courses.Add(course);
+        return course;
+    }
+
+    private static CourseSession AddSession(EducationPlatformDbContext context, Guid courseId, DateTimeOffset startsAt)
+    {
+        var session = CourseSession.Create(courseId, "Lesson", null, startsAt, startsAt.AddHours(1), Now.AddDays(-10));
+        context.CourseSessions.Add(session);
+        return session;
+    }
+
+    private sealed class TeacherUser(Guid userId) : ICurrentUser
+    {
+        public Guid? UserId => userId;
+
+        public bool IsAuthenticated => true;
+
+        public IReadOnlyCollection<string> Roles => ["Teacher"];
+
+        public bool IsInRole(string role) => role == "Teacher";
+    }
+}

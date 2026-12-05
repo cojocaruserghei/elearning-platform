@@ -3,7 +3,7 @@ using EducationPlatform.Application.LiveClassrooms.DTO;
 namespace EducationPlatform.Application.LiveClassrooms.UseCases.Queries.GetClassroomMessages;
 
 public sealed record GetClassroomMessagesResult(
-    bool IsSuccess,
+    bool Succeeded,
     GetClassroomMessagesError? Error,
     IReadOnlyList<ClassroomChatMessage> Messages)
 {

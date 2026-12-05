@@ -3,13 +3,13 @@ using EducationPlatform.Application.LiveClassrooms.DTO;
 namespace EducationPlatform.Application.LiveClassrooms.UseCases.Commands.JoinLiveClassroom;
 
 public sealed record JoinLiveClassroomResult(
-    bool IsSuccess,
+    bool Succeeded,
     JoinLiveClassroomError? Error,
-    ClassroomConnectionToken? Connection)
+    ClassroomJoin? Join)
 {
     public static JoinLiveClassroomResult Success(
-        ClassroomConnectionToken connection)
-        => new(true, null, connection);
+        ClassroomJoin join)
+        => new(true, null, join);
 
     public static JoinLiveClassroomResult Failure(
         JoinLiveClassroomError error)

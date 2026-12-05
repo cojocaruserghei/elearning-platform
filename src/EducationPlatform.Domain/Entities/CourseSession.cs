@@ -4,6 +4,12 @@ namespace EducationPlatform.Domain.Entities;
 
 public sealed class CourseSession
 {
+    /// <summary>The longest reason a reschedule or cancellation can carry (003 FR-014).</summary>
+    public const int MaxChangeReasonLength = 500;
+
+    /// <summary>How long before <see cref="StartsAt"/> a session can be started (003 FR-005a).</summary>
+    public static readonly TimeSpan StartWindowLead = TimeSpan.FromMinutes(15);
+
     private CourseSession()
     {
     }
@@ -21,6 +27,12 @@ public sealed class CourseSession
     public DateTimeOffset EndsAt { get; private set; }
 
     public CourseSessionStatus Status { get; private set; }
+
+    /// <summary>
+    /// Why the session was last rescheduled or cancelled. Null when it never was, or when it was cancelled
+    /// without a reason (archiving its course).
+    /// </summary>
+    public string? LastChangeReason { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
 
@@ -67,13 +79,16 @@ public sealed class CourseSession
     public void Reschedule(
         DateTimeOffset startsAt,
         DateTimeOffset endsAt,
-        DateTimeOffset updatedAt)
+        DateTimeOffset updatedAt,
+        string? reason = null)
     {
         EnsureScheduled();
         ValidateSchedule(startsAt, endsAt);
+        var normalizedReason = NormalizeReason(reason);
 
         StartsAt = startsAt;
         EndsAt = endsAt;
+        LastChangeReason = normalizedReason;
         UpdatedAt = updatedAt;
     }
 
@@ -89,6 +104,13 @@ public sealed class CourseSession
         Description = description?.Trim();
         UpdatedAt = updatedAt;
     }
+
+    /// <summary>
+    /// Whether <paramref name="now"/> is inside the start window: from <see cref="StartWindowLead"/> before
+    /// <see cref="StartsAt"/> until <see cref="EndsAt"/>, both ends included (003 FR-005a).
+    /// </summary>
+    public bool IsInStartWindow(DateTimeOffset now) =>
+        now >= StartsAt - StartWindowLead && now <= EndsAt;
 
     public void Start(DateTimeOffset updatedAt)
     {
@@ -110,12 +132,33 @@ public sealed class CourseSession
         UpdatedAt = updatedAt;
     }
 
-    public void Cancel(DateTimeOffset updatedAt)
+    public void Cancel(DateTimeOffset updatedAt, string? reason = null)
     {
         EnsureScheduled();
+        var normalizedReason = NormalizeReason(reason);
 
         Status = CourseSessionStatus.Cancelled;
+        LastChangeReason = normalizedReason;
         UpdatedAt = updatedAt;
+    }
+
+    private static string? NormalizeReason(string? reason)
+    {
+        if (reason is null)
+        {
+            return null;
+        }
+
+        var trimmed = reason.Trim();
+
+        if (trimmed.Length == 0 || trimmed.Length > MaxChangeReasonLength)
+        {
+            throw new ArgumentException(
+                $"A change reason must be 1 to {MaxChangeReasonLength} characters.",
+                nameof(reason));
+        }
+
+        return trimmed;
     }
 
     private void EnsureScheduled()

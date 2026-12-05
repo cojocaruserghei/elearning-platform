@@ -6,4 +6,5 @@ public sealed record JoinLiveClassroomResponse(
     DateTimeOffset ExpiresAt,
     Guid ParticipantId,
     string DisplayName,
-    bool IsModerator);
+    bool IsModerator,
+    bool CanPublishMedia);

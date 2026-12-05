@@ -16,7 +16,7 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205003542_AddEnrollmentRemovedBy";
+    public override string LastMigrationId => "20261205030612_AddCourseSessionLastChangeReason";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -110,6 +110,10 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<DateTimeOffset>("EndsAt")
                     .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastChangeReason")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
 
                 b.Property<DateTimeOffset>("StartsAt")
                     .HasColumnType("timestamp with time zone");

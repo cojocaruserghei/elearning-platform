@@ -7,6 +7,7 @@ using EducationPlatform.Application.LiveClassrooms.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Jobs.DeleteClassroomRoom;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Domain.Enums;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
 namespace EducationPlatform.UnitTests.Application.CourseSessions;
@@ -24,6 +25,7 @@ public sealed class CompleteCourseSessionCommandHandlerTests
     private readonly Mock<ILiveClassroomRepository> classroomRepository = new();
     private readonly Mock<IClassroomHandRaiseStore> handRaiseStore = new();
     private readonly Mock<IJobScheduler> jobScheduler = new();
+    private readonly Mock<IClassroomNotifier> classroomNotifier = new();
     private readonly List<string> calls = [];
 
     public CompleteCourseSessionCommandHandlerTests()
@@ -36,6 +38,14 @@ public sealed class CompleteCourseSessionCommandHandlerTests
         jobScheduler
             .Setup(scheduler => scheduler.Schedule(It.IsAny<DeleteClassroomRoomJob>(), It.IsAny<DateTimeOffset>()))
             .Callback(() => calls.Add("schedule"));
+        handRaiseStore
+            .Setup(store => store.ClearAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .Callback(() => calls.Add("clear"))
+            .Returns(Task.CompletedTask);
+        classroomNotifier
+            .Setup(notifier => notifier.ClassroomClosedAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .Callback(() => calls.Add("notify"))
+            .Returns(Task.CompletedTask);
         AuthenticateAs(teacherId, "Teacher");
     }
 
@@ -55,9 +65,42 @@ public sealed class CompleteCourseSessionCommandHandlerTests
                 new DeleteClassroomRoomJob(classroom.Id),
                 Now.Add(CompleteCourseSessionCommandHandler.RoomDeletionDelay)),
             Times.Once);
-        Assert.Equal(["schedule", "save"], calls);
+        Assert.Equal(["schedule", "save", "clear", "notify"], calls);
         Assert.Equal(TimeSpan.FromMinutes(5), CompleteCourseSessionCommandHandler.RoomDeletionDelay);
         handRaiseStore.Verify(store => store.ClearAsync(classroom.Id, It.IsAny<CancellationToken>()), Times.Once);
+        classroomNotifier.Verify(notifier => notifier.ClassroomClosedAsync(classroom.Id, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Handle_ClearingRaisedHandsFails_StillSucceedsAndNotifies()
+    {
+        // 003 Gap 9: the session is already Completed when Redis fails, so the request must not fail.
+        var (course, session) = ArrangeLiveSession();
+        var classroom = ArrangeOpenClassroom(session);
+        handRaiseStore
+            .Setup(store => store.ClearAsync(classroom.Id, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Redis is down."));
+
+        var result = await CreateHandler().Handle(new CompleteCourseSessionCommand(course.Id, session.Id), CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(CourseSessionStatus.Completed, session.Status);
+        classroomNotifier.Verify(notifier => notifier.ClassroomClosedAsync(classroom.Id, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Handle_NotifyingClientsFails_StillSucceeds()
+    {
+        var (course, session) = ArrangeLiveSession();
+        var classroom = ArrangeOpenClassroom(session);
+        classroomNotifier
+            .Setup(notifier => notifier.ClassroomClosedAsync(classroom.Id, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("SignalR backplane is down."));
+
+        var result = await CreateHandler().Handle(new CompleteCourseSessionCommand(course.Id, session.Id), CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        unitOfWork.Verify(work => work.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -71,6 +114,8 @@ public sealed class CompleteCourseSessionCommandHandlerTests
         jobScheduler.Verify(
             scheduler => scheduler.Schedule(It.IsAny<DeleteClassroomRoomJob>(), It.IsAny<DateTimeOffset>()),
             Times.Never);
+        handRaiseStore.VerifyNoOtherCalls();
+        classroomNotifier.VerifyNoOtherCalls();
         unitOfWork.Verify(work => work.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -149,6 +194,7 @@ public sealed class CompleteCourseSessionCommandHandlerTests
         Assert.False(result.Succeeded);
         Assert.Equal(error, result.Error);
         jobScheduler.VerifyNoOtherCalls();
+        classroomNotifier.VerifyNoOtherCalls();
         unitOfWork.Verify(work => work.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -161,7 +207,9 @@ public sealed class CompleteCourseSessionCommandHandlerTests
             timeProvider.Object,
             classroomRepository.Object,
             handRaiseStore.Object,
-            jobScheduler.Object);
+            jobScheduler.Object,
+            classroomNotifier.Object,
+            NullLogger<CompleteCourseSessionCommandHandler>.Instance);
 
     private void AuthenticateAs(Guid userId, string role)
     {

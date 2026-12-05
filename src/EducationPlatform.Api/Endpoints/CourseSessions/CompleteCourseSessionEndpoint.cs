@@ -1,16 +1,10 @@
-using EducationPlatform.Api.Hubs;
 using EducationPlatform.Application.CourseSessions.UseCases.Commands.CompleteCourseSession;
 using FastEndpoints;
 using MediatR;
-using EducationPlatform.Application.LiveClassrooms.Interfaces;
-using Microsoft.AspNetCore.SignalR;
 
 namespace EducationPlatform.Api.Endpoints.CourseSessions;
 
-public sealed class CompleteCourseSessionEndpoint(
-    ISender sender,
-    ILiveClassroomRepository liveClassroomRepository,
-    IHubContext<ClassroomHub> hubContext)
+public sealed class CompleteCourseSessionEndpoint(ISender sender)
     : EndpointWithoutRequest
 {
     public override void Configure()
@@ -45,7 +39,11 @@ public sealed class CompleteCourseSessionEndpoint(
                     return;
 
                 case CompleteCourseSessionError.SessionCannotBeCompleted:
-                    await Send.ErrorsAsync(409, ct);
+                    await CourseSessionConflicts.SendInvalidStatusAsync(
+                        HttpContext,
+                        "Session cannot be completed.",
+                        "Only live sessions can be completed.",
+                        ct);
                     return;
 
                 case CompleteCourseSessionError.CourseArchived:
@@ -61,16 +59,8 @@ public sealed class CompleteCourseSessionEndpoint(
                         $"Unexpected complete course session error: {result.Error}");
             }
         }
-        var classroom = await liveClassroomRepository.GetByCourseSessionIdAsync(
-            sessionId,
-            ct);
 
-        if (classroom is not null)
-        {
-            await hubContext.Clients
-                .Group($"classroom-{classroom.Id:N}")
-                .SendAsync("ClassroomClosed", classroom.Id, ct);
-        }
+        // The handler has already sent ClassroomClosed to the classroom's clients (003 FR-007).
         await Send.NoContentAsync(ct);
     }
 }

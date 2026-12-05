@@ -75,7 +75,7 @@ public sealed class CancelCourseSessionCommandHandler(
                 CancelCourseSessionError.SessionCannotBeCancelled);
         }
 
-        session.Cancel(timeProvider.GetUtcNow());
+        session.Cancel(timeProvider.GetUtcNow(), request.Reason);
 
         try
         {

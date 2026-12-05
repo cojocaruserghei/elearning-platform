@@ -64,6 +64,10 @@ public sealed class CreateCourseSessionEndpointTests
             StatusCodes.Status201Created,
             endpoint.HttpContext.Response.StatusCode);
 
+        Assert.Equal(
+            $"/api/courses/{courseId}/sessions/{session.Id}",
+            endpoint.HttpContext.Response.Headers.Location.ToString());
+
         responseBody.Position = 0;
 
         var response =
@@ -208,5 +212,49 @@ public sealed class CreateCourseSessionEndpointTests
         Assert.Equal(
             "New sessions cannot be scheduled for archived courses.",
             problem.Detail);
+    }
+
+    [Fact]
+    public async Task Handle_ScheduleOverlap_ReturnsConflictWithProblemDetails()
+    {
+        // Arrange
+        var sender = new Mock<ISender>();
+
+        sender
+            .Setup(x => x.Send(
+                It.IsAny<CreateCourseSessionCommand>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                CreateCourseSessionResult.Failure(
+                    CreateCourseSessionError.ScheduleOverlap));
+
+        var endpoint = Factory.Create<CreateCourseSessionEndpoint>(
+            sender.Object);
+
+        using var responseBody = new MemoryStream();
+        endpoint.HttpContext.Response.Body = responseBody;
+
+        // Act
+        await endpoint.HandleAsync(
+            new CreateCourseSessionRequest
+            {
+                CourseId = Guid.NewGuid()
+            },
+            CancellationToken.None);
+
+        // Assert
+        Assert.Equal(
+            StatusCodes.Status409Conflict,
+            endpoint.HttpContext.Response.StatusCode);
+
+        responseBody.Position = 0;
+
+        var problem = await JsonSerializer.DeserializeAsync<ProblemDetails>(
+            responseBody,
+            new JsonSerializerOptions(JsonSerializerDefaults.Web),
+            cancellationToken: CancellationToken.None);
+
+        Assert.NotNull(problem);
+        Assert.Equal("Session overlaps another session.", problem.Title);
     }
 }

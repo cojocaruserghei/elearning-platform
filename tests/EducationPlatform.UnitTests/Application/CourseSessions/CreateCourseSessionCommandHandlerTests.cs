@@ -150,6 +150,28 @@ public sealed class CreateCourseSessionCommandHandlerTests
         VerifyNotSaved(unitOfWork);
     }
 
+    [Fact]
+    public async Task Handle_RangeOverlapsAnotherSessionOfTheCourseTeacher_ReturnsScheduleOverlap()
+    {
+        // 003 FR-003b: an admin scheduling is checked against the course's teacher.
+        var teacherId = Guid.NewGuid();
+        var course = CreateCourse(teacherId);
+
+        var (handler, sessionRepository, unitOfWork) =
+            CreateHandler(course, Guid.NewGuid(), ["Admin"]);
+
+        sessionRepository
+            .Setup(x => x.HasOverlappingSessionAsync(teacherId, StartsAt, EndsAt, null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        var result = await handler.Handle(CreateCommand(course.Id), CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(CreateCourseSessionError.ScheduleOverlap, result.Error);
+        VerifyNotAdded(sessionRepository);
+        VerifyNotSaved(unitOfWork);
+    }
+
     private static Course CreateCourse(Guid teacherId)
     {
         return Course.Create("Test course", "Description", teacherId, Now);

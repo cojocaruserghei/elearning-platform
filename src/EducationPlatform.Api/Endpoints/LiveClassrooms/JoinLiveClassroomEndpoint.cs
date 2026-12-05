@@ -1,19 +1,12 @@
 using EducationPlatform.Api.Endpoints.LiveClassrooms.DTO;
-using EducationPlatform.Application.Common.Interfaces;
-using EducationPlatform.Application.LiveClassrooms.Interfaces;
-using EducationPlatform.Application.LiveClassrooms.UseCases.Queries.GetLiveClassroom;
-using EducationPlatform.Domain.Enums;
+using EducationPlatform.Application.LiveClassrooms.UseCases.Commands.JoinLiveClassroom;
 using FastEndpoints;
 using MediatR;
 
 namespace EducationPlatform.Api.Endpoints.LiveClassrooms;
 
-public sealed class JoinLiveClassroomEndpoint(
-    ISender sender,
-    ICurrentUser currentUser,
-    IUserProfileRepository userProfileRepository,
-    IClassroomConnectionTokenProvider tokenProvider)
-    : EndpointWithoutRequest<JoinLiveClassroomResponse>
+public sealed class JoinLiveClassroomEndpoint(ISender sender)
+    : Endpoint<ClassroomRequest, JoinLiveClassroomResponse>
 {
     public override void Configure()
     {
@@ -21,76 +14,47 @@ public sealed class JoinLiveClassroomEndpoint(
         Policies("AuthenticatedUser");
     }
 
-    public override async Task HandleAsync(CancellationToken ct)
+    public override async Task HandleAsync(ClassroomRequest request, CancellationToken ct)
     {
-        var classroomId = Route<Guid>("ClassroomId");
+        var result = await sender.Send(new JoinLiveClassroomCommand(request.ClassroomId), ct);
 
-        if (!currentUser.IsAuthenticated ||
-            currentUser.UserId is not Guid participantId)
+        if (!result.Succeeded)
         {
-            await Send.ForbiddenAsync(ct);
-            return;
-        }
-
-        var classroomResult = await sender.Send(
-            new GetLiveClassroomQuery(classroomId),
-            ct);
-
-        if (!classroomResult.IsSuccess)
-        {
-            switch (classroomResult.Error)
+            switch (result.Error)
             {
-                case GetLiveClassroomError.Forbidden:
-                    await Send.ForbiddenAsync(ct);
+                case JoinLiveClassroomError.Forbidden:
+                    await ClassroomProblems.SendForbiddenAsync(HttpContext, ct);
                     return;
 
-                case GetLiveClassroomError.NotFound:
-                    await Send.NotFoundAsync(ct);
+                case JoinLiveClassroomError.ParticipantRemoved:
+                    await ClassroomProblems.SendParticipantRemovedAsync(HttpContext, ct);
+                    return;
+
+                case JoinLiveClassroomError.NotFound:
+                    await ClassroomProblems.SendNotFoundAsync(HttpContext, ct);
+                    return;
+
+                case JoinLiveClassroomError.ClassroomClosed:
+                    await ClassroomProblems.SendClosedAsync(HttpContext, ct);
                     return;
 
                 default:
-                    await Send.ErrorsAsync(500, ct);
-                    return;
+                    throw new InvalidOperationException(
+                        $"Unexpected join classroom error: {result.Error}");
             }
         }
 
-        var classroom = classroomResult.Classroom!;
-
-        if (classroom.Status != LiveClassroomStatus.Open)
-        {
-            await Send.ErrorsAsync(409, ct);
-            return;
-        }
-
-        var displayName = await userProfileRepository.GetDisplayNameAsync(
-            participantId,
-            ct);
-
-        if (string.IsNullOrWhiteSpace(displayName))
-        {
-            await Send.ErrorsAsync(400, ct);
-            return;
-        }
-
-        var isModerator =
-            currentUser.IsInRole("Admin") ||
-            currentUser.IsInRole("Teacher");
-
-        var connectionToken = await tokenProvider.GenerateAsync(
-            classroomId,
-            participantId,
-            displayName,
-            isModerator,
-            ct);
+        var join = result.Join!;
 
         await Send.OkAsync(
             new JoinLiveClassroomResponse(
-                connectionToken.ServerUrl,
-                connectionToken.AccessToken,
-                connectionToken.ExpiresAt,
-                participantId,
-                displayName,
-                isModerator),
+                join.Connection.ServerUrl,
+                join.Connection.AccessToken,
+                join.Connection.ExpiresAt,
+                join.ParticipantId,
+                join.DisplayName,
+                join.IsModerator,
+                join.CanPublishMedia),
             ct);
     }
 }

@@ -1,4 +1,5 @@
 using EducationPlatform.Application.Common.Interfaces;
+using EducationPlatform.Application.CourseSessions.DTO;
 using EducationPlatform.Application.CourseSessions.Interfaces;
 using MediatR;
 
@@ -21,10 +22,16 @@ public sealed class GetMyCourseSessionsQueryHandler(
 
         var userId = currentUser.UserId.Value;
 
+        // The validator guarantees both bounds.
+        var range = new CourseSessionRange(
+            request.From!.Value,
+            request.To!.Value,
+            request.Status);
+
         if (currentUser.IsInRole("Admin"))
         {
             var sessions = await courseSessionRepository
-                .GetAllWithCoursesAsync(cancellationToken);
+                .GetAllWithCoursesAsync(range, cancellationToken);
 
             return GetMyCourseSessionsResult.Success(sessions);
         }
@@ -32,7 +39,7 @@ public sealed class GetMyCourseSessionsQueryHandler(
         if (currentUser.IsInRole("Teacher"))
         {
             var sessions = await courseSessionRepository
-                .GetByTeacherWithCoursesAsync(userId, cancellationToken);
+                .GetByTeacherWithCoursesAsync(userId, range, cancellationToken);
 
             return GetMyCourseSessionsResult.Success(sessions);
         }
@@ -40,7 +47,7 @@ public sealed class GetMyCourseSessionsQueryHandler(
         if (currentUser.IsInRole("Student"))
         {
             var sessions = await courseSessionRepository
-                .GetByStudentWithCoursesAsync(userId, cancellationToken);
+                .GetByStudentWithCoursesAsync(userId, range, cancellationToken);
 
             return GetMyCourseSessionsResult.Success(sessions);
         }

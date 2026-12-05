@@ -83,31 +83,31 @@ later are **open gaps**.
 - [x] T031 [US5] Moderator flag (`RoomAdmin`) in LiveKit tokens
 - [x] T032 [US5] Repeat the access and Open checks on every hub call (`GetActiveClassroomIdAsync`)
 
-**Checkpoint**: everything exists in code. **No part of it is checked by tests.**
+**Checkpoint**: everything exists in code. Tests were added in Phase 8 (T034, T035, T046).
 
 ---
 
 ## Phase 8: Open Gaps (found during migration)
 
-These are **not done**. Each one points to a gap in [spec.md](./spec.md#known-gaps).
+Each one points to a gap in [spec.md](./spec.md#known-gaps). Still open: T044 (Platform agent owns `docs/` and `infra/`), T045 (new frontend feature, needs `/speckit-specify`) and T049 (needs 013).
 
-- [ ] T033 **CRITICAL** Move the hub's per-connection state (`_classroomId`, `_participantId`, `_displayName`) into `Context.Items` in ClassroomHub.cs, so method calls and `OnDisconnectedAsync` can see it (Gap 1)
-- [ ] T034 Hub tests: connect allowed and refused, `SendMessage`, `RaiseHand`, `LowerHand`, moderation, disconnect cleanup. These would have caught Gap 1, so write them first and confirm they **fail** before T033 (Gap 2)
-- [ ] T035 [P] Unit tests for `LiveClassroom`, `ClassroomMessage`, the 3 used handlers, both endpoints, and the token provider's claims (Gap 2)
-- [ ] T036 Make `JoinLiveClassroomEndpoint` send `JoinLiveClassroomCommand`, and remove the duplicated logic. A missing display name becomes "Participant {first 4 chars of the user ID}" in join and in the hub, instead of 400 (FR-004a, decided 2026-12-04) (Gap 3)
+- [X] T033 **CRITICAL** Move the hub's per-connection state (`_classroomId`, `_participantId`, `_displayName`) into `Context.Items` in ClassroomHub.cs, so method calls and `OnDisconnectedAsync` can see it (Gap 1) *(Done: one `ClassroomConnection` record in `Context.Items`, also holding the moderator flag from the access check.)*
+- [X] T034 Hub tests: connect allowed and refused, `SendMessage`, `RaiseHand`, `LowerHand`, moderation, disconnect cleanup. These would have caught Gap 1, so write them first and confirm they **fail** before T033 (Gap 2) *(Done first: `ClassroomHubTests` builds a new hub per call on one connection context; 6 of 15 failed before T033, all passed after. Now 29 tests.)*
+- [X] T035 [P] Unit tests for `LiveClassroom`, `ClassroomMessage`, the 3 used handlers, both endpoints, and the token provider's claims (Gap 2) *(Done: `LiveClassroomTests`, `ClassroomMessageTests`, `ClassroomAccessServiceTests`, handler tests for every classroom use case, `ClassroomValidatorTests`, `ClassroomEndpointTests`, `LiveKitClassroomConnectionTokenProviderTests` decoding the JWT claims.)*
+- [X] T036 Make `JoinLiveClassroomEndpoint` send `JoinLiveClassroomCommand`, and remove the duplicated logic. A missing display name becomes "Participant {first 4 chars of the user ID}" in join and in the hub, instead of 400 (FR-004a, decided 2026-12-04) (Gap 3) *(Done: the endpoint sends `JoinLiveClassroomCommand`; `ParticipantNames.Resolve` gives the generic name in join, hub and chat. The response gained `canPublishMedia`.)*
 - [X] T037 5 minutes after a classroom closes, delete the LiveKit room (`RoomServiceClient.DeleteRoom`) and clear presence. Use a delayed job from [015-background-jobs](../015-background-jobs/spec.md) so it survives an API restart; log failures (FR-014, decided 2026-12-04) (Gap 4) *(Done by 015 Phase 3: `DeleteClassroomRoomJob`, scheduled by `CompleteCourseSessionCommandHandler`; see [015 tasks](../015-background-jobs/tasks.md) T023–T026.)*
-- [ ] T038 Block removed participants per classroom: keep a block list (Redis or database), check it in join (403) and hub connect (abort), close their SignalR connections, and add a moderator `AllowParticipant` hub method to lift the block (FR-011a, decided 2026-12-04) (Gap 5)
-- [ ] T039 [P] Give Redis presence and hand-raise keys an expiry, or sweep them when a classroom closes (Gap 6)
-- [ ] T040 [P] Add validators for the GetClassroomMessages limit, Join and GetLiveClassroom; rename `IsSuccess` to `Succeeded` (Gap 8)
-- [ ] T041 Move the access check into one Application service used by all four handlers (Gap 7)
-- [ ] T042 [P] Return ProblemDetails from the join and get endpoints (Gap 9)
-- [ ] T043 Paged, read-only REST endpoint for a Closed classroom's chat, for the course's teacher, admins and actively enrolled students. Reuse the access check from T041 (FR-015, decided 2026-12-04) (Gap 10)
+- [X] T038 Block removed participants per classroom: keep a block list (Redis or database), check it in join (403) and hub connect (abort), close their SignalR connections, and add a moderator `AllowParticipant` hub method to lift the block (FR-011a, decided 2026-12-04) (Gap 5) *(Done: `IClassroomBlockStore` in Redis; join returns 403 "removed", hub connect aborts, hub calls, chat and history refuse; `RemoveClassroomParticipantCommand` blocks first, then removes from LiveKit; `ClassroomConnectionRegistry` plus the `EducationPlatform:ClassroomEvictions` pub/sub channel close the connections on every instance; `AllowParticipant` sends `AllowClassroomParticipantCommand`. The course's teacher can't be removed.)*
+- [X] T039 [P] Give Redis presence and hand-raise keys an expiry, or sweep them when a classroom closes (Gap 6) *(Done: both. Lua scripts renew keys for 24 hours on every write, and `DeleteClassroomRoomJob` now also clears hands, blocks and media grants.)*
+- [X] T040 [P] Add validators for the GetClassroomMessages limit, Join and GetLiveClassroom; rename `IsSuccess` to `Succeeded` (Gap 8) *(Done: validators for every classroom query and command, the limit check moved out of the handler, `Succeeded` everywhere, enums start at 0.)*
+- [X] T041 Move the access check into one Application service used by all four handlers (Gap 7) *(Done: `IClassroomAccessService` in `Application/LiveClassrooms/Access`, used by all classroom use cases. Status and block checks stay in each use case.)*
+- [X] T042 [P] Return ProblemDetails from the join and get endpoints (Gap 9) *(Done: `ClassroomProblems` for join, get and chat history: 403, 404, 409 with title and detail.)*
+- [X] T043 Paged, read-only REST endpoint for a Closed classroom's chat, for the course's teacher, admins and actively enrolled students. Reuse the access check from T041 (FR-015, decided 2026-12-04) (Gap 10) *(Done: `GET /api/classrooms/{id}/messages?pageNumber&pageSize`, `GetClassroomChatHistoryQuery`, `ClassroomMessageRepository.GetPageAsync`. Also readable while Open; blocked participants get 403.)*
 - [ ] T044 [P] Make `docs/SecretsInits` match `infra/livekit/livekit.yaml`, and consider loading the local LiveKit secret from `.env` instead of committing it (Gap 11)
 - [ ] T045 Classroom frontend: `@microsoft/signalr` and `livekit-client`, video grid, chat, hand queue, moderator controls, a `/live-classes` page. This is a new feature: `/speckit-specify` (Gap 12)
-- [ ] T047 Student media permissions: tokens for students without publish rights, moderator `AllowMedia` and `RevokeMedia` hub methods using LiveKit `UpdateParticipant`, a `MediaPermissionsUpdated` broadcast, and keeping the grant for rejoins in the same classroom (FR-011b, decided 2026-12-04) (Gap 13)
-- [ ] T048 Include screen share sources (`SCREEN_SHARE`, `SCREEN_SHARE_AUDIO`) in the student permission grant and revoke from T047, with tests (FR-011c, flow modeling 2026-12-04) (Gap 13)
+- [X] T047 Student media permissions: tokens for students without publish rights, moderator `AllowMedia` and `RevokeMedia` hub methods using LiveKit `UpdateParticipant`, a `MediaPermissionsUpdated` broadcast, and keeping the grant for rejoins in the same classroom (FR-011b, decided 2026-12-04) (Gap 13) *(Done: the token grants publishing only to moderators and granted students; `SetParticipantMediaPermissionCommand` stores the grant in Redis and calls LiveKit `UpdateParticipant`; the hub broadcasts `MediaPermissionsUpdated`, also to the caller on connect. The grant survives a rejoin and is revoked on removal.)*
+- [X] T048 Include screen share sources (`SCREEN_SHARE`, `SCREEN_SHARE_AUDIO`) in the student permission grant and revoke from T047, with tests (FR-011c, flow modeling 2026-12-04) (Gap 13) *(Done: `LiveKitMediaPermissions` lists camera, microphone, screen share and screen share audio for both the token and `UpdateParticipant`; covered by the token tests.)*
 - [ ] T049 Expose the recording status (013) in the classroom state and broadcast changes, so the UI can show REC (FR-016, needs 013) (Gap 14)
-- [ ] T046 Integration tests: Redis Lua scripts (presence first and last connection, hand queue order), and a two-instance SignalR backplane smoke test
+- [X] T046 Integration tests: Redis Lua scripts (presence first and last connection, hand queue order), and a two-instance SignalR backplane smoke test *(Done: `RedisClassroomStoreTests` (presence first and last connection, hand queue order, block and grant sets, 24-hour expiry, eviction across two connections), `SignalRBackplaneTests` (two TestServer instances on one Redis), and `ClassroomMessageRepositoryTests` for paging.)*
 
 ---
 
@@ -126,4 +126,4 @@ These are **not done**. Each one points to a gap in [spec.md](./spec.md#known-ga
 ## Notes
 
 - Quality gates for any gap fix: `dotnet format`, `dotnet build`, unit tests, architecture tests.
-- The quality gates passing today **doesn't** show this feature works, because none of them cover it.
+- Integration tests need Docker (Testcontainers for PostgreSQL and Redis).

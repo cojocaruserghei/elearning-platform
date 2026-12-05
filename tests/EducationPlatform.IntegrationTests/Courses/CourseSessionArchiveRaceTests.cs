@@ -88,12 +88,14 @@ public sealed class CourseSessionArchiveRaceTests(PostgresFixture fixture)
         course.Publish(Now.AddHours(-2));
         context.Courses.Add(course);
 
+        // The handler runs on the real clock, so the session must be inside its start window (003 FR-005a).
+        var startsAt = DateTimeOffset.UtcNow.AddMinutes(5);
         var session = CourseSession.Create(
             course.Id,
             "Session",
             null,
-            Now.AddDays(1),
-            Now.AddDays(1).AddHours(1),
+            startsAt,
+            startsAt.AddHours(1),
             Now.AddDays(-1));
 
         context.CourseSessions.Add(session);

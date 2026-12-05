@@ -4,4 +4,5 @@ namespace EducationPlatform.Application.CourseSessions.UseCases.Commands.CancelC
 
 public sealed record CancelCourseSessionCommand(
     Guid CourseId,
-    Guid SessionId) : IRequest<CancelCourseSessionResult>;
+    Guid SessionId,
+    string Reason) : IRequest<CancelCourseSessionResult>;

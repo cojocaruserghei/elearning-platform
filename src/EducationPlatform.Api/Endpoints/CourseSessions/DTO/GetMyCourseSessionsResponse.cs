@@ -7,8 +7,10 @@ public sealed record MyCourseSessionItemResponse(
     Guid Id,
     Guid CourseId,
     string CourseTitle,
+    string TeacherDisplayName,
     string Title,
     string? Description,
     DateTimeOffset StartsAt,
     DateTimeOffset EndsAt,
-    string Status);
+    string Status,
+    Guid? LiveClassroomId);

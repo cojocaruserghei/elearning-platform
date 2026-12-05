@@ -7,6 +7,7 @@ using EducationPlatform.Application.LiveClassrooms.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Jobs.DeleteClassroomRoom;
 using EducationPlatform.Domain.Enums;
 using MediatR;
+using Microsoft.Extensions.Logging;
 
 namespace EducationPlatform.Application.CourseSessions.UseCases.Commands.CompleteCourseSession;
 
@@ -18,7 +19,9 @@ public sealed class CompleteCourseSessionCommandHandler(
     TimeProvider timeProvider,
     ILiveClassroomRepository liveClassroomRepository,
     IClassroomHandRaiseStore classroomHandRaiseStore,
-    IJobScheduler jobScheduler)
+    IJobScheduler jobScheduler,
+    IClassroomNotifier classroomNotifier,
+    ILogger<CompleteCourseSessionCommandHandler> logger)
     : IRequestHandler<CompleteCourseSessionCommand, CompleteCourseSessionResult>
 {
     // Spec 004 FR-014: the LiveKit room is deleted this long after the classroom closes.
@@ -115,11 +118,42 @@ public sealed class CompleteCourseSessionCommandHandler(
 
         if (classroom is not null)
         {
-            await classroomHandRaiseStore.ClearAsync(
-                classroom.Id,
-                cancellationToken);
+            // The session is already Completed. These two side effects are best effort: a Redis or
+            // SignalR failure is logged and must not turn a saved completion into an error.
+            await ClearRaisedHandsAsync(classroom.Id, cancellationToken);
+            await NotifyClassroomClosedAsync(classroom.Id, cancellationToken);
         }
 
         return CompleteCourseSessionResult.Success();
+    }
+
+    private async Task ClearRaisedHandsAsync(Guid classroomId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await classroomHandRaiseStore.ClearAsync(classroomId, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.LogWarning(
+                exception,
+                "Could not clear the raised hands of closed classroom {ClassroomId}.",
+                classroomId);
+        }
+    }
+
+    private async Task NotifyClassroomClosedAsync(Guid classroomId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await classroomNotifier.ClassroomClosedAsync(classroomId, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.LogWarning(
+                exception,
+                "Could not tell the clients of classroom {ClassroomId} that it closed.",
+                classroomId);
+        }
     }
 }

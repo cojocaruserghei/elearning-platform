@@ -18,6 +18,7 @@ public sealed class LiveKitClassroomConnectionTokenProvider(
         Guid participantId,
         string participantName,
         bool isModerator,
+        bool canPublishMedia,
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -34,7 +35,6 @@ public sealed class LiveKitClassroomConnectionTokenProvider(
             throw new ArgumentException(
                 "Participant name is required.", nameof(participantName));
 
-        var roomName = $"classroom-{classroomId:N}";
         var participantIdentity = participantId.ToString("N");
         var lifetime = TimeSpan.FromMinutes(
             _options.TokenLifetimeMinutes);
@@ -44,15 +44,7 @@ public sealed class LiveKitClassroomConnectionTokenProvider(
                 _options.ApiSecret)
             .WithIdentity(participantIdentity)
             .WithName(participantName.Trim())
-            .WithGrants(new VideoGrants
-            {
-                RoomJoin = true,
-                Room = roomName,
-                CanPublish = true,
-                CanSubscribe = true,
-                CanPublishData = false,
-                RoomAdmin = isModerator
-            })
+            .WithGrants(LiveKitMediaPermissions.CreateGrants(classroomId, isModerator, canPublishMedia))
             .WithTtl(lifetime)
             .ToJwt();
 

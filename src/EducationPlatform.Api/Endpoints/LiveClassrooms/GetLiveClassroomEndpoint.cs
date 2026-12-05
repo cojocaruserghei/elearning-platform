@@ -6,7 +6,7 @@ using MediatR;
 namespace EducationPlatform.Api.Endpoints.LiveClassrooms;
 
 public sealed class GetLiveClassroomEndpoint(ISender sender)
-    : EndpointWithoutRequest<GetLiveClassroomResponse>
+    : Endpoint<ClassroomRequest, GetLiveClassroomResponse>
 {
     public override void Configure()
     {
@@ -14,47 +14,43 @@ public sealed class GetLiveClassroomEndpoint(ISender sender)
         Policies("AuthenticatedUser");
     }
 
-    public override async Task HandleAsync(CancellationToken ct)
+    public override async Task HandleAsync(ClassroomRequest request, CancellationToken ct)
     {
-        var classroomId = Route<Guid>("ClassroomId");
+        var result = await sender.Send(new GetLiveClassroomQuery(request.ClassroomId), ct);
 
-        var result = await sender.Send(
-            new GetLiveClassroomQuery(classroomId),
-            ct);
-
-        if (!result.IsSuccess)
+        if (!result.Succeeded)
         {
             switch (result.Error)
             {
                 case GetLiveClassroomError.Forbidden:
-                    await Send.ForbiddenAsync(ct);
+                    await ClassroomProblems.SendForbiddenAsync(HttpContext, ct);
                     return;
 
                 case GetLiveClassroomError.NotFound:
-                    await Send.NotFoundAsync(ct);
+                    await ClassroomProblems.SendNotFoundAsync(HttpContext, ct);
                     return;
 
                 default:
-                    await Send.ErrorsAsync(500, ct);
-                    return;
+                    throw new InvalidOperationException(
+                        $"Unexpected get classroom error: {result.Error}");
             }
         }
 
         var classroom = result.Classroom!;
         var session = result.Session!;
 
-        var response = new GetLiveClassroomResponse(
-            classroom.Id,
-            classroom.CourseSessionId,
-            result.CourseTitle!,
-            session.Title,
-            session.StartsAt,
-            session.EndsAt,
-            classroom.Status.ToString(),
-            session.Status.ToString(),
-            classroom.CreatedAt,
-            classroom.ClosedAt);
-
-        await Send.OkAsync(response, ct);
+        await Send.OkAsync(
+            new GetLiveClassroomResponse(
+                classroom.Id,
+                classroom.CourseSessionId,
+                result.CourseTitle!,
+                session.Title,
+                session.StartsAt,
+                session.EndsAt,
+                classroom.Status.ToString(),
+                session.Status.ToString(),
+                classroom.CreatedAt,
+                classroom.ClosedAt),
+            ct);
     }
 }

@@ -39,7 +39,11 @@ public sealed class StartCourseSessionEndpoint(ISender sender)
                     return;
 
                 case StartCourseSessionError.SessionCannotBeStarted:
-                    await Send.ErrorsAsync(409, ct);
+                    await CourseSessionConflicts.SendInvalidStatusAsync(
+                        HttpContext,
+                        "Session cannot be started.",
+                        "Only scheduled sessions can be started.",
+                        ct);
                     return;
 
                 case StartCourseSessionError.CourseArchived:
@@ -48,6 +52,10 @@ public sealed class StartCourseSessionEndpoint(ISender sender)
 
                 case StartCourseSessionError.ConcurrentChange:
                     await CourseSessionConflicts.SendConcurrentChangeAsync(HttpContext, ct);
+                    return;
+
+                case StartCourseSessionError.OutsideStartWindow:
+                    await CourseSessionConflicts.SendOutsideStartWindowAsync(HttpContext, ct);
                     return;
 
                 default:

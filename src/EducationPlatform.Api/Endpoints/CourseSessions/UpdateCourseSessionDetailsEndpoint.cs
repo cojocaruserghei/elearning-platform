@@ -44,7 +44,11 @@ public sealed class UpdateCourseSessionDetailsEndpoint(ISender sender)
                     return;
 
                 case UpdateCourseSessionDetailsError.SessionCannotBeUpdated:
-                    await Send.ErrorsAsync(409, ct);
+                    await CourseSessionConflicts.SendInvalidStatusAsync(
+                        HttpContext,
+                        "Session cannot be edited.",
+                        "Only scheduled sessions can be edited.",
+                        ct);
                     return;
 
                 case UpdateCourseSessionDetailsError.CourseArchived:

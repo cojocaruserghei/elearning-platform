@@ -3,7 +3,7 @@ using EducationPlatform.Application.LiveClassrooms.DTO;
 namespace EducationPlatform.Application.LiveClassrooms.UseCases.Commands.SendClassroomMessage;
 
 public sealed record SendClassroomMessageResult(
-    bool IsSuccess,
+    bool Succeeded,
     SendClassroomMessageError? Error,
     ClassroomChatMessage? Message)
 {

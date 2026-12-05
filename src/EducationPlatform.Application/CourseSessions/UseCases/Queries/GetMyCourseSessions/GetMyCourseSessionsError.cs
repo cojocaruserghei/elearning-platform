@@ -2,5 +2,5 @@ namespace EducationPlatform.Application.CourseSessions.UseCases.Queries.GetMyCou
 
 public enum GetMyCourseSessionsError
 {
-    Forbidden = 1
+    Forbidden
 }

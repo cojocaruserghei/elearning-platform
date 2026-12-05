@@ -1,3 +1,4 @@
+using EducationPlatform.Api.Endpoints.CourseSessions.DTO;
 using EducationPlatform.Application.CourseSessions.UseCases.Commands.CancelCourseSession;
 using FastEndpoints;
 using MediatR;
@@ -5,7 +6,7 @@ using MediatR;
 namespace EducationPlatform.Api.Endpoints.CourseSessions;
 
 public sealed class CancelCourseSessionEndpoint(ISender sender)
-    : EndpointWithoutRequest
+    : Endpoint<CancelCourseSessionRequest>
 {
     public override void Configure()
     {
@@ -13,14 +14,17 @@ public sealed class CancelCourseSessionEndpoint(ISender sender)
         Policies("AuthenticatedUser");
     }
 
-    public override async Task HandleAsync(CancellationToken ct)
+    public override async Task HandleAsync(
+        CancelCourseSessionRequest req,
+        CancellationToken ct)
     {
         var courseId = Route<Guid>("CourseId");
         var sessionId = Route<Guid>("SessionId");
 
         var command = new CancelCourseSessionCommand(
             courseId,
-            sessionId);
+            sessionId,
+            req.Reason);
 
         var result = await sender.Send(command, ct);
 
@@ -39,7 +43,11 @@ public sealed class CancelCourseSessionEndpoint(ISender sender)
                     return;
 
                 case CancelCourseSessionError.SessionCannotBeCancelled:
-                    await Send.ErrorsAsync(409, ct);
+                    await CourseSessionConflicts.SendInvalidStatusAsync(
+                        HttpContext,
+                        "Session cannot be cancelled.",
+                        "Only scheduled sessions can be cancelled.",
+                        ct);
                     return;
 
                 case CancelCourseSessionError.CourseArchived:

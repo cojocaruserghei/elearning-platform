@@ -2,7 +2,7 @@ namespace EducationPlatform.Application.LiveClassrooms.UseCases.Queries.GetClass
 
 public enum GetClassroomMessagesError
 {
-    Forbidden = 1,
-    NotFound = 2,
-    ClassroomClosed = 3
+    Forbidden,
+    NotFound,
+    ClassroomClosed
 }

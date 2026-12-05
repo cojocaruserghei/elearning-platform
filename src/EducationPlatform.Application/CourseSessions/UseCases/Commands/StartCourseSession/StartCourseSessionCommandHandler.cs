@@ -80,6 +80,13 @@ public sealed class StartCourseSessionCommandHandler(
 
         var now = timeProvider.GetUtcNow();
 
+        // 003 FR-005a.
+        if (!session.IsInStartWindow(now))
+        {
+            return StartCourseSessionResult.Failure(
+                StartCourseSessionError.OutsideStartWindow);
+        }
+
         session.Start(now);
 
         var classroom = LiveClassroom.Create(

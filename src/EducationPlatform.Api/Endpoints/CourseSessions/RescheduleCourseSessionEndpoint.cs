@@ -25,7 +25,8 @@ public sealed class RescheduleCourseSessionEndpoint(ISender sender)
             courseId,
             sessionId,
             req.StartsAt,
-            req.EndsAt);
+            req.EndsAt,
+            req.Reason);
 
         var result = await sender.Send(command, ct);
 
@@ -44,8 +45,10 @@ public sealed class RescheduleCourseSessionEndpoint(ISender sender)
                     return;
 
                 case RescheduleCourseSessionError.SessionCannotBeRescheduled:
-                    await Send.ErrorsAsync(
-                        409,
+                    await CourseSessionConflicts.SendInvalidStatusAsync(
+                        HttpContext,
+                        "Session cannot be rescheduled.",
+                        "Only scheduled sessions can be rescheduled.",
                         ct);
                     return;
 
@@ -55,6 +58,10 @@ public sealed class RescheduleCourseSessionEndpoint(ISender sender)
 
                 case RescheduleCourseSessionError.ConcurrentChange:
                     await CourseSessionConflicts.SendConcurrentChangeAsync(HttpContext, ct);
+                    return;
+
+                case RescheduleCourseSessionError.ScheduleOverlap:
+                    await CourseSessionConflicts.SendScheduleOverlapAsync(HttpContext, ct);
                     return;
 
                 default:

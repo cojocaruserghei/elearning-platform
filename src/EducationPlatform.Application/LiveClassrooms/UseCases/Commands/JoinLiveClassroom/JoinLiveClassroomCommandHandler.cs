@@ -1,19 +1,20 @@
 using EducationPlatform.Application.Common.Interfaces;
-using EducationPlatform.Application.Courses.Interfaces;
-using EducationPlatform.Application.CourseSessions.Interfaces;
-using EducationPlatform.Application.Enrollments.Interfaces;
+using EducationPlatform.Application.LiveClassrooms.Access;
+using EducationPlatform.Application.LiveClassrooms.DTO;
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
 using EducationPlatform.Domain.Enums;
 using MediatR;
 
 namespace EducationPlatform.Application.LiveClassrooms.UseCases.Commands.JoinLiveClassroom;
 
+/// <summary>
+/// 004 FR-004: issues the LiveKit token. Removed participants are refused (FR-011a), and students may
+/// publish media only with a moderator's grant (FR-011b).
+/// </summary>
 public sealed class JoinLiveClassroomCommandHandler(
-    ICurrentUser currentUser,
-    ILiveClassroomRepository classroomRepository,
-    ICourseSessionRepository courseSessionRepository,
-    ICourseRepository courseRepository,
-    IEnrollmentRepository enrollmentRepository,
+    IClassroomAccessService accessService,
+    IClassroomBlockStore blockStore,
+    IClassroomMediaGrantStore mediaGrantStore,
     IUserProfileRepository userProfileRepository,
     IClassroomConnectionTokenProvider tokenProvider)
     : IRequestHandler<JoinLiveClassroomCommand, JoinLiveClassroomResult>
@@ -22,100 +23,50 @@ public sealed class JoinLiveClassroomCommandHandler(
         JoinLiveClassroomCommand request,
         CancellationToken cancellationToken)
     {
-        if (!currentUser.IsAuthenticated || currentUser.UserId is null)
+        var accessResult = await accessService.CheckAsync(request.ClassroomId, cancellationToken);
+
+        if (!accessResult.Succeeded)
         {
             return JoinLiveClassroomResult.Failure(
-                JoinLiveClassroomError.Forbidden);
+                accessResult.Error == ClassroomAccessError.NotFound
+                    ? JoinLiveClassroomError.NotFound
+                    : JoinLiveClassroomError.Forbidden);
         }
 
-        var classroom = await classroomRepository.GetByIdAsync(
-            request.ClassroomId,
-            cancellationToken);
+        var access = accessResult.Access!;
+        var classroomId = access.Classroom.Id;
 
-        if (classroom is null)
+        if (access.Classroom.Status != LiveClassroomStatus.Open)
         {
-            return JoinLiveClassroomResult.Failure(
-                JoinLiveClassroomError.NotFound);
+            return JoinLiveClassroomResult.Failure(JoinLiveClassroomError.ClassroomClosed);
         }
 
-        if (classroom.Status != LiveClassroomStatus.Open)
+        if (!access.IsModerator &&
+            await blockStore.IsBlockedAsync(classroomId, access.UserId, cancellationToken))
         {
-            return JoinLiveClassroomResult.Failure(
-                JoinLiveClassroomError.ClassroomClosed);
+            return JoinLiveClassroomResult.Failure(JoinLiveClassroomError.ParticipantRemoved);
         }
 
-        var session = await courseSessionRepository.GetByIdAsync(
-            classroom.CourseSessionId,
-            cancellationToken);
+        var canPublishMedia = access.IsModerator ||
+            await mediaGrantStore.IsGrantedAsync(classroomId, access.UserId, cancellationToken);
 
-        if (session is null)
-        {
-            return JoinLiveClassroomResult.Failure(
-                JoinLiveClassroomError.NotFound);
-        }
-
-        var course = await courseRepository.GetByIdAsync(
-            session.CourseId,
-            cancellationToken);
-
-        if (course is null)
-        {
-            return JoinLiveClassroomResult.Failure(
-                JoinLiveClassroomError.NotFound);
-        }
-
-        var userId = currentUser.UserId.Value;
-
-        var isAdmin = currentUser.IsInRole("Admin");
-        var isTeacher = currentUser.IsInRole("Teacher");
-        var isStudent = currentUser.IsInRole("Student");
-
-        var isModerator = isAdmin ||
-                          (isTeacher && course.TeacherId == userId);
-
-        if (!isAdmin && isTeacher && course.TeacherId != userId)
-        {
-            return JoinLiveClassroomResult.Failure(
-                JoinLiveClassroomError.Forbidden);
-        }
-
-        if (!isAdmin && !isTeacher && isStudent)
-        {
-            var enrollment = await enrollmentRepository
-                .GetByCourseAndStudentAsync(
-                    course.Id,
-                    userId,
-                    cancellationToken);
-
-            if (enrollment is null ||
-                enrollment.Status != EnrollmentStatus.Active)
-            {
-                return JoinLiveClassroomResult.Failure(
-                    JoinLiveClassroomError.Forbidden);
-            }
-        }
-        else if (!isAdmin && !isTeacher && !isStudent)
-        {
-            return JoinLiveClassroomResult.Failure(
-                JoinLiveClassroomError.Forbidden);
-        }
-
-        var displayName = await userProfileRepository.GetDisplayNameAsync(
-            userId,
-            cancellationToken);
-
-        if (string.IsNullOrWhiteSpace(displayName))
-        {
-            displayName = userId.ToString("N");
-        }
+        var displayName = ParticipantNames.Resolve(
+            access.UserId,
+            await userProfileRepository.GetDisplayNameAsync(access.UserId, cancellationToken));
 
         var connection = await tokenProvider.GenerateAsync(
-            classroom.Id,
-            userId,
-            displayName.Trim(),
-            isModerator,
+            classroomId,
+            access.UserId,
+            displayName,
+            access.IsModerator,
+            canPublishMedia,
             cancellationToken);
 
-        return JoinLiveClassroomResult.Success(connection);
+        return JoinLiveClassroomResult.Success(new ClassroomJoin(
+            connection,
+            access.UserId,
+            displayName,
+            access.IsModerator,
+            canPublishMedia));
     }
 }

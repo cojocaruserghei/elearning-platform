@@ -75,10 +75,23 @@ public sealed class RescheduleCourseSessionCommandHandler(
                 RescheduleCourseSessionError.SessionCannotBeRescheduled);
         }
 
+        // 003 FR-003b: the session's own current times don't count.
+        if (await courseSessionRepository.HasOverlappingSessionAsync(
+                course.TeacherId,
+                request.StartsAt,
+                request.EndsAt,
+                session.Id,
+                cancellationToken))
+        {
+            return RescheduleCourseSessionResult.Failure(
+                RescheduleCourseSessionError.ScheduleOverlap);
+        }
+
         session.Reschedule(
             request.StartsAt,
             request.EndsAt,
-            timeProvider.GetUtcNow());
+            timeProvider.GetUtcNow(),
+            request.Reason);
 
         try
         {

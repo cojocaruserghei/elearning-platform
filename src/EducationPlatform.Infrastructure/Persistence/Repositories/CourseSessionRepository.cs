@@ -48,47 +48,86 @@ public sealed class CourseSessionRepository(
                 cancellationToken);
     }
 
-    public async Task<IReadOnlyList<CourseSessionWithCourse>> GetAllWithCoursesAsync(CancellationToken cancellationToken = default)
+    public async Task<bool> HasOverlappingSessionAsync(
+        Guid teacherId,
+        DateTimeOffset startsAt,
+        DateTimeOffset endsAt,
+        Guid? excludedSessionId,
+        CancellationToken cancellationToken = default)
     {
         return await (
-            from session in dbContext.CourseSessions.AsNoTracking()
-            join course in dbContext.Courses.AsNoTracking()
-                on session.CourseId equals course.Id
-            orderby session.StartsAt
-            select new CourseSessionWithCourse(
-                session,
-                course.Title)
-        ).ToListAsync(cancellationToken);
-    }
-
-    public async Task<IReadOnlyList<CourseSessionWithCourse>> GetByTeacherWithCoursesAsync(Guid teacherId, CancellationToken cancellationToken = default)
-    {
-        return await (
-            from session in dbContext.CourseSessions.AsNoTracking()
-            join course in dbContext.Courses.AsNoTracking()
+            from session in dbContext.CourseSessions
+            join course in dbContext.Courses
                 on session.CourseId equals course.Id
             where course.TeacherId == teacherId
-            orderby session.StartsAt
-            select new CourseSessionWithCourse(
-                session,
-                course.Title)
-        ).ToListAsync(cancellationToken);
+                && (session.Status == CourseSessionStatus.Scheduled || session.Status == CourseSessionStatus.Live)
+                && session.Id != excludedSessionId
+                && session.StartsAt < endsAt
+                && startsAt < session.EndsAt
+            select session.Id
+        ).AnyAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<CourseSessionWithCourse>> GetByStudentWithCoursesAsync(Guid studentId, CancellationToken cancellationToken = default)
-    {
-        return await (
-            from session in dbContext.CourseSessions.AsNoTracking()
-            join course in dbContext.Courses.AsNoTracking()
-                on session.CourseId equals course.Id
-            where dbContext.Enrollments.Any(enrollment =>
+    public Task<IReadOnlyList<CourseSessionWithCourse>> GetAllWithCoursesAsync(
+        CourseSessionRange range,
+        CancellationToken cancellationToken = default) =>
+        QueryWithCoursesAsync(range, sessions => sessions, cancellationToken);
+
+    public Task<IReadOnlyList<CourseSessionWithCourse>> GetByTeacherWithCoursesAsync(
+        Guid teacherId,
+        CourseSessionRange range,
+        CancellationToken cancellationToken = default) =>
+        QueryWithCoursesAsync(
+            range,
+            sessions => sessions.Where(session => dbContext.Courses.Any(course =>
+                course.Id == session.CourseId &&
+                course.TeacherId == teacherId)),
+            cancellationToken);
+
+    public Task<IReadOnlyList<CourseSessionWithCourse>> GetByStudentWithCoursesAsync(
+        Guid studentId,
+        CourseSessionRange range,
+        CancellationToken cancellationToken = default) =>
+        QueryWithCoursesAsync(
+            range,
+            sessions => sessions.Where(session => dbContext.Enrollments.Any(enrollment =>
                 enrollment.CourseId == session.CourseId &&
                 enrollment.StudentId == studentId &&
-                enrollment.Status == EnrollmentStatus.Active)
-            orderby session.StartsAt
+                enrollment.Status == EnrollmentStatus.Active)),
+            cancellationToken);
+
+    private async Task<IReadOnlyList<CourseSessionWithCourse>> QueryWithCoursesAsync(
+        CourseSessionRange range,
+        Func<IQueryable<CourseSession>, IQueryable<CourseSession>> scope,
+        CancellationToken cancellationToken)
+    {
+        var sessions = scope(dbContext.CourseSessions.AsNoTracking())
+            .Where(session => session.StartsAt >= range.From && session.StartsAt < range.To);
+
+        if (range.Status is { } status)
+        {
+            sessions = sessions.Where(session => session.Status == status);
+        }
+
+        return await (
+            from session in sessions
+            join course in dbContext.Courses.AsNoTracking()
+                on session.CourseId equals course.Id
+            join teacher in dbContext.Users.AsNoTracking()
+                on course.TeacherId equals teacher.Id
+            orderby session.StartsAt, session.Id
             select new CourseSessionWithCourse(
                 session,
-                course.Title)
+                course.Title,
+                teacher.DisplayName,
+                session.Status == CourseSessionStatus.Live
+                    ? dbContext.LiveClassrooms
+                        .Where(classroom =>
+                            classroom.CourseSessionId == session.Id &&
+                            classroom.Status == LiveClassroomStatus.Open)
+                        .Select(classroom => (Guid?)classroom.Id)
+                        .FirstOrDefault()
+                    : null)
         ).ToListAsync(cancellationToken);
     }
 }

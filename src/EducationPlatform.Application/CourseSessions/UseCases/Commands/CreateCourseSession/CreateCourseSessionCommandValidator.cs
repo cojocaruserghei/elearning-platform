@@ -5,7 +5,7 @@ namespace EducationPlatform.Application.CourseSessions.UseCases.Commands.CreateC
 public sealed class CreateCourseSessionCommandValidator
     : AbstractValidator<CreateCourseSessionCommand>
 {
-    public CreateCourseSessionCommandValidator()
+    public CreateCourseSessionCommandValidator(TimeProvider timeProvider)
     {
         RuleFor(x => x.CourseId)
             .NotEmpty();
@@ -16,6 +16,11 @@ public sealed class CreateCourseSessionCommandValidator
 
         RuleFor(x => x.Description)
             .MaximumLength(4000);
+
+        // 003 FR-003a.
+        RuleFor(x => x.StartsAt)
+            .Must(startsAt => startsAt >= timeProvider.GetUtcNow())
+            .WithMessage("The session cannot start in the past.");
 
         RuleFor(x => x.EndsAt)
             .GreaterThan(x => x.StartsAt)

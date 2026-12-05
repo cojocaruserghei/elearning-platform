@@ -36,4 +36,29 @@ public sealed class ClassroomMessageRepository(
 
         return messages;
     }
+
+    public async Task<(IReadOnlyList<ClassroomMessage> Items, int TotalCount)> GetPageAsync(
+        Guid classroomId,
+        int pageNumber,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pageNumber);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pageSize);
+
+        var query = dbContext.ClassroomMessages
+            .AsNoTracking()
+            .Where(message => message.ClassroomId == classroomId);
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        var items = await query
+            .OrderBy(message => message.SentAt)
+            .ThenBy(message => message.Id)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        return (items, totalCount);
+    }
 }

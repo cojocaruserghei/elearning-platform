@@ -284,4 +284,48 @@ public class CourseSessionTests
         Assert.Throws<InvalidOperationException>(() =>
             session.Start(Now.AddHours(2)));
     }
+
+    [Fact]
+    public void Reschedule_WithReason_StoresTrimmedReason()
+    {
+        var session = CreateSession();
+
+        session.Reschedule(Now.AddDays(2), Now.AddDays(2).AddHours(1), Now.AddHours(1), "  Room change  ");
+
+        Assert.Equal("Room change", session.LastChangeReason);
+    }
+
+    [Fact]
+    public void Cancel_WithoutReason_ClearsReason()
+    {
+        var session = CreateSession();
+        session.Reschedule(Now.AddDays(2), Now.AddDays(2).AddHours(1), Now.AddHours(1), "Room change");
+
+        session.Cancel(Now.AddHours(2));
+
+        Assert.Null(session.LastChangeReason);
+    }
+
+    [Theory]
+    [InlineData("   ")]
+    [InlineData(null)]
+    public void Cancel_BlankOrTooLongReason_Throws(string? blankReason)
+    {
+        var session = CreateSession();
+        var reason = blankReason ?? new string('r', CourseSession.MaxChangeReasonLength + 1);
+
+        Assert.Throws<ArgumentException>(() => session.Cancel(Now.AddHours(1), reason));
+        Assert.Equal(CourseSessionStatus.Scheduled, session.Status);
+    }
+
+    [Fact]
+    public void IsInStartWindow_IncludesBothEnds()
+    {
+        var session = CreateSession();
+
+        Assert.False(session.IsInStartWindow(session.StartsAt.AddMinutes(-15).AddTicks(-1)));
+        Assert.True(session.IsInStartWindow(session.StartsAt.AddMinutes(-15)));
+        Assert.True(session.IsInStartWindow(session.EndsAt));
+        Assert.False(session.IsInStartWindow(session.EndsAt.AddTicks(1)));
+    }
 }

@@ -55,6 +55,10 @@ public sealed class CreateCourseSessionEndpoint(ISender sender)
                         ct);
                     return;
 
+                case CreateCourseSessionError.ScheduleOverlap:
+                    await CourseSessionConflicts.SendScheduleOverlapAsync(HttpContext, ct);
+                    return;
+
                 default:
                     throw new InvalidOperationException(
                         $"Unexpected course session error: {result.Error}");
@@ -74,8 +78,13 @@ public sealed class CreateCourseSessionEndpoint(ISender sender)
             session.CreatedAt,
             session.UpdatedAt);
 
-        HttpContext.Response.StatusCode = StatusCodes.Status201Created;
+        // 003 Gap 10. Sessions have no single-session GET; the Location is the URL that edits and
+        // cancels this session.
+        HttpContext.Response.Headers.Location = PathFor(session.CourseId, session.Id);
 
-        await HttpContext.Response.WriteAsJsonAsync(response, ct);
+        await Send.ResponseAsync(response, StatusCodes.Status201Created, ct);
     }
+
+    public static string PathFor(Guid courseId, Guid sessionId) =>
+        $"/api/courses/{courseId}/sessions/{sessionId}";
 }

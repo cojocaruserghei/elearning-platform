@@ -4,5 +4,6 @@ public enum CreateCourseSessionError
 {
     Forbidden,
     CourseNotFound,
-    CourseArchived
+    CourseArchived,
+    ScheduleOverlap
 }

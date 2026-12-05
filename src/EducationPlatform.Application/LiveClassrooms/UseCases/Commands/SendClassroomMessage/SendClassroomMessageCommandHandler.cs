@@ -1,7 +1,5 @@
 using EducationPlatform.Application.Common.Interfaces;
-using EducationPlatform.Application.Courses.Interfaces;
-using EducationPlatform.Application.CourseSessions.Interfaces;
-using EducationPlatform.Application.Enrollments.Interfaces;
+using EducationPlatform.Application.LiveClassrooms.Access;
 using EducationPlatform.Application.LiveClassrooms.DTO;
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
 using EducationPlatform.Domain.Entities;
@@ -11,11 +9,8 @@ using MediatR;
 namespace EducationPlatform.Application.LiveClassrooms.UseCases.Commands.SendClassroomMessage;
 
 public sealed class SendClassroomMessageCommandHandler(
-    ICurrentUser currentUser,
-    ILiveClassroomRepository classroomRepository,
-    ICourseSessionRepository courseSessionRepository,
-    ICourseRepository courseRepository,
-    IEnrollmentRepository enrollmentRepository,
+    IClassroomAccessService accessService,
+    IClassroomBlockStore blockStore,
     IUserProfileRepository userProfileRepository,
     IClassroomMessageRepository messageRepository,
     IUnitOfWork unitOfWork,
@@ -26,111 +21,44 @@ public sealed class SendClassroomMessageCommandHandler(
         SendClassroomMessageCommand request,
         CancellationToken cancellationToken)
     {
-        if (!currentUser.IsAuthenticated ||
-            currentUser.UserId is not Guid userId)
+        var accessResult = await accessService.CheckAsync(request.ClassroomId, cancellationToken);
+
+        if (!accessResult.Succeeded)
         {
             return SendClassroomMessageResult.Failure(
-                SendClassroomMessageError.Forbidden);
+                accessResult.Error == ClassroomAccessError.NotFound
+                    ? SendClassroomMessageError.NotFound
+                    : SendClassroomMessageError.Forbidden);
         }
 
-        var classroom = await classroomRepository.GetByIdAsync(
-            request.ClassroomId,
-            cancellationToken);
+        var access = accessResult.Access!;
 
-        if (classroom is null)
+        if (access.Classroom.Status != LiveClassroomStatus.Open)
         {
-            return SendClassroomMessageResult.Failure(
-                SendClassroomMessageError.NotFound);
+            return SendClassroomMessageResult.Failure(SendClassroomMessageError.ClassroomClosed);
         }
 
-        if (classroom.Status != LiveClassroomStatus.Open)
+        // 004 FR-011a: a removed participant can't post, even from a connection that wasn't closed yet.
+        if (!access.IsModerator &&
+            await blockStore.IsBlockedAsync(access.Classroom.Id, access.UserId, cancellationToken))
         {
-            return SendClassroomMessageResult.Failure(
-                SendClassroomMessageError.ClassroomClosed);
+            return SendClassroomMessageResult.Failure(SendClassroomMessageError.Forbidden);
         }
 
-        var session = await courseSessionRepository.GetByIdAsync(
-            classroom.CourseSessionId,
-            cancellationToken);
-
-        if (session is null)
-        {
-            return SendClassroomMessageResult.Failure(
-                SendClassroomMessageError.NotFound);
-        }
-
-        var course = await courseRepository.GetByIdAsync(
-            session.CourseId,
-            cancellationToken);
-
-        if (course is null)
-        {
-            return SendClassroomMessageResult.Failure(
-                SendClassroomMessageError.NotFound);
-        }
-
-        var isAdmin = currentUser.IsInRole("Admin");
-        var isTeacher = currentUser.IsInRole("Teacher");
-        var isStudent = currentUser.IsInRole("Student");
-
-        if (!isAdmin && isTeacher && course.TeacherId != userId)
-        {
-            return SendClassroomMessageResult.Failure(
-                SendClassroomMessageError.Forbidden);
-        }
-
-        if (!isAdmin && !isTeacher && isStudent)
-        {
-            var enrollment = await enrollmentRepository
-                .GetByCourseAndStudentAsync(
-                    course.Id,
-                    userId,
-                    cancellationToken);
-
-            if (enrollment is null ||
-                enrollment.Status != EnrollmentStatus.Active)
-            {
-                return SendClassroomMessageResult.Failure(
-                    SendClassroomMessageError.Forbidden);
-            }
-        }
-        else if (!isAdmin && !isTeacher && !isStudent)
-        {
-            return SendClassroomMessageResult.Failure(
-                SendClassroomMessageError.Forbidden);
-        }
-
-        var displayName = await userProfileRepository.GetDisplayNameAsync(
-            userId,
-            cancellationToken);
-
-        if (string.IsNullOrWhiteSpace(displayName))
-        {
-            displayName = userId.ToString("N");
-        }
-
-        var now = timeProvider.GetUtcNow();
+        var displayName = ParticipantNames.Resolve(
+            access.UserId,
+            await userProfileRepository.GetDisplayNameAsync(access.UserId, cancellationToken));
 
         var message = ClassroomMessage.Create(
-            classroom.Id,
-            userId,
+            access.Classroom.Id,
+            access.UserId,
             displayName,
             request.Content,
-            now);
+            timeProvider.GetUtcNow());
 
-        await messageRepository.AddAsync(
-            message,
-            cancellationToken);
-
+        await messageRepository.AddAsync(message, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        var response = new ClassroomChatMessage(
-            message.Id,
-            message.SenderId,
-            message.SenderDisplayName,
-            message.Content,
-            message.SentAt);
-
-        return SendClassroomMessageResult.Success(response);
+        return SendClassroomMessageResult.Success(ClassroomChatMessage.From(message));
     }
 }

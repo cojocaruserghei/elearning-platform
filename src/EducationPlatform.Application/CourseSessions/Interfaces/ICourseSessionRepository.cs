@@ -24,14 +24,29 @@ public interface ICourseSessionRepository
         Guid sessionId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Whether any Scheduled or Live session of a course taught by <paramref name="teacherId"/> overlaps
+    /// [<paramref name="startsAt"/>, <paramref name="endsAt"/>). Back-to-back sessions don't overlap
+    /// (003 FR-003b).
+    /// </summary>
+    Task<bool> HasOverlappingSessionAsync(
+        Guid teacherId,
+        DateTimeOffset startsAt,
+        DateTimeOffset endsAt,
+        Guid? excludedSessionId,
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<CourseSessionWithCourse>> GetAllWithCoursesAsync(
+        CourseSessionRange range,
         CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<CourseSessionWithCourse>> GetByTeacherWithCoursesAsync(
         Guid teacherId,
+        CourseSessionRange range,
         CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<CourseSessionWithCourse>> GetByStudentWithCoursesAsync(
         Guid studentId,
+        CourseSessionRange range,
         CancellationToken cancellationToken = default);
 }

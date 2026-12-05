@@ -1,17 +1,14 @@
 using System.Text.Json;
 using EducationPlatform.Api.Endpoints.CourseSessions;
 using EducationPlatform.Api.Endpoints.CourseSessions.DTO;
-using EducationPlatform.Api.Hubs;
 using EducationPlatform.Application.CourseSessions.UseCases.Commands.CancelCourseSession;
 using EducationPlatform.Application.CourseSessions.UseCases.Commands.CompleteCourseSession;
 using EducationPlatform.Application.CourseSessions.UseCases.Commands.RescheduleCourseSession;
 using EducationPlatform.Application.CourseSessions.UseCases.Commands.StartCourseSession;
 using EducationPlatform.Application.CourseSessions.UseCases.Commands.UpdateCourseSessionDetails;
-using EducationPlatform.Application.LiveClassrooms.Interfaces;
 using FastEndpoints;
 using MediatR;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.SignalR;
 using Moq;
 using ProblemDetails = Microsoft.AspNetCore.Mvc.ProblemDetails;
 
@@ -66,7 +63,7 @@ public sealed class CourseSessionCommandEndpointConflictTests
 
         // Act
         await endpoint.HandleAsync(
-            new RescheduleCourseSessionRequest(Now.AddDays(1), Now.AddDays(1).AddHours(1)),
+            new RescheduleCourseSessionRequest(Now.AddDays(1), Now.AddDays(1).AddHours(1), "Room change"),
             CancellationToken.None);
 
         // Assert
@@ -96,7 +93,7 @@ public sealed class CourseSessionCommandEndpointConflictTests
     [Theory]
     [InlineData(CompleteCourseSessionError.CourseArchived, ArchivedTitle)]
     [InlineData(CompleteCourseSessionError.ConcurrentChange, ConcurrentChangeTitle)]
-    public async Task Complete_ConflictError_Returns409ProblemDetailsAndNotifiesNoOne(
+    public async Task Complete_ConflictError_Returns409ProblemDetails(
         CompleteCourseSessionError error,
         string expectedTitle)
     {
@@ -104,20 +101,13 @@ public sealed class CourseSessionCommandEndpointConflictTests
         sender
             .Setup(x => x.Send(It.IsAny<CompleteCourseSessionCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(CompleteCourseSessionResult.Failure(error));
-        var classroomRepository = new Mock<ILiveClassroomRepository>();
-        var hubContext = new Mock<IHubContext<ClassroomHub>>();
-        var endpoint = CreateEndpoint<CompleteCourseSessionEndpoint>(
-            sender.Object,
-            classroomRepository.Object,
-            hubContext.Object);
+        var endpoint = CreateEndpoint<CompleteCourseSessionEndpoint>(sender.Object);
 
         // Act
         await endpoint.HandleAsync(CancellationToken.None);
 
         // Assert
         await AssertConflictAsync(endpoint.HttpContext, expectedTitle);
-        classroomRepository.VerifyNoOtherCalls();
-        hubContext.VerifyNoOtherCalls();
     }
 
     [Theory]
@@ -134,7 +124,7 @@ public sealed class CourseSessionCommandEndpointConflictTests
         var endpoint = CreateEndpoint<CancelCourseSessionEndpoint>(sender.Object);
 
         // Act
-        await endpoint.HandleAsync(CancellationToken.None);
+        await endpoint.HandleAsync(new CancelCourseSessionRequest("Teacher is ill"), CancellationToken.None);
 
         // Assert
         await AssertConflictAsync(endpoint.HttpContext, expectedTitle);

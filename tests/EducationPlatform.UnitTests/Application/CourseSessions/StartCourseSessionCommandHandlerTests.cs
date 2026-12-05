@@ -1,0 +1,204 @@
+using EducationPlatform.Application.Common.Interfaces;
+using EducationPlatform.Application.CourseSessions.Interfaces;
+using EducationPlatform.Application.CourseSessions.UseCases.Commands.StartCourseSession;
+using EducationPlatform.Application.Courses.Interfaces;
+using EducationPlatform.Application.LiveClassrooms.Interfaces;
+using EducationPlatform.Domain.Entities;
+using EducationPlatform.Domain.Enums;
+using Moq;
+
+namespace EducationPlatform.UnitTests.Application.CourseSessions;
+
+public sealed class StartCourseSessionCommandHandlerTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 5, 10, 0, 0, TimeSpan.Zero);
+
+    private readonly Guid teacherId = Guid.NewGuid();
+    private readonly Mock<ICurrentUser> currentUser = new();
+    private readonly Mock<ICourseRepository> courseRepository = new();
+    private readonly Mock<ICourseSessionRepository> sessionRepository = new();
+    private readonly Mock<IUnitOfWork> unitOfWork = new();
+    private readonly Mock<ILiveClassroomRepository> classroomRepository = new();
+    private readonly Mock<TimeProvider> timeProvider = new();
+
+    public StartCourseSessionCommandHandlerTests()
+    {
+        timeProvider.Setup(provider => provider.GetUtcNow()).Returns(Now);
+        AuthenticateAs(teacherId, "Teacher");
+    }
+
+    [Fact]
+    public async Task Handle_ScheduledSessionOfOwnCourse_GoesLiveAndCreatesClassroomInTheSameSave()
+    {
+        // Arrange
+        var (course, session) = ArrangeScheduledSession(Now.AddMinutes(10), Now.AddMinutes(70));
+        LiveClassroom? added = null;
+        classroomRepository
+            .Setup(repository => repository.AddAsync(It.IsAny<LiveClassroom>(), It.IsAny<CancellationToken>()))
+            .Callback<LiveClassroom, CancellationToken>((classroom, _) => added = classroom);
+
+        // Act
+        var result = await CreateHandler().Handle(
+            new StartCourseSessionCommand(course.Id, session.Id),
+            CancellationToken.None);
+
+        // Assert
+        Assert.True(result.Succeeded);
+        Assert.Null(result.Error);
+        Assert.Equal(CourseSessionStatus.Live, session.Status);
+        Assert.Equal(Now, session.UpdatedAt);
+        Assert.NotNull(added);
+        Assert.Equal(session.Id, added.CourseSessionId);
+        Assert.Equal(LiveClassroomStatus.Open, added.Status);
+        Assert.Equal(Now, added.CreatedAt);
+        unitOfWork.Verify(work => work.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Handle_AdminOfAnotherTeachersCourse_Succeeds()
+    {
+        // Arrange
+        var (course, session) = ArrangeScheduledSession(Now.AddMinutes(10), Now.AddMinutes(70));
+        AuthenticateAs(Guid.NewGuid(), "Admin");
+
+        // Act
+        var result = await CreateHandler().Handle(
+            new StartCourseSessionCommand(course.Id, session.Id),
+            CancellationToken.None);
+
+        // Assert
+        Assert.True(result.Succeeded);
+    }
+
+    [Fact]
+    public async Task Handle_Unauthenticated_ReturnsForbidden()
+    {
+        var (course, session) = ArrangeScheduledSession(Now.AddMinutes(10), Now.AddMinutes(70));
+        currentUser.SetupGet(user => user.IsAuthenticated).Returns(false);
+
+        await AssertFailsWith(StartCourseSessionError.Forbidden, course.Id, session.Id);
+    }
+
+    [Fact]
+    public async Task Handle_CourseMissing_ReturnsCourseNotFound()
+    {
+        await AssertFailsWith(StartCourseSessionError.CourseNotFound, Guid.NewGuid(), Guid.NewGuid());
+    }
+
+    [Theory]
+    [InlineData("Teacher")]
+    [InlineData("Student")]
+    public async Task Handle_NotOwnerOrAdmin_ReturnsForbidden(string role)
+    {
+        var (course, session) = ArrangeScheduledSession(Now.AddMinutes(10), Now.AddMinutes(70));
+        AuthenticateAs(Guid.NewGuid(), role);
+
+        await AssertFailsWith(StartCourseSessionError.Forbidden, course.Id, session.Id);
+    }
+
+    [Fact]
+    public async Task Handle_SessionMissing_ReturnsSessionNotFound()
+    {
+        var course = ArrangeCourse();
+
+        await AssertFailsWith(StartCourseSessionError.SessionNotFound, course.Id, Guid.NewGuid());
+    }
+
+    [Fact]
+    public async Task Handle_SessionOfAnotherCourse_ReturnsSessionDoesNotBelongToCourse()
+    {
+        var course = ArrangeCourse();
+        var otherSession = ArrangeSession(Guid.NewGuid(), Now.AddMinutes(10), Now.AddMinutes(70));
+
+        await AssertFailsWith(StartCourseSessionError.SessionDoesNotBelongToCourse, course.Id, otherSession.Id);
+    }
+
+    [Fact]
+    public async Task Handle_SessionAlreadyLive_ReturnsSessionCannotBeStarted()
+    {
+        var (course, session) = ArrangeScheduledSession(Now.AddMinutes(10), Now.AddMinutes(70));
+        session.Start(Now.AddMinutes(-1));
+
+        await AssertFailsWith(StartCourseSessionError.SessionCannotBeStarted, course.Id, session.Id);
+    }
+
+    [Theory]
+    [InlineData(15, 75)] // exactly 15 minutes before the start
+    [InlineData(-60, 0)] // exactly at the end
+    [InlineData(-30, 30)] // halfway through
+    public async Task Handle_InsideStartWindow_Succeeds(int startsInMinutes, int endsInMinutes)
+    {
+        var (course, session) = ArrangeScheduledSession(Now.AddMinutes(startsInMinutes), Now.AddMinutes(endsInMinutes));
+
+        var result = await CreateHandler().Handle(
+            new StartCourseSessionCommand(course.Id, session.Id),
+            CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+    }
+
+    [Theory]
+    [InlineData(16, 76)] // more than 15 minutes early
+    [InlineData(-61, -1)] // after the end
+    public async Task Handle_OutsideStartWindow_ReturnsOutsideStartWindow(int startsInMinutes, int endsInMinutes)
+    {
+        var (course, session) = ArrangeScheduledSession(Now.AddMinutes(startsInMinutes), Now.AddMinutes(endsInMinutes));
+
+        await AssertFailsWith(StartCourseSessionError.OutsideStartWindow, course.Id, session.Id);
+        Assert.Equal(CourseSessionStatus.Scheduled, session.Status);
+    }
+
+    private async Task AssertFailsWith(StartCourseSessionError error, Guid courseId, Guid sessionId)
+    {
+        var result = await CreateHandler().Handle(
+            new StartCourseSessionCommand(courseId, sessionId),
+            CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(error, result.Error);
+        classroomRepository.Verify(
+            repository => repository.AddAsync(It.IsAny<LiveClassroom>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+        unitOfWork.Verify(work => work.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    private StartCourseSessionCommandHandler CreateHandler() =>
+        new(
+            currentUser.Object,
+            courseRepository.Object,
+            sessionRepository.Object,
+            unitOfWork.Object,
+            timeProvider.Object,
+            classroomRepository.Object);
+
+    private void AuthenticateAs(Guid userId, string role)
+    {
+        currentUser.SetupGet(user => user.IsAuthenticated).Returns(true);
+        currentUser.SetupGet(user => user.UserId).Returns(userId);
+        currentUser.Setup(user => user.IsInRole(It.IsAny<string>())).Returns<string>(r => r == role);
+    }
+
+    private Course ArrangeCourse()
+    {
+        var course = Course.Create("Algebra", null, teacherId, Now.AddDays(-30));
+        courseRepository
+            .Setup(repository => repository.GetByIdAsync(course.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(course);
+        return course;
+    }
+
+    private (Course Course, CourseSession Session) ArrangeScheduledSession(DateTimeOffset startsAt, DateTimeOffset endsAt)
+    {
+        var course = ArrangeCourse();
+        return (course, ArrangeSession(course.Id, startsAt, endsAt));
+    }
+
+    private CourseSession ArrangeSession(Guid courseId, DateTimeOffset startsAt, DateTimeOffset endsAt)
+    {
+        var session = CourseSession.Create(courseId, "Lesson 1", null, startsAt, endsAt, Now.AddDays(-7));
+        sessionRepository
+            .Setup(repository => repository.GetByIdAsync(session.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(session);
+        return session;
+    }
+}
