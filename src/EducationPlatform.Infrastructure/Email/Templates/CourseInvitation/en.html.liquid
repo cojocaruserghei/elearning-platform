@@ -1,0 +1,5 @@
+{% if recipientName %}<p>Hello {{ recipientName }},</p>{% else %}<p>Hello,</p>{% endif %}
+<p>{{ teacherName }} invited you to the course {{ courseTitle }}.</p>
+<p>Open the course to read about it and enroll. If you don't have an account yet, register with this email address.</p>
+<p><a href="{{ appUrl }}{{ invitationPath }}" style="color:#1d4ed8;">View the course</a></p>
+<p>The invitation is valid until the course's first session starts.</p>

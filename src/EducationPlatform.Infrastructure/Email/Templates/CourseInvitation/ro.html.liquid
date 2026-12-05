@@ -1,0 +1,5 @@
+{% if recipientName %}<p>Bună ziua, {{ recipientName }},</p>{% else %}<p>Bună ziua,</p>{% endif %}
+<p>{{ teacherName }} vă invită la cursul {{ courseTitle }}.</p>
+<p>Deschideți cursul pentru a afla detalii și a vă înscrie. Dacă nu aveți încă un cont, înregistrați-vă cu această adresă de email.</p>
+<p><a href="{{ appUrl }}{{ invitationPath }}" style="color:#1d4ed8;">Vedeți cursul</a></p>
+<p>Invitația este valabilă până la începutul primei sesiuni a cursului.</p>
