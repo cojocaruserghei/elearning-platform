@@ -274,6 +274,10 @@ public sealed class CreateCourseCommandHandlerTests
             SaveChangesCalled = true;
             return Task.FromResult(1);
         }
+
+        public void DiscardChanges()
+        {
+        }
     }
 
     private sealed class FixedTimeProvider(DateTimeOffset now)

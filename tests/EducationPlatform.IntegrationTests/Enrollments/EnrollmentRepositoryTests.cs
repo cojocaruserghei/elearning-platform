@@ -201,6 +201,8 @@ public sealed class EnrollmentRepositoryTests(PostgresFixture fixture)
             await beforeSave();
             return await context.SaveChangesAsync(cancellationToken);
         }
+
+        public void DiscardChanges() => context.DiscardChanges();
     }
 
     private sealed class StudentUser(Guid userId) : ICurrentUser

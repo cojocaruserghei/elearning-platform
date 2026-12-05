@@ -1,0 +1,9 @@
+Hello {{ recipientName }},
+
+A session in {{ courseTitle }} was cancelled.
+
+Session: {{ sessionTitle }}
+When: {{ startsAt }} – {{ endsAt }} UTC
+{% if reason %}Reason: {{ reason }}
+{% endif %}
+Open the course: {{ appUrl }}/courses/{{ courseId }}?tab=sessions

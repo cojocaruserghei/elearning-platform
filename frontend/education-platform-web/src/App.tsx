@@ -2,7 +2,8 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ProtectedRoute } from './features/auth/components/ProtectedRoute'
-import { CourseDetailsPage } from './pages/CourseDetailsPage'
+import { CoursePage } from './pages/CoursePage'
+import { CreateCoursePage } from './pages/CreateCoursePage'
 import { AppLayout } from './components/layout/AppLayout'
 import { DashboardPage } from './pages/DashboardPage'
 import { CoursesPage } from './pages/CoursesPage'
@@ -11,6 +12,9 @@ import { RegisterPage } from './pages/RegisterPage'
 import { CatalogPage } from './pages/CatalogPage'
 import { CatalogCoursePage } from './pages/CatalogCoursePage'
 import { CatalogLayoutSwitch } from './components/layout/CatalogLayoutSwitch'
+import { NotificationsPage } from './pages/NotificationsPage'
+import { SettingsPage } from './pages/SettingsPage'
+import { UnsubscribePage } from './pages/UnsubscribePage'
 
 import { RoleProtectedRoute } from './features/auth/components/RoleProtectedRoute'
 
@@ -34,6 +38,9 @@ function AppRoutes() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
 
+            {/* 011: unsubscribe links work without signing in. */}
+            <Route path="/unsubscribe" element={<UnsubscribePage />} />
+
             {/* 006: the catalog is public, outside ProtectedRoute. */}
             <Route
                 path="/catalog"
@@ -52,9 +59,18 @@ function AppRoutes() {
                             <Routes>
                                 <Route path="/" element={<DashboardPage />} />
                                 <Route path="/courses" element={<CoursesPage />} />
+                                {/* 007: before /courses/:id, so "new" isn't read as an ID. */}
+                                <Route
+                                    path="/courses/new"
+                                    element={
+                                        <RoleProtectedRoute allowedRoles={['Admin', 'Teacher']}>
+                                            <CreateCoursePage />
+                                        </RoleProtectedRoute>
+                                    }
+                                />
                                 <Route
                                     path="/courses/:id"
-                                    element={<CourseDetailsPage />}
+                                    element={<CoursePage />}
                                 />
                                 <Route
                                     path="/live-classes"
@@ -72,10 +88,8 @@ function AppRoutes() {
                                         </RoleProtectedRoute>
                                     }
                                 />
-                                <Route
-                                    path="/settings"
-                                    element={<PlaceholderPage title={t('navigation.settings')} />}
-                                />
+                                <Route path="/settings" element={<SettingsPage />} />
+                                <Route path="/notifications" element={<NotificationsPage />} />
                                 <Route path="*" element={<Navigate to="/" replace />} />
                             </Routes>
                         </AppLayout>

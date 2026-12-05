@@ -1,0 +1,9 @@
+Bună ziua, {{ recipientName }},
+
+O sesiune nouă a fost programată în cursul {{ courseTitle }}.
+
+Sesiune: {{ sessionTitle }}
+Când: {{ startsAt }} – {{ endsAt }} UTC
+{% if description %}Descriere: {{ description }}
+{% endif %}
+Deschideți cursul: {{ appUrl }}/courses/{{ courseId }}?tab=sessions

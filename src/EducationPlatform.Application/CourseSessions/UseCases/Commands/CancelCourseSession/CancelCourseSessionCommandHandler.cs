@@ -2,6 +2,7 @@ using EducationPlatform.Application.Common.Exceptions;
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
+using EducationPlatform.Application.Notifications.Interfaces;
 using EducationPlatform.Domain.Enums;
 using MediatR;
 
@@ -12,7 +13,8 @@ public sealed class CancelCourseSessionCommandHandler(
     ICourseRepository courseRepository,
     ICourseSessionRepository courseSessionRepository,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    ISessionChangeNotifier sessionChangeNotifier)
     : IRequestHandler<CancelCourseSessionCommand, CancelCourseSessionResult>
 {
     public async Task<CancelCourseSessionResult> Handle(
@@ -76,6 +78,13 @@ public sealed class CancelCourseSessionCommandHandler(
         }
 
         session.Cancel(timeProvider.GetUtcNow(), request.Reason);
+
+        // 003 FR-015: saved with the change or not at all.
+        await sessionChangeNotifier.SessionCancelledAsync(
+            course,
+            session,
+            session.LastChangeReason,
+            cancellationToken);
 
         try
         {

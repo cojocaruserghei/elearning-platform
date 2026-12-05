@@ -1,0 +1,104 @@
+/** 011 contracts/notifications-api.md. Backend owns these shapes. */
+
+export const notificationTypes = [
+    'DailyDigest',
+    'SessionScheduled',
+    'SessionRescheduled',
+    'SessionCancelled',
+    'MaterialAdded',
+    'FaqUpdated',
+    'MaterialRejected',
+    'RecordingAvailable',
+    'InvitationReceived',
+] as const
+
+export type NotificationType = (typeof notificationTypes)[number]
+
+export interface SessionChangedPayload {
+    courseId: string
+    courseTitle: string
+    sessionId: string
+    sessionTitle: string
+    startsAt: string
+    endsAt: string
+    previousStartsAt?: string
+    previousEndsAt?: string
+    description?: string
+    reason?: string
+}
+
+export interface DigestSessionItem {
+    courseId: string
+    courseTitle: string
+    sessionId: string
+    sessionTitle: string
+    startsAt: string
+    endsAt: string
+}
+
+export interface DailyDigestPayload {
+    date: string
+    teaching: DigestSessionItem[]
+    attending: DigestSessionItem[]
+}
+
+export interface MaterialAddedPayload {
+    courseId: string
+    courseTitle: string
+    count: number
+    latestTitle: string
+}
+
+export interface CourseContentPayload {
+    courseId: string
+    courseTitle: string
+    itemTitle: string
+}
+
+export interface RecordingAvailablePayload {
+    courseId: string
+    courseTitle: string
+    sessionId: string
+    sessionTitle: string
+}
+
+export interface InvitationReceivedPayload {
+    invitationId: string
+    courseId: string
+    courseTitle: string
+    invitedByName: string
+}
+
+/**
+ * One notification. `type` stays a string: the API may add a type this build doesn't know yet, which
+ * must show a generic text instead of failing.
+ */
+export interface AppNotification {
+    id: string
+    type: string
+    payload: Record<string, unknown>
+    createdAt: string
+    readAt: string | null
+}
+
+export interface GetNotificationsResponse {
+    items: AppNotification[]
+    totalCount: number
+    pageNumber: number
+    pageSize: number
+    totalPages: number
+}
+
+export interface UnreadCountResponse {
+    count: number
+}
+
+/** `updatedAt` is null when the user never changed the choice. */
+export interface NotificationPreferences {
+    emailNotificationsEnabled: boolean
+    updatedAt: string | null
+}
+
+export interface UpdateNotificationPreferencesRequest {
+    emailNotificationsEnabled: boolean
+}

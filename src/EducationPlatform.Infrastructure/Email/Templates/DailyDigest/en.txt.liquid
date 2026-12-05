@@ -1,0 +1,15 @@
+Hello {{ recipientName }},
+
+Here are your sessions for {{ date }}. Times are in UTC.
+
+{% if teaching.size > 0 %}
+You teach today
+{% for item in teaching %}- {{ item.courseTitle }}: {{ item.sessionTitle }}, {{ item.startsAt }}–{{ item.endsAt }} UTC
+  {{ appUrl }}/courses/{{ item.courseId }}?tab=sessions
+{% endfor %}
+{% endif %}{% if attending.size > 0 %}
+Your sessions today
+{% for item in attending %}- {{ item.courseTitle }}: {{ item.sessionTitle }}, {{ item.startsAt }}–{{ item.endsAt }} UTC
+  {{ appUrl }}/courses/{{ item.courseId }}?tab=sessions
+{% endfor %}
+{% endif %}

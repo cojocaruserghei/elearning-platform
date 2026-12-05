@@ -2,6 +2,7 @@ using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Application.CourseSessions.UseCases.Commands.RescheduleCourseSession;
 using EducationPlatform.Application.Courses.Interfaces;
+using EducationPlatform.Application.Notifications.Interfaces;
 using EducationPlatform.Domain.Entities;
 using Moq;
 
@@ -19,6 +20,7 @@ public sealed class RescheduleCourseSessionCommandHandlerTests
     private readonly Mock<ICourseSessionRepository> sessionRepository = new();
     private readonly Mock<IUnitOfWork> unitOfWork = new();
     private readonly Mock<TimeProvider> timeProvider = new();
+    private readonly Mock<ISessionChangeNotifier> notifier = new();
 
     public RescheduleCourseSessionCommandHandlerTests()
     {
@@ -46,6 +48,28 @@ public sealed class RescheduleCourseSessionCommandHandlerTests
         sessionRepository.Verify(
             repository => repository.HasOverlappingSessionAsync(teacherId, NewStartsAt, NewEndsAt, session.Id, It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Fact]
+    public async Task Handle_Success_NotifiesWithThePreviousTimes_BeforeSaving()
+    {
+        var (course, session) = ArrangeScheduledSession();
+        var previousStartsAt = session.StartsAt;
+        var previousEndsAt = session.EndsAt;
+        var calls = new List<string>();
+        notifier
+            .Setup(n => n.SessionRescheduledAsync(
+                course, session, previousStartsAt, previousEndsAt, "Room change", It.IsAny<CancellationToken>()))
+            .Callback(() => calls.Add($"notify {session.StartsAt:O}"))
+            .Returns(Task.CompletedTask);
+        unitOfWork
+            .Setup(work => work.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => calls.Add("save"))
+            .ReturnsAsync(1);
+
+        await CreateHandler().Handle(Command(course.Id, session.Id), CancellationToken.None);
+
+        Assert.Equal([$"notify {NewStartsAt:O}", "save"], calls);
     }
 
     [Fact]
@@ -136,10 +160,11 @@ public sealed class RescheduleCourseSessionCommandHandlerTests
         Assert.False(result.Succeeded);
         Assert.Equal(error, result.Error);
         unitOfWork.Verify(work => work.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        notifier.VerifyNoOtherCalls();
     }
 
     private RescheduleCourseSessionCommandHandler CreateHandler() =>
-        new(currentUser.Object, courseRepository.Object, sessionRepository.Object, unitOfWork.Object, timeProvider.Object);
+        new(currentUser.Object, courseRepository.Object, sessionRepository.Object, unitOfWork.Object, timeProvider.Object, notifier.Object);
 
     private void AuthenticateAs(Guid userId, string role)
     {

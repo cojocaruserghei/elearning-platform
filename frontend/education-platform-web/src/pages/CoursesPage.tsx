@@ -2,17 +2,23 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { Plus } from 'lucide-react'
 import { PageContainer } from '../components/ui/PageContainer'
 import { PageHeader } from '../components/ui/PageHeader'
+import { CourseCard } from '../features/courses/components/CourseCard'
 import { useCourses } from '../features/courses/hooks/use-courses'
+import { useCourseViewer } from '../features/courses/hooks/use-course-viewer'
 
 const PAGE_SIZE = 10
 
 export function CoursesPage() {
     const { t } = useTranslation()
     const [pageNumber, setPageNumber] = useState(1)
+    const { viewer } = useCourseViewer()
+    // 007 US1 scenario 1: Students don't see "New course".
+    const canCreate = Boolean(viewer && (viewer.isAdmin || viewer.isTeacher))
 
-    const { data, isLoading, isError, error, refetch } = useCourses({
+    const { data, isLoading, isError, refetch } = useCourses({
         pageNumber,
         pageSize: PAGE_SIZE,
     })
@@ -34,11 +40,20 @@ export function CoursesPage() {
             <PageHeader
                 title={t('courses.title')}
                 description={t('courses.description')}
+                actions={canCreate && (
+                    <Link
+                        to="/courses/new"
+                        className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+                    >
+                        <Plus aria-hidden="true" className="size-4" />
+                        {t('courses.create.button')}
+                    </Link>
+                )}
             />
 
             {isLoading && (
                 <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
-                    <p className="text-sm text-slate-500">
+                    <p className="text-sm text-slate-500" role="status">
                         {t('common.loading')}
                     </p>
                 </div>
@@ -51,9 +66,7 @@ export function CoursesPage() {
                     </p>
 
                     <p className="mt-1 text-sm text-red-700">
-                        {error instanceof Error
-                            ? error.message
-                            : t('common.unexpectedError')}
+                        {t('common.unexpectedError')}
                     </p>
 
                     <button
@@ -79,40 +92,14 @@ export function CoursesPage() {
                     {data.items.length === 0 ? (
                         <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
                             <p className="text-slate-500">
-                                {t('courses.empty')}
+                                {t('courses.noCourses')}
                             </p>
                         </div>
                     ) : (
                         <>
                             <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                                 {data.items.map(course => (
-                                    <Link
-                                        key={course.id}
-                                        to={`/courses/${course.id}`}
-                                        className="block rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-300 hover:shadow-md"
-                                    >
-                                        <div className="flex items-start justify-between gap-3">
-                                            <h3 className="font-semibold text-slate-900">
-                                                {course.title}
-                                            </h3>
-
-                                            <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
-                                                {t(`courses.${course.status.toLowerCase()}`)}
-                                            </span>
-                                        </div>
-
-                                        <p className="mt-3 line-clamp-3 min-h-12 text-sm text-slate-500">
-                                            {course.description || t('courses.noDescription')}
-                                        </p>
-
-                                        <div className="mt-5 border-t border-slate-100 pt-4">
-                                            <p className="text-xs text-slate-400">
-                                                {t('courses.updatedAt', {
-                                                    date: new Date(course.updatedAt).toLocaleDateString(),
-                                                })}
-                                            </p>
-                                        </div>
-                                    </Link>
+                                    <CourseCard key={course.id} course={course} viewer={viewer} />
                                 ))}
                             </div>
 

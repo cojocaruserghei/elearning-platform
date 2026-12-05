@@ -1,0 +1,8 @@
+<p>Hello {{ recipientName }},</p>
+<p>A new session was scheduled in {{ courseTitle }}.</p>
+<p>
+<strong>Session:</strong> {{ sessionTitle }}<br>
+<strong>When:</strong> {{ startsAt }} – {{ endsAt }} UTC<br>
+{% if description %}<strong>Description:</strong> {{ description }}<br>
+{% endif %}</p>
+<p><a href="{{ appUrl }}/courses/{{ courseId }}?tab=sessions" style="color:#1d4ed8;">Open the course</a></p>

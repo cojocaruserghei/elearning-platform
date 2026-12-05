@@ -39,6 +39,11 @@ public sealed class PostgresFixture : IAsyncLifetime
     /// </summary>
     public async Task<string> CreateDatabaseAsync()
     {
+        // Every test database keeps its own pool of idle connections; with one database per test they
+        // add up past the server's max_connections. Tests in the collection run one at a time, so the
+        // earlier tests' pools can be closed here.
+        NpgsqlConnection.ClearAllPools();
+
         var name = $"test_{Guid.NewGuid():N}";
         await ExecuteAsync($"CREATE DATABASE \"{name}\" TEMPLATE \"{TemplateDatabase}\"");
         return ConnectionStringFor(name);

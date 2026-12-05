@@ -2,6 +2,7 @@ using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Application.CourseSessions.UseCases.Commands.CancelCourseSession;
 using EducationPlatform.Application.Courses.Interfaces;
+using EducationPlatform.Application.Notifications.Interfaces;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Domain.Enums;
 using Moq;
@@ -18,6 +19,7 @@ public sealed class CancelCourseSessionCommandHandlerTests
     private readonly Mock<ICourseSessionRepository> sessionRepository = new();
     private readonly Mock<IUnitOfWork> unitOfWork = new();
     private readonly Mock<TimeProvider> timeProvider = new();
+    private readonly Mock<ISessionChangeNotifier> notifier = new();
 
     public CancelCourseSessionCommandHandlerTests()
     {
@@ -41,6 +43,25 @@ public sealed class CancelCourseSessionCommandHandlerTests
         Assert.Equal("Teacher is ill", session.LastChangeReason);
         Assert.Equal(Now, session.UpdatedAt);
         unitOfWork.Verify(work => work.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Handle_Success_NotifiesWithTheReason_BeforeSaving()
+    {
+        var (course, session) = ArrangeScheduledSession();
+        var calls = new List<string>();
+        notifier
+            .Setup(n => n.SessionCancelledAsync(course, session, "Teacher is ill", It.IsAny<CancellationToken>()))
+            .Callback(() => calls.Add($"notify {session.Status}"))
+            .Returns(Task.CompletedTask);
+        unitOfWork
+            .Setup(work => work.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => calls.Add("save"))
+            .ReturnsAsync(1);
+
+        await CreateHandler().Handle(Command(course.Id, session.Id), CancellationToken.None);
+
+        Assert.Equal(["notify Cancelled", "save"], calls);
     }
 
     [Fact]
@@ -126,10 +147,11 @@ public sealed class CancelCourseSessionCommandHandlerTests
         Assert.False(result.Succeeded);
         Assert.Equal(error, result.Error);
         unitOfWork.Verify(work => work.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        notifier.VerifyNoOtherCalls();
     }
 
     private CancelCourseSessionCommandHandler CreateHandler() =>
-        new(currentUser.Object, courseRepository.Object, sessionRepository.Object, unitOfWork.Object, timeProvider.Object);
+        new(currentUser.Object, courseRepository.Object, sessionRepository.Object, unitOfWork.Object, timeProvider.Object, notifier.Object);
 
     private void AuthenticateAs(Guid userId, string role)
     {

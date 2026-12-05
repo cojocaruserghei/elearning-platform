@@ -1,6 +1,7 @@
 using EducationPlatform.Application.Enrollments.DTO;
 using EducationPlatform.Application.Enrollments.Interfaces;
 using EducationPlatform.Domain.Entities;
+using EducationPlatform.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace EducationPlatform.Infrastructure.Persistence.Repositories;
@@ -84,6 +85,19 @@ public sealed class EnrollmentRepository(
             .ToListAsync(cancellationToken);
 
         return (items, totalCount);
+    }
+
+    public async Task<IReadOnlyList<Guid>> GetActiveStudentIdsAsync(
+        Guid courseId,
+        CancellationToken cancellationToken = default)
+    {
+        return await dbContext.Enrollments
+            .AsNoTracking()
+            .Where(enrollment =>
+                enrollment.CourseId == courseId &&
+                enrollment.Status == EnrollmentStatus.Active)
+            .Select(enrollment => enrollment.StudentId)
+            .ToListAsync(cancellationToken);
     }
 
     public Task<bool> IsStudentLinkedToTeacherAsync(

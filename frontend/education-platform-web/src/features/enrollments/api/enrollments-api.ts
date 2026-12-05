@@ -1,6 +1,6 @@
 import { ApiError, apiClient } from '../../../lib/api-client'
 
-import type { Enrollment } from '../types'
+import type { CourseRosterResponse, Enrollment } from '../types'
 
 export const enrollmentsApi = {
     /** The signed-in student's enrollment in one course, or null when there is none (404). */
@@ -22,6 +22,27 @@ export const enrollmentsApi = {
     enrollInCourse(courseId: string): Promise<Enrollment> {
         return apiClient.post<Enrollment>(
             `/api/courses/${encodeURIComponent(courseId)}/enrollments`,
+        )
+    },
+
+    // 007 US5: the roster and the staff actions (contract, Roster).
+    getCourseRoster(courseId: string, pageNumber: number, pageSize: number): Promise<CourseRosterResponse> {
+        const params = new URLSearchParams({ pageNumber: String(pageNumber), pageSize: String(pageSize) })
+
+        return apiClient.get<CourseRosterResponse>(
+            `/api/courses/${encodeURIComponent(courseId)}/enrollments?${params}`,
+        )
+    },
+
+    removeStudent(courseId: string, studentId: string): Promise<void> {
+        return apiClient.delete<void>(
+            `/api/courses/${encodeURIComponent(courseId)}/enrollments/${encodeURIComponent(studentId)}`,
+        )
+    },
+
+    liftEnrollmentBlock(courseId: string, studentId: string): Promise<void> {
+        return apiClient.post<void>(
+            `/api/courses/${encodeURIComponent(courseId)}/enrollments/${encodeURIComponent(studentId)}/unblock`,
         )
     },
 }

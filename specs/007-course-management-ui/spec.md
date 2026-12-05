@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-04
 
-**Status**: Draft
+**Status**: Implemented (2026-12-05)
 
 **Input**: Flow modeling, 2026-12-04: "as teacher you can create a new course, this will be kept in draft
 from start. When creating you can add title, description" and "as teacher can open it's course and edit
@@ -186,3 +186,15 @@ Every other call already exists or is defined in 001, 002, 003, 008 and 012.
 - Markdown rendering uses a library with HTML disabled; the plan picks it.
 - Course cover images and categories are out of scope.
 - The admin teacher picker is part of this feature because no other feature needs it yet.
+
+## Known Gaps
+
+| # | Gap | Notes |
+|---|-----|-------|
+| 1 | No Invitations, Materials or FAQ tabs | 008 and 012 have no backend yet; the tab table in `CourseManagementView` takes one line per new tab (research R1) |
+| 2 | No "Open classroom" action on a Live session | Waits for 004's frontend and a classroom ID in `GET /api/courses/{id}/sessions` (research R13) |
+| 3 | In-app navigation away from a dirty form isn't guarded | Tab switches ask first and `beforeunload` covers reload and close; links in the app need a data router for `useBlocker` (research R8) |
+| 4 | The roster doesn't link to student profiles | Waits for 014 |
+| 5 | No avatar images | The roster shows initials; no endpoint returns avatar images yet |
+| 6 | Error messages are mapped from the server's English text | Unknown texts fall back by status, so nothing untranslated shows; stable ProblemDetails codes would remove the text matching (research R3) |
+| 7 | The quickstart run against the live stack (T067) is not recorded | The automated checks pass; §4–§12 still need a manual pass, including the ro and ru check and the SC-001 timing |

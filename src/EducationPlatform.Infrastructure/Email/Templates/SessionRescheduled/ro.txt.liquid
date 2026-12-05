@@ -1,0 +1,10 @@
+Bună ziua, {{ recipientName }},
+
+O sesiune din cursul {{ courseTitle }} a fost mutată la altă oră.
+
+Sesiune: {{ sessionTitle }}
+Când: {{ startsAt }} – {{ endsAt }} UTC
+Inițial: {{ previousStartsAt }} UTC
+{% if reason %}Motiv: {{ reason }}
+{% endif %}
+Deschideți cursul: {{ appUrl }}/courses/{{ courseId }}?tab=sessions

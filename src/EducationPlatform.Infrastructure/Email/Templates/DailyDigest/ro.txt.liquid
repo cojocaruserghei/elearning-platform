@@ -1,0 +1,15 @@
+Bună ziua, {{ recipientName }},
+
+Iată sesiunile dvs. din {{ date }}. Orele sunt în UTC.
+
+{% if teaching.size > 0 %}
+Predați astăzi
+{% for item in teaching %}- {{ item.courseTitle }}: {{ item.sessionTitle }}, {{ item.startsAt }}–{{ item.endsAt }} UTC
+  {{ appUrl }}/courses/{{ item.courseId }}?tab=sessions
+{% endfor %}
+{% endif %}{% if attending.size > 0 %}
+Sesiunile dvs. de astăzi
+{% for item in attending %}- {{ item.courseTitle }}: {{ item.sessionTitle }}, {{ item.startsAt }}–{{ item.endsAt }} UTC
+  {{ appUrl }}/courses/{{ item.courseId }}?tab=sessions
+{% endfor %}
+{% endif %}

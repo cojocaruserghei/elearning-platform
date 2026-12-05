@@ -1,0 +1,14 @@
+<p>Bună ziua, {{ recipientName }},</p>
+<p>Iată sesiunile dvs. din {{ date }}. Orele sunt în UTC.</p>
+{% if teaching.size > 0 %}
+<h2 style="font-size:16px;margin:20px 0 8px;">Predați astăzi</h2>
+<ul style="padding-left:20px;margin:0;">
+{% for item in teaching %}<li style="margin-bottom:6px;"><a href="{{ appUrl }}/courses/{{ item.courseId }}?tab=sessions" style="color:#1d4ed8;">{{ item.courseTitle }}</a>: {{ item.sessionTitle }}, {{ item.startsAt }}–{{ item.endsAt }} UTC</li>
+{% endfor %}</ul>
+{% endif %}
+{% if attending.size > 0 %}
+<h2 style="font-size:16px;margin:20px 0 8px;">Sesiunile dvs. de astăzi</h2>
+<ul style="padding-left:20px;margin:0;">
+{% for item in attending %}<li style="margin-bottom:6px;"><a href="{{ appUrl }}/courses/{{ item.courseId }}?tab=sessions" style="color:#1d4ed8;">{{ item.courseTitle }}</a>: {{ item.sessionTitle }}, {{ item.startsAt }}–{{ item.endsAt }} UTC</li>
+{% endfor %}</ul>
+{% endif %}

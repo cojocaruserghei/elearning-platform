@@ -172,8 +172,10 @@ export const apiClient = {
             body,
         }),
 
-    delete: <T>(path: string) =>
+    // A body is allowed because cancelling a session sends its reason (007 contract, Sessions).
+    delete: <T>(path: string, body?: unknown) =>
         request<T>(path, {
             method: 'DELETE',
+            body,
         }),
 }

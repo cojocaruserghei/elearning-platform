@@ -30,6 +30,16 @@ All settings live in the `Jobs` section of `appsettings.json`. The full list, wi
 | `Jobs:Dashboard:Enabled`, `Jobs:Dashboard:Path` | `false`, `/hangfire` | Development only |
 | `Jobs:Recurring:<id>` | none | Overrides a recurring job's UTC cron (5 fields) |
 
+## Recurring jobs
+
+| ID | Default cron (UTC) | What it does |
+|----|--------------------|--------------|
+| `jobs.cleanup-failed` | `0 3 * * *` | Deletes failed jobs older than `Jobs:FailedRetention` |
+| `email.sweep` | `* * * * *` | Sends due and retried emails; fails emails stuck in Sending ([email.md](email.md)) |
+| `email.cleanup` | `30 3 * * *` | Deletes sent and failed emails older than `Email:Retention` ([email.md](email.md)) |
+| `notifications.daily-digest` | `0 7 * * *` | Sends today's digest to everyone with a session from 07:00 UTC on; a second run adds nothing ([notifications.md](notifications.md)) |
+| `notifications.cleanup` | `15 4 * * *` | Deletes notifications older than `Notifications:Retention` ([notifications.md](notifications.md)) |
+
 ## Running a recurring job every minute while testing
 
 Recurring job IDs contain a dot (`jobs.cleanup-failed`), so set the override in

@@ -7,6 +7,12 @@ export const enrollmentsQueryKeys = {
 
     myCourseEnrollment: (courseId: string) =>
         [...enrollmentsQueryKeys.all, 'me', courseId] as const,
+
+    rosters: (courseId: string) =>
+        [...enrollmentsQueryKeys.all, 'roster', courseId] as const,
+
+    roster: (courseId: string, pageNumber: number) =>
+        [...enrollmentsQueryKeys.rosters(courseId), pageNumber] as const,
 }
 
 export function useMyCourseEnrollment(courseId: string, enabled: boolean) {

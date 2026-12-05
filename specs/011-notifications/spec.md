@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-04
 
-**Status**: Draft
+**Status**: Implemented (2026-12-05)
 
 **Input**: Flow modeling, 2026-12-04. Flow 4 asked for a morning digest of today's live sessions by email
 and in the app. Flows 3, 5 and 6 added invitation, session change, material and recording notifications.
@@ -169,3 +169,31 @@ A user turns email notifications off in Settings, or with one click from an emai
 
 - Admins get notifications only where they are also a teacher or student; no admin-specific types yet.
 - Browser push and mobile push are out of scope.
+
+## Quickstart Run (2026-12-05)
+
+Run against the local stack (Docker PostgreSQL, Mailpit, the API on 5253) with the development accounts
+from user secrets. API steps were scripted; the jobs were triggered from the Hangfire dashboard.
+
+| Section | Result |
+|---------|--------|
+| §2 Automated checks | Pass: format, build (0 warnings), 1135 unit, 26 architecture, 115 integration, frontend lint, 113 tests, build |
+| §3 Session changes | Pass: create, reschedule and cancel each gave the Active student one notification and one email with the reason; the teacher got none; a removed student got none |
+| §4 List and mark all read | Pass for the API (paging, read-all to 0). The dropdown, "See all" and the hidden-tab polling were not checked by hand |
+| §5 Morning digest | Pass: first run "3 created, 0 already existed", second run "0 created, 3 already existed"; one email each, times labeled UTC |
+| §6 Preference and unsubscribe | Pass: email off gave a notification and no email; both unsubscribe URLs present; tampered token 400 with nothing changed; one-click POST 204; the request over the limit got 429. The public page asks first and shows the "isn't valid" text; the Settings switch was not clicked by hand |
+| §7 Own notifications only | Pass: another user's notification ID gives 404 |
+| §8 Deactivated users and retention | Pass: a deactivated student got no row; a row aged to 181 days was deleted by `notifications.cleanup` |
+| §9 Configuration safety | Pass: only the development key is in JSON; a Production start with it fails naming `Notifications:Unsubscribe:Keys` |
+
+## Known Gaps
+
+| # | Gap | Notes |
+|---|-----|-------|
+| 1 | Archiving a course notifies nobody | Its cascade cancels the Scheduled sessions without calling `ISessionChangeNotifier` (research R2) |
+| 2 | No export of a user's notifications | Rows are deleted with the user and after 180 days; an export belongs with a later privacy feature |
+| 3 | The combined `MaterialAdded` email | 012 adds the delayed job that emails the combined notification ([contracts/notification-publisher.md](contracts/notification-publisher.md)) |
+| 4 | Emails use UTC and English | Times are labeled UTC and the preferred language is null until 014 adds time zones and the language column; the digest runs at 07:00 UTC for everyone |
+| 5 | UI steps not run by hand | §3.4 (clicking an item opens the Sessions tab), §4.2 and §4.4 (dropdown, paging, polling while hidden), §6.1 and §6.5 (the Settings switch) are covered by component logic and API checks only |
+| 6 | The unsubscribe limit is per client IP | Behind a reverse proxy every request shares the proxy's address until forwarded headers are configured (005 Known Gap 16) |
+| 7 | A Production start needs the database first | Startup connects to PostgreSQL before options are validated, so a missing database hides the settings errors; not specific to 011 |

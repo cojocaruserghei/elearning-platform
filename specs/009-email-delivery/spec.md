@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-04
 
-**Status**: Draft
+**Status**: Implemented (2026-12-05; quickstart §3–§8 not yet run by hand)
 
 **Input**: Flow modeling, 2026-12-04. Invitations (008), the daily digest and change notifications (011)
 all need email, and the platform can't send any today: there is no `IEmailSender`, no SMTP settings and
@@ -126,3 +126,18 @@ No HTTP endpoints. An admin view of failed emails is out of scope.
 
 - No bounce handling or delivery tracking in this version.
 - One shared From address for all emails, configured per environment.
+
+## Known Gaps
+
+| # | Gap | Notes |
+|---|-----|-------|
+| 1 | The recipient's preferred language isn't looked up | Callers pass `EmailOptions.Language`; a stored preference waits for 014's `IUserLanguageProvider` (research R8) |
+| 2 | Optional emails and the signed unsubscribe URL | Resolved by [011](../011-notifications/spec.md): it signs the URLs, adds `EmailOptions.UnsubscribePageUrl` for the footer, and serves the one-click endpoint |
+| 3 | No admin view or requeue for Failed emails | Operators find a failure through the Error log's email ID and the `OutgoingEmails` row |
+| 4 | No bounce handling or delivery tracking | Spec Assumptions |
+| 5 | An interrupted send is Failed, not retried | A row still Sending after `ClaimTimeout` may or may not have reached the server, so it isn't sent again (research R6) |
+| 6 | The one HTTP surface is the Development-only test endpoint | `POST /api/dev/test-email`, AdminOnly, absent outside Development (research R11) |
+| 7 | SPF, DKIM and DMARC | DNS records for the From domain are set up by operations with the chosen provider |
+| 8 | The provider's data processing agreement, data location and EU transfers | To settle with the provider before production, since recipient addresses and email content leave the platform |
+| 9 | Copies kept by the provider | The outbox clears the model after sending and deletes rows after 30 days; what the SMTP provider keeps is outside this feature |
+| 10 | Quickstart §3–§8 haven't been run by hand | The automated checks cover the same paths, including a real send to a Mailpit container (tasks T050) |

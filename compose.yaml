@@ -49,6 +49,14 @@ services:
     volumes:
       - ./infra/livekit/livekit.yaml:/etc/livekit.yaml:ro
 
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: education-platform-mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1025:1025"   # SMTP
+      - "127.0.0.1:8025:8025"   # Web UI and API
+
 volumes:
   postgres_data:
   redis_data:

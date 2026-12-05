@@ -1,0 +1,8 @@
+{{ fromName }}
+
+{{ body | raw }}
+
+--
+You received this email from {{ fromName }}.
+{% if unsubscribeUrl %}Unsubscribe: {{ unsubscribeUrl }}
+{% endif %}

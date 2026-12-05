@@ -186,7 +186,7 @@ course's title.
 - **FR-012**: All times MUST come from server UTC time (`TimeProvider`).
 - **FR-013**: `GET /api/me/course-sessions` MUST require `from` and `to` (span at most 62 days, else 400), accept an optional `status` filter, order by `startsAt`, and include `teacherDisplayName` and `liveClassroomId` (when Live) on each item. *(Flow modeling 2026-12-04; done 2026-12-05, T043.)*
 - **FR-014**: Reschedule and cancel MUST require a `reason` of 1–500 characters, stored as the session's `LastChangeReason`. *(Flow modeling 2026-12-04; done 2026-12-05, T046.)*
-- **FR-015**: Create, reschedule and cancel MUST notify the course's Active-enrollment students through an Application `ISessionChangeNotifier` called by the use case, stored in the same save ([011](../011-notifications/spec.md)). The notification carries the description (create) or the reason. *(Flow modeling 2026-12-04; not implemented yet, see Gap 14.)*
+- **FR-015**: Create, reschedule and cancel MUST notify the course's Active-enrollment students through an Application `ISessionChangeNotifier` called by the use case, stored in the same save ([011](../011-notifications/spec.md)). The notification carries the description (create) or the reason. *(Flow modeling 2026-12-04; implemented by 011 on 2026-12-05.)*
 - **FR-016**: Start MUST start the session recording through `ISessionRecorder` ([013](../013-session-recordings/spec.md)) after the session and classroom are saved. A recording failure MUST NOT fail the start. *(Flow modeling 2026-12-04; not implemented yet, see Gap 15.)*
 - **FR-017**: The first start of any session of a course MUST expire the course's Pending invitations ([008](../008-course-invitations/spec.md)) in the same save. *(Flow modeling 2026-12-04; not implemented yet, see Gap 15.)*
 
@@ -303,7 +303,6 @@ endpoints, and the course details page doesn't list sessions.
    Live session can be cancelled is still open. Today it can't; it can only be completed. Live sessions
    whose `endsAt` has passed stay Live until completed by hand, which is intended.
 11. **No frontend.** `/schedule` is a placeholder, and the course details page doesn't list sessions.
-14. **Nobody is notified.** FR-015 needs `ISessionChangeNotifier` and 011.
 15. **Start has no side effects beyond the classroom.** FR-016 (recording, 013) and FR-017 (invitation
     expiry, 008) are missing.
 16. **The overlap check can race.** Two create or reschedule requests for the same teacher at the same
@@ -327,6 +326,8 @@ endpoints, and the course details page doesn't list sessions.
 | 10 | The create response had no `Location` | 201 with `Location` (T039); see open Gap 17 |
 | 12 | No integration tests | `CourseSessionRepositoryTests` against PostgreSQL (T045) |
 | 13 | No change reason | Required `reason` on reschedule and cancel, stored as `LastChangeReason` (T046) |
+| 14 | Nobody was notified | 011 added `ISessionChangeNotifier`; create, reschedule and cancel notify Active students in the same save, with an optional email (FR-015) |
 
-> The frontend (Gap 11) is now specified in [007-course-management-ui](../007-course-management-ui/spec.md)
-> (teacher session management) and [010-schedule-ui](../010-schedule-ui/spec.md) (calendar).
+> The teacher's session management (Gap 11) was built in [007-course-management-ui](../007-course-management-ui/spec.md):
+> plan, edit, reschedule, cancel, start and complete. Still missing: the calendar
+> ([010-schedule-ui](../010-schedule-ui/spec.md)) and "Open classroom" (see 007 Known Gaps).

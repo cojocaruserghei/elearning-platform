@@ -341,5 +341,7 @@ kept stable so tasks and commits can refer to them.
 | 15 | Draft courses couldn't be deleted | `DELETE /api/courses/{id:guid}`; materials still open, see above (T044, T050, T053, T054) |
 | 18 | A session command that lost the archive race answered 500 | Session commands catch `ConcurrencyConflictException` and answer 409 `ConcurrentChange`; an Archived course gets 409 "Course is archived." (003 T042, T049) |
 
-> Frontend course management (Gap 8) is now specified in [007-course-management-ui](../007-course-management-ui/spec.md).
+> Frontend course management (Gap 8) was built in [007-course-management-ui](../007-course-management-ui/spec.md):
+> create, edit, publish, unpublish, archive, restore and delete, and the roster. Invitations, materials
+> and FAQ are still missing (see 007 Known Gaps).
 > The public catalog is [006-public-course-catalog](../006-public-course-catalog/spec.md).

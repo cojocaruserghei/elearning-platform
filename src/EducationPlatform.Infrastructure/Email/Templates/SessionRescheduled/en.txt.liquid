@@ -1,0 +1,10 @@
+Hello {{ recipientName }},
+
+A session in {{ courseTitle }} was moved to a new time.
+
+Session: {{ sessionTitle }}
+When: {{ startsAt }} – {{ endsAt }} UTC
+Was: {{ previousStartsAt }} UTC
+{% if reason %}Reason: {{ reason }}
+{% endif %}
+Open the course: {{ appUrl }}/courses/{{ courseId }}?tab=sessions

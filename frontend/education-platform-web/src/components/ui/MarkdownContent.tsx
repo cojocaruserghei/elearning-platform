@@ -40,9 +40,10 @@ const components: Components = {
     pre: ({ children }) => (
         <pre className="mt-3 overflow-x-auto rounded-lg bg-slate-100 p-3 text-sm">{children}</pre>
     ),
+    // An unsafe URL comes back empty from safeUrl; leave the link without an href so it can't be followed.
     a: ({ href, children }) => (
         <a
-            href={href}
+            href={href || undefined}
             target="_blank"
             rel="noopener noreferrer"
             className="font-medium text-indigo-600 underline hover:text-indigo-800"

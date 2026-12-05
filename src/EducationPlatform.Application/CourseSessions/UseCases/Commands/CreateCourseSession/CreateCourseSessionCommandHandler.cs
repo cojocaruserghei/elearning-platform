@@ -1,6 +1,7 @@
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
+using EducationPlatform.Application.Notifications.Interfaces;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Domain.Enums;
 using MediatR;
@@ -12,7 +13,8 @@ public sealed class CreateCourseSessionCommandHandler(
     ICourseRepository courseRepository,
     ICourseSessionRepository courseSessionRepository,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    ISessionChangeNotifier sessionChangeNotifier)
     : IRequestHandler<CreateCourseSessionCommand, CreateCourseSessionResult>
 {
     public async Task<CreateCourseSessionResult> Handle(
@@ -78,6 +80,9 @@ public sealed class CreateCourseSessionCommandHandler(
         await courseSessionRepository.AddAsync(
             session,
             cancellationToken);
+
+        // 003 FR-015: saved with the session or not at all.
+        await sessionChangeNotifier.SessionScheduledAsync(course, session, cancellationToken);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

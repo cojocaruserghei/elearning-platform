@@ -39,7 +39,10 @@
     "user": "User",
     "logout": "Sign out",
     "previous": "Previous",
-    "next": "Next"
+    "next": "Next",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saving": "Saving…"
   },
   "pages": {
     "courses": {
@@ -86,7 +89,84 @@
     "courseTitle": "Title",
     "courseDescription": "Description",
     "createdAt": "Created",
-    "updatedAtLabel": "Last updated"
+    "updatedAtLabel": "Last updated",
+    "notFound": "This course doesn't exist or you can't open it.",
+    "create": {
+      "button": "New course",
+      "title": "New course",
+      "description": "Give the course a title and a description. It starts as a draft.",
+      "submit": "Create course",
+      "created": "Course created"
+    },
+    "form": {
+      "title": "Title",
+      "description": "Description",
+      "teacher": "Teacher",
+      "teacherSelected": "Selected: {{name}}",
+      "teacherNoneSelected": "No teacher selected",
+      "teacherSearch": "Search teachers by name or email",
+      "teacherLoadError": "Teachers could not be loaded.",
+      "teacherNoResults": "No teachers found.",
+      "errors": {
+        "titleRequired": "Enter a title.",
+        "titleTooLong": "The title can have at most {{max}} characters.",
+        "descriptionTooLong": "The description can have at most {{max}} characters.",
+        "teacherRequired": "Choose a teacher."
+      }
+    },
+    "delete": {
+      "button": "Delete",
+      "confirmTitle": "Delete this course?",
+      "confirmMessage": "\"{{title}}\" will be deleted permanently. This can't be undone.",
+      "confirm": "Delete course",
+      "deleted": "Course deleted"
+    },
+    "manage": {
+      "tabsLabel": "Course sections",
+      "tabs": {
+        "details": "Details",
+        "sessions": "Sessions",
+        "students": "Students"
+      },
+      "readOnly": "This course is archived and can't be changed.",
+      "saved": "Changes saved",
+      "discardTitle": "Discard your changes?",
+      "discardMessage": "You have unsaved changes. They will be lost if you leave this tab.",
+      "discard": "Discard",
+      "actions": {
+        "publish": "Publish",
+        "unpublish": "Unpublish",
+        "archive": "Archive",
+        "restore": "Restore to Draft"
+      },
+      "confirm": {
+        "publishTitle": "Publish this course?",
+        "publishMessage": "\"{{title}}\" will appear in the catalog and students can enroll.",
+        "unpublishTitle": "Unpublish this course?",
+        "unpublishMessage": "\"{{title}}\" will leave the catalog and return to Draft. Enrolled students keep their enrollment.",
+        "archiveTitle": "Archive this course?",
+        "archiveMessage": "\"{{title}}\" will become read-only and its scheduled sessions will be cancelled.",
+        "restoreTitle": "Restore this course?",
+        "restoreMessage": "\"{{title}}\" will return to Draft so it can be edited again."
+      },
+      "done": {
+        "publish": "Course published",
+        "unpublish": "Course unpublished",
+        "archive": "Course archived",
+        "restore": "Course restored to Draft"
+      }
+    },
+    "errors": {
+      "deleteHasContent": "This course has content. Archive it instead.",
+      "deleteNotDraft": "Only draft courses can be deleted.",
+      "archiveSessionLive": "End the live session first.",
+      "alreadyArchived": "This course is already archived.",
+      "concurrentChange": "The course changed while saving. Try again.",
+      "archived": "Archived courses can't be changed.",
+      "teacherRequired": "Choose a teacher.",
+      "invalidTeacher": "The chosen teacher can't teach courses. Choose another one.",
+      "conflict": "The course changed in the meantime. The page now shows its current state."
+    }
   },
   "auth": {
     "title": "Welcome back",
@@ -156,5 +236,215 @@
       "error": "We couldn't enroll you. Try again.",
       "stateError": "We couldn't check your enrollment. Reload the page to try again."
     }
+  },
+  "errors": {
+    "validation": "Some values are not valid. Check the form and try again.",
+    "notOwner": "You no longer own this course.",
+    "forbidden": "You don't have permission to do this.",
+    "notFound": "This item no longer exists. Reload the page.",
+    "tooManyRequests": "Too many requests. Wait a moment and try again."
+  },
+  "status": {
+    "draft": "Draft",
+    "published": "Published",
+    "archived": "Archived",
+    "scheduled": "Scheduled",
+    "live": "Live",
+    "completed": "Completed",
+    "cancelled": "Cancelled",
+    "active": "Active",
+    "withdrawn": "Withdrawn",
+    "removed": "Removed"
+  },
+  "editor": {
+    "write": "Write",
+    "preview": "Preview",
+    "nothingToPreview": "Nothing to preview yet.",
+    "markdownHint": "Markdown is supported: headings, lists, links and emphasis.",
+    "counter": "{{length}} / {{limit}}"
+  },
+  "users": {
+    "errors": {
+      "conflict": "The request conflicts with the current state. Try again."
+    }
+  },
+  "sessions": {
+    "heading": "Sessions",
+    "plan": "Plan a session",
+    "loadError": "Sessions could not be loaded.",
+    "empty": "No sessions planned yet.",
+    "form": {
+      "planTitle": "Plan a session",
+      "editTitle": "Edit session",
+      "title": "Title",
+      "description": "Description",
+      "startsAt": "Starts",
+      "endsAt": "Ends",
+      "timeZone": "Times are in your time zone ({{zone}}).",
+      "notifyNote": "Enrolled students will be notified.",
+      "planSubmit": "Plan session",
+      "errors": {
+        "titleRequired": "Enter a title.",
+        "titleTooLong": "The title can have at most {{max}} characters.",
+        "descriptionTooLong": "The description can have at most {{max}} characters.",
+        "startRequired": "Choose a start time.",
+        "startInPast": "The start can't be in the past.",
+        "endRequired": "Choose an end time.",
+        "endBeforeStart": "The end must be after the start."
+      }
+    },
+    "reason": {
+      "label": "Reason",
+      "hint": "Enrolled students will see this reason.",
+      "errors": {
+        "required": "Enter a reason.",
+        "tooLong": "The reason can have at most {{max}} characters."
+      }
+    },
+    "actions": {
+      "edit": "Edit",
+      "reschedule": "Reschedule",
+      "cancel": "Cancel session",
+      "start": "Start",
+      "complete": "Complete"
+    },
+    "reschedule": {
+      "title": "Reschedule session",
+      "message": "Choose a new time for \"{{title}}\".",
+      "confirm": "Reschedule"
+    },
+    "cancel": {
+      "title": "Cancel this session?",
+      "message": "\"{{title}}\" will be cancelled. This can't be undone.",
+      "confirm": "Cancel session"
+    },
+    "start": {
+      "title": "Start this session?",
+      "message": "\"{{title}}\" will go live now."
+    },
+    "complete": {
+      "title": "Complete this session?",
+      "message": "\"{{title}}\" will end now."
+    },
+    "done": {
+      "plan": "Session planned",
+      "edit": "Session saved",
+      "reschedule": "Session rescheduled",
+      "cancel": "Session cancelled",
+      "start": "Session started",
+      "complete": "Session completed"
+    },
+    "errors": {
+      "courseArchived": "Sessions of an archived course can't be changed.",
+      "concurrentChange": "The session changed while saving. Reload and try again.",
+      "outsideStartWindow": "A session can be started from 15 minutes before its start until its end.",
+      "overlap": "The teacher already has a session at this time.",
+      "conflict": "The session changed in the meantime. Reload and try again."
+    }
+  },
+  "roster": {
+    "total_one": "{{count}} student",
+    "total_other": "{{count}} students",
+    "loadError": "Students could not be loaded.",
+    "empty": "No students have enrolled yet.",
+    "leftOn": "Left on {{date}}",
+    "columns": {
+      "student": "Student",
+      "email": "Email",
+      "status": "Status",
+      "enrolled": "Enrolled",
+      "actions": "Actions"
+    },
+    "actions": {
+      "remove": "Remove",
+      "liftBlock": "Lift block"
+    },
+    "confirm": {
+      "removeTitle": "Remove this student?",
+      "removeMessage": "{{name}} will lose access to the course and can't enroll again until you lift the block.",
+      "liftBlockTitle": "Lift the block?",
+      "liftBlockMessage": "{{name}} will be able to enroll in this course again."
+    },
+    "done": {
+      "remove": "{{name}} was removed",
+      "liftBlock": "{{name}} can enroll again"
+    },
+    "errors": {
+      "alreadyWithdrawn": "This student has already left the course.",
+      "courseArchived": "The course is archived.",
+      "notBlocked": "This student isn't blocked.",
+      "conflict": "The roster changed in the meantime. Reload and try again."
+    }
+  },
+  "notifications": {
+    "unread": "Unread",
+    "empty": "No notifications yet.",
+    "markAllRead": "Mark all as read",
+    "seeAll": "See all notifications",
+    "bellLabel_one": "Notifications, {{count}} unread",
+    "bellLabel_other": "Notifications, {{count}} unread",
+    "reason": "Reason: {{reason}}",
+    "page": {
+      "title": "Notifications",
+      "description": "Updates about your courses and sessions."
+    },
+    "types": {
+      "unknown": "You have a new notification",
+      "DailyDigest": {
+        "title": "Your sessions today",
+        "body_one": "{{count}} session today",
+        "body_other": "{{count}} sessions today"
+      },
+      "SessionScheduled": {
+        "title": "New session in {{course}}",
+        "body": "{{session}} · {{time}}"
+      },
+      "SessionRescheduled": {
+        "title": "Session moved in {{course}}",
+        "body": "{{session}} is now on {{time}}"
+      },
+      "SessionCancelled": {
+        "title": "Session cancelled in {{course}}",
+        "body": "{{session}} ({{time}}) was cancelled"
+      },
+      "MaterialAdded": {
+        "title_one": "New material in {{course}}",
+        "title_other": "{{count}} new materials in {{course}}"
+      },
+      "FaqUpdated": {
+        "title": "FAQ updated in {{course}}"
+      },
+      "MaterialRejected": {
+        "title": "Material rejected in {{course}}"
+      },
+      "RecordingAvailable": {
+        "title": "Recording available in {{course}}"
+      },
+      "InvitationReceived": {
+        "title": "Invitation to {{course}}",
+        "body": "From {{name}}"
+      }
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "description": "Choose how the platform contacts you.",
+    "notifications": {
+      "title": "Notifications",
+      "emailLabel": "Email notifications",
+      "emailDescription": "Emails about session changes and your morning digest. You still see every notification in the app, and account emails such as password resets always arrive.",
+      "savedOn": "Saved. Email notifications are on.",
+      "savedOff": "Saved. Email notifications are off.",
+      "saveFailed": "Your choice wasn't saved. Try again."
+    }
+  },
+  "unsubscribe": {
+    "title": "Email notifications",
+    "question": "Stop email notifications? You will still see notifications in the app.",
+    "confirm": "Turn off email notifications",
+    "done": "Email notifications are off. You can turn them back on in Settings.",
+    "toSettings": "Open Settings",
+    "invalid": "This link isn't valid. Sign in and change email notifications in Settings.",
+    "tooMany": "Too many attempts. Try again in a minute."
   }
 }

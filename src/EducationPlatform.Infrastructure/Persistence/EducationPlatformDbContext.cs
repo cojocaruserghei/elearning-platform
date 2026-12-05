@@ -2,6 +2,7 @@ using EducationPlatform.Application.Common.Exceptions;
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.Enrollments.Exceptions;
 using EducationPlatform.Domain.Entities;
+using EducationPlatform.Infrastructure.Email;
 using EducationPlatform.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -21,6 +22,9 @@ public sealed class EducationPlatformDbContext(
     public DbSet<LiveClassroom> LiveClassrooms => Set<LiveClassroom>();
     public DbSet<ClassroomMessage> ClassroomMessages => Set<ClassroomMessage>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<OutgoingEmail> OutgoingEmails => Set<OutgoingEmail>();
+    public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<NotificationPreferences> NotificationPreferences => Set<NotificationPreferences>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -29,6 +33,9 @@ public sealed class EducationPlatformDbContext(
         builder.ApplyConfigurationsFromAssembly(
             typeof(EducationPlatformDbContext).Assembly);
     }
+
+    /// <inheritdoc />
+    public void DiscardChanges() => ChangeTracker.Clear();
 
     public override async Task<int> SaveChangesAsync(
         CancellationToken cancellationToken = default)

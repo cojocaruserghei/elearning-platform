@@ -9,6 +9,7 @@ using EducationPlatform.Application.CourseSessions.UseCases.Commands.StartCourse
 using EducationPlatform.Application.CourseSessions.UseCases.Commands.UpdateCourseSessionDetails;
 using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
+using EducationPlatform.Application.Notifications.Interfaces;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Domain.Enums;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -240,7 +241,13 @@ public sealed class CourseSessionCommandConflictTests
         new(currentUser.Object, courseRepository.Object, sessionRepository.Object, unitOfWork.Object, timeProvider);
 
     private RescheduleCourseSessionCommandHandler CreateRescheduleHandler() =>
-        new(currentUser.Object, courseRepository.Object, sessionRepository.Object, unitOfWork.Object, timeProvider);
+        new(
+            currentUser.Object,
+            courseRepository.Object,
+            sessionRepository.Object,
+            unitOfWork.Object,
+            timeProvider,
+            Mock.Of<ISessionChangeNotifier>());
 
     private StartCourseSessionCommandHandler CreateStartHandler() =>
         new(
@@ -265,7 +272,13 @@ public sealed class CourseSessionCommandConflictTests
             NullLogger<CompleteCourseSessionCommandHandler>.Instance);
 
     private CancelCourseSessionCommandHandler CreateCancelHandler() =>
-        new(currentUser.Object, courseRepository.Object, sessionRepository.Object, unitOfWork.Object, timeProvider);
+        new(
+            currentUser.Object,
+            courseRepository.Object,
+            sessionRepository.Object,
+            unitOfWork.Object,
+            timeProvider,
+            Mock.Of<ISessionChangeNotifier>());
 
     private Course ArrangeCourse()
     {

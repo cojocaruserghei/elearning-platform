@@ -1,0 +1,9 @@
+Bună ziua, {{ recipientName }},
+
+O sesiune din cursul {{ courseTitle }} a fost anulată.
+
+Sesiune: {{ sessionTitle }}
+Când: {{ startsAt }} – {{ endsAt }} UTC
+{% if reason %}Motiv: {{ reason }}
+{% endif %}
+Deschideți cursul: {{ appUrl }}/courses/{{ courseId }}?tab=sessions

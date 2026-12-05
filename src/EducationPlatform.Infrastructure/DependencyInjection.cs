@@ -7,10 +7,12 @@ using EducationPlatform.Application.Identity.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Jobs.DeleteClassroomRoom;
 using EducationPlatform.Infrastructure.HealthChecks;
+using EducationPlatform.Infrastructure.Email;
 using EducationPlatform.Infrastructure.Identity;
 using EducationPlatform.Infrastructure.Jobs;
 using EducationPlatform.Infrastructure.LiveClassrooms;
 using EducationPlatform.Infrastructure.LiveKit;
+using EducationPlatform.Infrastructure.Notifications;
 using EducationPlatform.Infrastructure.Persistence;
 using EducationPlatform.Infrastructure.Persistence.Repositories;
 using Microsoft.AspNetCore.Identity;
@@ -88,6 +90,8 @@ public static class DependencyInjection
 
         services.AddBackgroundJobs(configuration);
         services.AddJob<DeleteClassroomRoomJob, DeleteClassroomRoomJobHandler>(maxAttempts: 5);
+        services.AddEmailDelivery(configuration);
+        services.AddNotifications(configuration);
 
         return services;
     }

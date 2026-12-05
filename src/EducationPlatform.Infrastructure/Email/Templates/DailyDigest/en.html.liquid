@@ -1,0 +1,14 @@
+<p>Hello {{ recipientName }},</p>
+<p>Here are your sessions for {{ date }}. Times are in UTC.</p>
+{% if teaching.size > 0 %}
+<h2 style="font-size:16px;margin:20px 0 8px;">You teach today</h2>
+<ul style="padding-left:20px;margin:0;">
+{% for item in teaching %}<li style="margin-bottom:6px;"><a href="{{ appUrl }}/courses/{{ item.courseId }}?tab=sessions" style="color:#1d4ed8;">{{ item.courseTitle }}</a>: {{ item.sessionTitle }}, {{ item.startsAt }}–{{ item.endsAt }} UTC</li>
+{% endfor %}</ul>
+{% endif %}
+{% if attending.size > 0 %}
+<h2 style="font-size:16px;margin:20px 0 8px;">Your sessions today</h2>
+<ul style="padding-left:20px;margin:0;">
+{% for item in attending %}<li style="margin-bottom:6px;"><a href="{{ appUrl }}/courses/{{ item.courseId }}?tab=sessions" style="color:#1d4ed8;">{{ item.courseTitle }}</a>: {{ item.sessionTitle }}, {{ item.startsAt }}–{{ item.endsAt }} UTC</li>
+{% endfor %}</ul>
+{% endif %}

@@ -1,0 +1,8 @@
+<p>Bună ziua, {{ recipientName }},</p>
+<p>O sesiune din cursul {{ courseTitle }} a fost anulată.</p>
+<p>
+<strong>Sesiune:</strong> {{ sessionTitle }}<br>
+<strong>Când:</strong> {{ startsAt }} – {{ endsAt }} UTC<br>
+{% if reason %}<strong>Motiv:</strong> {{ reason }}<br>
+{% endif %}</p>
+<p><a href="{{ appUrl }}/courses/{{ courseId }}?tab=sessions" style="color:#1d4ed8;">Deschideți cursul</a></p>

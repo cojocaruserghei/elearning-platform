@@ -1,0 +1,10 @@
+Здравствуйте, {{ recipientName }}!
+
+Занятие в курсе {{ courseTitle }} перенесено на другое время.
+
+Занятие: {{ sessionTitle }}
+Когда: {{ startsAt }} – {{ endsAt }} UTC
+Было: {{ previousStartsAt }} UTC
+{% if reason %}Причина: {{ reason }}
+{% endif %}
+Открыть курс: {{ appUrl }}/courses/{{ courseId }}?tab=sessions

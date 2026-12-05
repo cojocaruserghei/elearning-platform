@@ -1,0 +1,69 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
+import { Trash2 } from 'lucide-react'
+
+import { StatusBadge } from '../../../components/ui/StatusBadge'
+import { getCourseActions, type CourseViewer } from '../course-actions'
+import type { Course } from '../types'
+import { DeleteCourseDialog } from './DeleteCourseDialog'
+
+interface CourseCardProps {
+    course: Course
+    viewer: CourseViewer | null
+}
+
+/** One course in `/courses`: status badge, and Delete on a Draft the viewer manages (007 US1, US3). */
+export function CourseCard({ course, viewer }: CourseCardProps) {
+    const { t, i18n } = useTranslation()
+    const [confirmDelete, setConfirmDelete] = useState(false)
+    const canDelete = viewer !== null && getCourseActions(course, viewer).includes('delete')
+
+    return (
+        <article className="relative flex flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-300 hover:shadow-md">
+            <div className="flex items-start justify-between gap-3">
+                <h3 className="font-semibold text-slate-900">
+                    {/* The stretched link makes the whole card clickable; Delete sits above it. */}
+                    <Link to={`/courses/${course.id}`} className="after:absolute after:inset-0 focus-visible:outline-none">
+                        {course.title}
+                    </Link>
+                </h3>
+
+                <StatusBadge status={course.status} />
+            </div>
+
+            <p className="mt-3 line-clamp-3 min-h-12 text-sm text-slate-500">
+                {course.description || t('courses.noDescription')}
+            </p>
+
+            <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                <p className="text-xs text-slate-400">
+                    {t('courses.updatedAt', {
+                        date: new Date(course.updatedAt).toLocaleDateString(i18n.language),
+                    })}
+                </p>
+
+                {canDelete && (
+                    <button
+                        type="button"
+                        onClick={() => setConfirmDelete(true)}
+                        className="relative z-10 inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
+                    >
+                        <Trash2 aria-hidden="true" className="size-3.5" />
+                        {t('courses.delete.button')}
+                        <span className="sr-only">: {course.title}</span>
+                    </button>
+                )}
+            </div>
+
+            {canDelete && (
+                <DeleteCourseDialog
+                    open={confirmDelete}
+                    courseId={course.id}
+                    courseTitle={course.title}
+                    onClose={() => setConfirmDelete(false)}
+                />
+            )}
+        </article>
+    )
+}

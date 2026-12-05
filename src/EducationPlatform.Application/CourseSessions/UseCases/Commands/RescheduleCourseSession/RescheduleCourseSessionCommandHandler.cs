@@ -2,6 +2,7 @@ using EducationPlatform.Application.Common.Exceptions;
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
+using EducationPlatform.Application.Notifications.Interfaces;
 using EducationPlatform.Domain.Enums;
 using MediatR;
 
@@ -12,7 +13,8 @@ public sealed class RescheduleCourseSessionCommandHandler(
     ICourseRepository courseRepository,
     ICourseSessionRepository courseSessionRepository,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    ISessionChangeNotifier sessionChangeNotifier)
     : IRequestHandler<RescheduleCourseSessionCommand, RescheduleCourseSessionResult>
 {
     public async Task<RescheduleCourseSessionResult> Handle(
@@ -87,11 +89,23 @@ public sealed class RescheduleCourseSessionCommandHandler(
                 RescheduleCourseSessionError.ScheduleOverlap);
         }
 
+        var previousStartsAt = session.StartsAt;
+        var previousEndsAt = session.EndsAt;
+
         session.Reschedule(
             request.StartsAt,
             request.EndsAt,
             timeProvider.GetUtcNow(),
             request.Reason);
+
+        // 003 FR-015: saved with the change or not at all.
+        await sessionChangeNotifier.SessionRescheduledAsync(
+            course,
+            session,
+            previousStartsAt,
+            previousEndsAt,
+            session.LastChangeReason,
+            cancellationToken);
 
         try
         {

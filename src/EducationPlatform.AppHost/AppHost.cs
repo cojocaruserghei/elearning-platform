@@ -15,6 +15,11 @@ builder.AddExternalService(
     "livekit",
     "http://localhost:7880");
 
+// 009: local mail catcher; its UI shows every email the API sends in Development.
+builder.AddExternalService(
+    "mailpit",
+    "http://localhost:8025");
+
 
 var api = builder.AddDotnetProject(
     "api",

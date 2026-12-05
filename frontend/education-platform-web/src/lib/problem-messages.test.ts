@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest'
+
+import { ApiError } from './api-client'
+import { getProblemMessageKey, shouldRefetchCourse, type ProblemAction } from './problem-messages'
+
+function problem(status: number, detail?: string, title?: string) {
+    return new ApiError(`API request failed with status ${status}`, status, { status, title, detail })
+}
+
+// 007 SC-002: each server text in the contract's "Known texts" table. If the backend changes one of
+// these, this test fails and the table must be updated.
+describe('getProblemMessageKey known texts', () => {
+    it.each<[ProblemAction, string, string]>([
+        ['deleteCourse', 'Course has content; archive it instead.', 'courses.errors.deleteHasContent'],
+        ['deleteCourse', 'Only draft courses can be deleted.', 'courses.errors.deleteNotDraft'],
+        ['archiveCourse', 'Complete the live session before archiving the course.', 'courses.errors.archiveSessionLive'],
+        ['archiveCourse', 'The course is already archived.', 'courses.errors.alreadyArchived'],
+        ['archiveCourse', "The course's sessions changed while it was being archived. Try again.", 'courses.errors.concurrentChange'],
+        ['updateCourse', 'Archived courses cannot be modified.', 'courses.errors.archived'],
+        ['createCourse', 'An administrator must specify a teacher.', 'courses.errors.teacherRequired'],
+        ['createCourse', 'The assigned teacher does not exist, is inactive, or does not have the Teacher role.', 'courses.errors.invalidTeacher'],
+        ['planSession', 'Sessions of an archived course cannot be changed.', 'sessions.errors.courseArchived'],
+        ['rescheduleSession', 'The session or its course changed while this request was running, so nothing was saved. Reload and try again.', 'sessions.errors.concurrentChange'],
+        ['startSession', 'A session can be started from 15 minutes before its start time until its end time.', 'sessions.errors.outsideStartWindow'],
+        ['planSession', "The course's teacher already has a scheduled or live session during this time.", 'sessions.errors.overlap'],
+        ['removeStudent', 'Enrollment already withdrawn.', 'roster.errors.alreadyWithdrawn'],
+        ['removeStudent', 'Course is archived.', 'roster.errors.courseArchived'],
+    ])('%s: "%s"', (action, detail, key) => {
+        expect(getProblemMessageKey(action, problem(409, detail))).toBe(key)
+    })
+
+    it('reads the title when the detail is not known', () => {
+        expect(getProblemMessageKey('liftBlock', problem(409, 'Something else.', 'Student is not blocked.')))
+            .toBe('roster.errors.notBlocked')
+    })
+
+    it("doesn't use another group's texts", () => {
+        expect(getProblemMessageKey('planSession', problem(409, 'Course is archived.')))
+            .toBe('sessions.errors.conflict')
+    })
+})
+
+describe('getProblemMessageKey status fallbacks', () => {
+    it.each<[number, string]>([
+        [400, 'errors.validation'],
+        [403, 'errors.notOwner'],
+        [404, 'errors.notFound'],
+        [409, 'courses.errors.conflict'],
+        [429, 'errors.tooManyRequests'],
+        [500, 'common.unexpectedError'],
+        [503, 'common.unexpectedError'],
+    ])('status %i → %s', (status, key) => {
+        expect(getProblemMessageKey('publishCourse', problem(status, 'Unknown server text.'))).toBe(key)
+    })
+
+    it('uses each group for the 409 fallback', () => {
+        expect(getProblemMessageKey('cancelSession', problem(409))).toBe('sessions.errors.conflict')
+        expect(getProblemMessageKey('removeStudent', problem(409))).toBe('roster.errors.conflict')
+    })
+
+    it('says forbidden, not "not owner", for the teacher list', () => {
+        expect(getProblemMessageKey('listTeachers', problem(403))).toBe('errors.forbidden')
+    })
+
+    it('treats a network failure as unexpected', () => {
+        expect(getProblemMessageKey('createCourse', new TypeError('Failed to fetch'))).toBe('common.unexpectedError')
+    })
+
+    it('handles a body that is not ProblemDetails', () => {
+        expect(getProblemMessageKey('createCourse', new ApiError('x', 409, 'plain text'))).toBe('courses.errors.conflict')
+    })
+})
+
+describe('shouldRefetchCourse', () => {
+    it('refetches after 403 and 409 only', () => {
+        expect(shouldRefetchCourse(problem(403))).toBe(true)
+        expect(shouldRefetchCourse(problem(409))).toBe(true)
+        expect(shouldRefetchCourse(problem(400))).toBe(false)
+        expect(shouldRefetchCourse(new Error('x'))).toBe(false)
+    })
+})

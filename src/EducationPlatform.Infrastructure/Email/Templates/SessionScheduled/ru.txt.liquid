@@ -1,0 +1,9 @@
+Здравствуйте, {{ recipientName }}!
+
+В курсе {{ courseTitle }} назначено новое занятие.
+
+Занятие: {{ sessionTitle }}
+Когда: {{ startsAt }} – {{ endsAt }} UTC
+{% if description %}Описание: {{ description }}
+{% endif %}
+Открыть курс: {{ appUrl }}/courses/{{ courseId }}?tab=sessions

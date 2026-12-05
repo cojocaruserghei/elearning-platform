@@ -89,7 +89,8 @@ The backend is split into four layers. Dependencies point inward only:
 
 - Live classroom chat uses SignalR (`Api/Hubs/ClassroomHub.cs`) with a Redis backplane.
 - Video uses LiveKit through `Livekit.Server.Sdk.Dotnet`, wrapped in `Infrastructure/LiveKit`.
-- Local services (PostgreSQL, Redis, LiveKit) run from `compose.yaml`. The Aspire AppHost (`src/EducationPlatform.AppHost`) connects them to the API. Observability and resilience defaults live in `src/EducationPlatform.ServiceDefaults`.
+- Email goes out over SMTP through the outbox in `Infrastructure/Email` (MailKit). Use cases queue it with `IEmailOutbox` and never call SMTP directly.
+- Local services (PostgreSQL, Redis, LiveKit, and the Mailpit mail catcher) run from `compose.yaml`. The Aspire AppHost (`src/EducationPlatform.AppHost`) connects them to the API. Observability and resilience defaults live in `src/EducationPlatform.ServiceDefaults`.
 
 ## Conventions
 
@@ -121,4 +122,4 @@ There is no CI pipeline. The hooks are the only automated gate.
   - PATCH for clarifications
 - Gaps listed as "current gaps" are known facts, not violations. Closing one is a feature in its own right.
 
-**Version**: 1.0.1 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-04
+**Version**: 1.0.2 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-05

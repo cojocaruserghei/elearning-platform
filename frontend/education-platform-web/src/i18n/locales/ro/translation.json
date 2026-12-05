@@ -34,7 +34,10 @@
     "retry": "Încearcă din nou",
     "logout": "Deconectare",
     "previous": "Înapoi",
-    "next": "Înainte"
+    "next": "Înainte",
+    "cancel": "Anulează",
+    "save": "Salvează",
+    "saving": "Se salvează…"
   },
   "pages": {
     "courses": {
@@ -81,7 +84,84 @@
     "courseTitle": "Titlu",
     "courseDescription": "Descriere",
     "createdAt": "Creat",
-    "updatedAtLabel": "Ultima actualizare"
+    "updatedAtLabel": "Ultima actualizare",
+    "notFound": "Acest curs nu există sau nu îl poți deschide.",
+    "create": {
+      "button": "Curs nou",
+      "title": "Curs nou",
+      "description": "Dă cursului un titlu și o descriere. Începe ca ciornă.",
+      "submit": "Creează cursul",
+      "created": "Cursul a fost creat"
+    },
+    "form": {
+      "title": "Titlu",
+      "description": "Descriere",
+      "teacher": "Profesor",
+      "teacherSelected": "Selectat: {{name}}",
+      "teacherNoneSelected": "Niciun profesor selectat",
+      "teacherSearch": "Caută profesori după nume sau e-mail",
+      "teacherLoadError": "Profesorii nu au putut fi încărcați.",
+      "teacherNoResults": "Nu s-au găsit profesori.",
+      "errors": {
+        "titleRequired": "Introdu un titlu.",
+        "titleTooLong": "Titlul poate avea cel mult {{max}} de caractere.",
+        "descriptionTooLong": "Descrierea poate avea cel mult {{max}} de caractere.",
+        "teacherRequired": "Alege un profesor."
+      }
+    },
+    "delete": {
+      "button": "Șterge",
+      "confirmTitle": "Ștergi acest curs?",
+      "confirmMessage": "„{{title}}” va fi șters definitiv. Acțiunea nu poate fi anulată.",
+      "confirm": "Șterge cursul",
+      "deleted": "Cursul a fost șters"
+    },
+    "manage": {
+      "tabsLabel": "Secțiunile cursului",
+      "tabs": {
+        "details": "Detalii",
+        "sessions": "Sesiuni",
+        "students": "Studenți"
+      },
+      "readOnly": "Acest curs este arhivat și nu poate fi modificat.",
+      "saved": "Modificările au fost salvate",
+      "discardTitle": "Renunți la modificări?",
+      "discardMessage": "Ai modificări nesalvate. Se vor pierde dacă părăsești această filă.",
+      "discard": "Renunță",
+      "actions": {
+        "publish": "Publică",
+        "unpublish": "Retrage publicarea",
+        "archive": "Arhivează",
+        "restore": "Restaurează ca ciornă"
+      },
+      "confirm": {
+        "publishTitle": "Publici acest curs?",
+        "publishMessage": "„{{title}}” va apărea în catalog și studenții se vor putea înscrie.",
+        "unpublishTitle": "Retragi publicarea cursului?",
+        "unpublishMessage": "„{{title}}” va dispărea din catalog și va redeveni ciornă. Studenții înscriși își păstrează înscrierea.",
+        "archiveTitle": "Arhivezi acest curs?",
+        "archiveMessage": "„{{title}}” va deveni doar pentru citire, iar sesiunile programate vor fi anulate.",
+        "restoreTitle": "Restaurezi acest curs?",
+        "restoreMessage": "„{{title}}” va redeveni ciornă și va putea fi editat din nou."
+      },
+      "done": {
+        "publish": "Cursul a fost publicat",
+        "unpublish": "Publicarea cursului a fost retrasă",
+        "archive": "Cursul a fost arhivat",
+        "restore": "Cursul a fost restaurat ca ciornă"
+      }
+    },
+    "errors": {
+      "deleteHasContent": "Acest curs are conținut. Arhivează-l în schimb.",
+      "deleteNotDraft": "Doar cursurile ciornă pot fi șterse.",
+      "archiveSessionLive": "Încheie mai întâi sesiunea în direct.",
+      "alreadyArchived": "Acest curs este deja arhivat.",
+      "concurrentChange": "Cursul s-a schimbat în timpul salvării. Încearcă din nou.",
+      "archived": "Cursurile arhivate nu pot fi modificate.",
+      "teacherRequired": "Alege un profesor.",
+      "invalidTeacher": "Profesorul ales nu poate preda cursuri. Alege altul.",
+      "conflict": "Cursul s-a schimbat între timp. Pagina arată acum starea lui curentă."
+    }
   },
   "catalog": {
     "brand": "Platforma educațională",
@@ -153,5 +233,219 @@
     "displayNameHint": "Vizibil pentru profesori și colegi. Lasă gol pentru a folosi emailul.",
     "emailTaken": "Acest email este deja înregistrat.",
     "passwordRules": "Cel puțin {{count}} caractere, cu o literă mare, o literă mică și o cifră."
+  },
+  "errors": {
+    "validation": "Unele valori nu sunt valide. Verifică formularul și încearcă din nou.",
+    "notOwner": "Nu mai ești proprietarul acestui curs.",
+    "forbidden": "Nu ai permisiunea să faci asta.",
+    "notFound": "Acest element nu mai există. Reîncarcă pagina.",
+    "tooManyRequests": "Prea multe cereri. Așteaptă puțin și încearcă din nou."
+  },
+  "status": {
+    "draft": "Ciornă",
+    "published": "Publicat",
+    "archived": "Arhivat",
+    "scheduled": "Programată",
+    "live": "În direct",
+    "completed": "Încheiată",
+    "cancelled": "Anulată",
+    "active": "Activ",
+    "withdrawn": "Retras",
+    "removed": "Eliminat"
+  },
+  "editor": {
+    "write": "Scrie",
+    "preview": "Previzualizare",
+    "nothingToPreview": "Nimic de previzualizat încă.",
+    "markdownHint": "Markdown este acceptat: titluri, liste, linkuri și evidențieri.",
+    "counter": "{{length}} / {{limit}}"
+  },
+  "users": {
+    "errors": {
+      "conflict": "Cererea intră în conflict cu starea curentă. Încearcă din nou."
+    }
+  },
+  "sessions": {
+    "heading": "Sesiuni",
+    "plan": "Planifică o sesiune",
+    "loadError": "Sesiunile nu au putut fi încărcate.",
+    "empty": "Nicio sesiune planificată încă.",
+    "form": {
+      "planTitle": "Planifică o sesiune",
+      "editTitle": "Editează sesiunea",
+      "title": "Titlu",
+      "description": "Descriere",
+      "startsAt": "Începe",
+      "endsAt": "Se termină",
+      "timeZone": "Orele sunt în fusul tău orar ({{zone}}).",
+      "notifyNote": "Studenții înscriși vor fi anunțați.",
+      "planSubmit": "Planifică sesiunea",
+      "errors": {
+        "titleRequired": "Introdu un titlu.",
+        "titleTooLong": "Titlul poate avea cel mult {{max}} de caractere.",
+        "descriptionTooLong": "Descrierea poate avea cel mult {{max}} de caractere.",
+        "startRequired": "Alege ora de început.",
+        "startInPast": "Începutul nu poate fi în trecut.",
+        "endRequired": "Alege ora de sfârșit.",
+        "endBeforeStart": "Sfârșitul trebuie să fie după început."
+      }
+    },
+    "reason": {
+      "label": "Motiv",
+      "hint": "Studenții înscriși vor vedea acest motiv.",
+      "errors": {
+        "required": "Introdu un motiv.",
+        "tooLong": "Motivul poate avea cel mult {{max}} de caractere."
+      }
+    },
+    "actions": {
+      "edit": "Editează",
+      "reschedule": "Reprogramează",
+      "cancel": "Anulează sesiunea",
+      "start": "Pornește",
+      "complete": "Încheie"
+    },
+    "reschedule": {
+      "title": "Reprogramează sesiunea",
+      "message": "Alege o oră nouă pentru „{{title}}”.",
+      "confirm": "Reprogramează"
+    },
+    "cancel": {
+      "title": "Anulezi această sesiune?",
+      "message": "„{{title}}” va fi anulată. Acțiunea nu poate fi anulată.",
+      "confirm": "Anulează sesiunea"
+    },
+    "start": {
+      "title": "Pornești această sesiune?",
+      "message": "„{{title}}” va începe acum."
+    },
+    "complete": {
+      "title": "Închei această sesiune?",
+      "message": "„{{title}}” se va încheia acum."
+    },
+    "done": {
+      "plan": "Sesiunea a fost planificată",
+      "edit": "Sesiunea a fost salvată",
+      "reschedule": "Sesiunea a fost reprogramată",
+      "cancel": "Sesiunea a fost anulată",
+      "start": "Sesiunea a început",
+      "complete": "Sesiunea s-a încheiat"
+    },
+    "errors": {
+      "courseArchived": "Sesiunile unui curs arhivat nu pot fi modificate.",
+      "concurrentChange": "Sesiunea s-a schimbat în timpul salvării. Reîncarcă și încearcă din nou.",
+      "outsideStartWindow": "O sesiune poate fi pornită de la 15 minute înainte de început până la sfârșit.",
+      "overlap": "Profesorul are deja o sesiune în acest interval.",
+      "conflict": "Sesiunea s-a schimbat între timp. Reîncarcă și încearcă din nou."
+    }
+  },
+  "roster": {
+    "total_one": "{{count}} student",
+    "total_few": "{{count}} studenți",
+    "total_other": "{{count}} de studenți",
+    "loadError": "Studenții nu au putut fi încărcați.",
+    "empty": "Niciun student nu s-a înscris încă.",
+    "leftOn": "A plecat pe {{date}}",
+    "columns": {
+      "student": "Student",
+      "email": "E-mail",
+      "status": "Stare",
+      "enrolled": "Înscris",
+      "actions": "Acțiuni"
+    },
+    "actions": {
+      "remove": "Elimină",
+      "liftBlock": "Ridică blocarea"
+    },
+    "confirm": {
+      "removeTitle": "Elimini acest student?",
+      "removeMessage": "{{name}} va pierde accesul la curs și nu se va putea reînscrie până nu ridici blocarea.",
+      "liftBlockTitle": "Ridici blocarea?",
+      "liftBlockMessage": "{{name}} se va putea înscrie din nou la acest curs."
+    },
+    "done": {
+      "remove": "{{name}} a fost eliminat",
+      "liftBlock": "{{name}} se poate înscrie din nou"
+    },
+    "errors": {
+      "alreadyWithdrawn": "Acest student a părăsit deja cursul.",
+      "courseArchived": "Cursul este arhivat.",
+      "notBlocked": "Acest student nu este blocat.",
+      "conflict": "Lista studenților s-a schimbat între timp. Reîncarcă și încearcă din nou."
+    }
+  },
+  "notifications": {
+    "unread": "Necitită",
+    "empty": "Nu aveți notificări încă.",
+    "markAllRead": "Marchează toate ca citite",
+    "seeAll": "Vezi toate notificările",
+    "bellLabel_one": "Notificări, {{count}} necitită",
+    "bellLabel_few": "Notificări, {{count}} necitite",
+    "bellLabel_other": "Notificări, {{count}} de necitite",
+    "reason": "Motiv: {{reason}}",
+    "page": {
+      "title": "Notificări",
+      "description": "Noutăți despre cursurile și sesiunile dvs."
+    },
+    "types": {
+      "unknown": "Aveți o notificare nouă",
+      "DailyDigest": {
+        "title": "Sesiunile dvs. de azi",
+        "body_one": "{{count}} sesiune azi",
+        "body_few": "{{count}} sesiuni azi",
+        "body_other": "{{count}} de sesiuni azi"
+      },
+      "SessionScheduled": {
+        "title": "Sesiune nouă la {{course}}",
+        "body": "{{session}} · {{time}}"
+      },
+      "SessionRescheduled": {
+        "title": "Sesiune mutată la {{course}}",
+        "body": "{{session}} are loc acum pe {{time}}"
+      },
+      "SessionCancelled": {
+        "title": "Sesiune anulată la {{course}}",
+        "body": "{{session}} ({{time}}) a fost anulată"
+      },
+      "MaterialAdded": {
+        "title_one": "Material nou la {{course}}",
+        "title_few": "{{count}} materiale noi la {{course}}",
+        "title_other": "{{count}} de materiale noi la {{course}}"
+      },
+      "FaqUpdated": {
+        "title": "Întrebări frecvente actualizate la {{course}}"
+      },
+      "MaterialRejected": {
+        "title": "Material respins la {{course}}"
+      },
+      "RecordingAvailable": {
+        "title": "Înregistrare disponibilă la {{course}}"
+      },
+      "InvitationReceived": {
+        "title": "Invitație la {{course}}",
+        "body": "De la {{name}}"
+      }
+    }
+  },
+  "settings": {
+    "title": "Setări",
+    "description": "Alegeți cum vă contactează platforma.",
+    "notifications": {
+      "title": "Notificări",
+      "emailLabel": "Notificări prin e-mail",
+      "emailDescription": "E-mailuri despre modificările sesiunilor și rezumatul de dimineață. Vedeți în continuare toate notificările în aplicație, iar e-mailurile de cont, cum ar fi resetarea parolei, ajung mereu.",
+      "savedOn": "Salvat. Notificările prin e-mail sunt activate.",
+      "savedOff": "Salvat. Notificările prin e-mail sunt dezactivate.",
+      "saveFailed": "Alegerea nu a fost salvată. Încercați din nou."
+    }
+  },
+  "unsubscribe": {
+    "title": "Notificări prin e-mail",
+    "question": "Opriți notificările prin e-mail? Veți vedea în continuare notificările în aplicație.",
+    "confirm": "Dezactivați notificările prin e-mail",
+    "done": "Notificările prin e-mail sunt dezactivate. Le puteți reactiva din Setări.",
+    "toSettings": "Deschideți Setări",
+    "invalid": "Acest link nu este valid. Autentificați-vă și modificați notificările prin e-mail din Setări.",
+    "tooMany": "Prea multe încercări. Încercați din nou peste un minut."
   }
 }

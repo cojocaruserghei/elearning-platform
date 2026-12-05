@@ -1,0 +1,9 @@
+Hello {{ recipientName }},
+
+A new session was scheduled in {{ courseTitle }}.
+
+Session: {{ sessionTitle }}
+When: {{ startsAt }} – {{ endsAt }} UTC
+{% if description %}Description: {{ description }}
+{% endif %}
+Open the course: {{ appUrl }}/courses/{{ courseId }}?tab=sessions

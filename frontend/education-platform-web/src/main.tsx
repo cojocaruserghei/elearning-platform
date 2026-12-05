@@ -9,12 +9,15 @@ import './i18n'
 
 import App from './App.tsx'
 import { queryClient } from './lib/query-client'
+import { ToastProvider } from './components/ui/Toast'
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>
         <QueryClientProvider client={queryClient}>
             <BrowserRouter>
-                <App />
+                <ToastProvider>
+                    <App />
+                </ToastProvider>
             </BrowserRouter>
         </QueryClientProvider>
     </StrictMode>,

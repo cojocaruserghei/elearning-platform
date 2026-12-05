@@ -1,9 +1,10 @@
 
-import { Bell, Search, LogOut, UserRound } from 'lucide-react'
+import { Search, LogOut, UserRound } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useLogout } from '../../features/auth/hooks/use-logout'
 import { useCurrentUser } from '../../features/auth/hooks/use-current-user'
+import { NotificationBell } from '../../features/notifications/components/NotificationBell'
 
 
 
@@ -35,6 +36,10 @@ const pageTranslations: Record<string, { title: string; subtitle: string }> = {
     '/settings': {
         title: 'navigation.settings',
         subtitle: 'pages.settings.subtitle',
+    },
+    '/notifications': {
+        title: 'notifications.page.title',
+        subtitle: 'notifications.page.description',
     },
 }
 
@@ -84,14 +89,7 @@ export function AppHeader() {
                     <option value="ru">Русский</option>
                 </select>
 
-                <button
-                    type="button"
-                    aria-label={t('common.notifications')}
-                    className="relative rounded-lg p-2 text-slate-500 hover:bg-slate-100"
-                >
-                    <Bell size={20} />
-                    <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-indigo-500" />
-                </button>
+                <NotificationBell />
 
                 <div className="flex items-center gap-2 border-l border-slate-200 pl-3">
                     <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 text-indigo-700">

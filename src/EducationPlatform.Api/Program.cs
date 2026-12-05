@@ -8,6 +8,7 @@ using EducationPlatform.Application.LiveClassrooms.Access;
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
 using EducationPlatform.Infrastructure;
 using EducationPlatform.Infrastructure.Identity;
+using EducationPlatform.Api.Endpoints.Dev;
 using FastEndpoints;
 using FastEndpoints.Swagger;
 using FluentValidation;
@@ -35,7 +36,10 @@ builder.Services.AddCors(options =>
 builder.AddServiceDefaults();
 
 builder.Services.AddInfrastructure(builder.Configuration);
-builder.Services.AddFastEndpoints();
+// 009 research R11: the test email endpoint exists only in Development.
+builder.Services.AddFastEndpoints(options =>
+    options.Filter = type =>
+        builder.Environment.IsDevelopment() || type != typeof(QueueTestEmailEndpoint));
 builder.Services.SwaggerDocument(options =>
 {
     options.EnableJWTBearerAuth = false;
@@ -86,6 +90,7 @@ builder.Services.AddAuthorizationBuilder()
 builder.Services.AddProblemDetails();
 builder.Services.AddIdentityRateLimiting();
 builder.Services.AddCatalogRateLimiting();
+builder.Services.AddUnsubscribeRateLimiting();
 builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
 
 builder.Services.AddSignalR()

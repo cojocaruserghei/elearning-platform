@@ -108,6 +108,9 @@ public sealed class LayerDependencyTests
     [InlineData("Microsoft.AspNetCore")]
     [InlineData("Npgsql")]
     [InlineData("Hangfire")]
+    [InlineData("MailKit")]
+    [InlineData("MimeKit")]
+    [InlineData("Fluid")]
     public void Application_ShouldNotDependOn_InfrastructureFrameworks(
         string namespaceName)
     {

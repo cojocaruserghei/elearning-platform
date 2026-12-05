@@ -1,0 +1,8 @@
+{{ fromName }}
+
+{{ body | raw }}
+
+--
+Вы получили это письмо от {{ fromName }}.
+{% if unsubscribeUrl %}Отписаться: {{ unsubscribeUrl }}
+{% endif %}

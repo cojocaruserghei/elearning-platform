@@ -1,0 +1,15 @@
+Здравствуйте, {{ recipientName }}!
+
+Ваши занятия на {{ date }}. Время указано в UTC.
+
+{% if teaching.size > 0 %}
+Вы ведёте сегодня
+{% for item in teaching %}- {{ item.courseTitle }}: {{ item.sessionTitle }}, {{ item.startsAt }}–{{ item.endsAt }} UTC
+  {{ appUrl }}/courses/{{ item.courseId }}?tab=sessions
+{% endfor %}
+{% endif %}{% if attending.size > 0 %}
+Ваши занятия сегодня
+{% for item in attending %}- {{ item.courseTitle }}: {{ item.sessionTitle }}, {{ item.startsAt }}–{{ item.endsAt }} UTC
+  {{ appUrl }}/courses/{{ item.courseId }}?tab=sessions
+{% endfor %}
+{% endif %}

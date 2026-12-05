@@ -4,6 +4,8 @@ import type {
     GetCoursesParams,
     GetCoursesResponse,
     Course,
+    CreateCourseRequest,
+    UpdateCourseRequest,
 } from '../types'
 
 export const coursesApi = {
@@ -29,5 +31,34 @@ export const coursesApi = {
         return apiClient.get<Course>(
             `/api/courses/${id}`,
         )
+    },
+
+    // 007: the course commands (contract, Courses). Each returns the course after the change.
+    createCourse(request: CreateCourseRequest): Promise<Course> {
+        return apiClient.post<Course>('/api/courses', request)
+    },
+
+    updateCourse(id: string, request: UpdateCourseRequest): Promise<Course> {
+        return apiClient.put<Course>(`/api/courses/${id}`, request)
+    },
+
+    publishCourse(id: string): Promise<Course> {
+        return apiClient.post<Course>(`/api/courses/${id}/publish`)
+    },
+
+    unpublishCourse(id: string): Promise<Course> {
+        return apiClient.post<Course>(`/api/courses/${id}/unpublish`)
+    },
+
+    archiveCourse(id: string): Promise<Course> {
+        return apiClient.post<Course>(`/api/courses/${id}/archive`)
+    },
+
+    restoreCourse(id: string): Promise<Course> {
+        return apiClient.post<Course>(`/api/courses/${id}/restore`)
+    },
+
+    deleteCourse(id: string): Promise<void> {
+        return apiClient.delete<void>(`/api/courses/${id}`)
     },
 }

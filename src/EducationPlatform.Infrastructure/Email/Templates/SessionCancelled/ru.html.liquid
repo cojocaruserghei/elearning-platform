@@ -1,0 +1,8 @@
+<p>Здравствуйте, {{ recipientName }}!</p>
+<p>Занятие в курсе {{ courseTitle }} отменено.</p>
+<p>
+<strong>Занятие:</strong> {{ sessionTitle }}<br>
+<strong>Когда:</strong> {{ startsAt }} – {{ endsAt }} UTC<br>
+{% if reason %}<strong>Причина:</strong> {{ reason }}<br>
+{% endif %}</p>
+<p><a href="{{ appUrl }}/courses/{{ courseId }}?tab=sessions" style="color:#1d4ed8;">Открыть курс</a></p>

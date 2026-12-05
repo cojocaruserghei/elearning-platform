@@ -114,6 +114,8 @@ public sealed class CourseSessionArchiveRaceTests(PostgresFixture fixture)
             await archive();
             return await context.SaveChangesAsync(cancellationToken);
         }
+
+        public void DiscardChanges() => context.DiscardChanges();
     }
 
     private sealed class TeacherUser(Guid userId) : ICurrentUser

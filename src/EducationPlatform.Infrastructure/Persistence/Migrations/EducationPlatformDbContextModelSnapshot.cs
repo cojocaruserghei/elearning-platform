@@ -16,7 +16,7 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205150647_AddCourseSessionCatalogIndex";
+    public override string LastMigrationId => "20261205201318_AddUnsubscribePageUrl";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -202,6 +202,144 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("LiveClassrooms");
+            });
+
+        modelBuilder.Entity("EducationPlatform.Domain.Entities.Notification", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("CombineKey")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("DedupKey")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("PayloadJson")
+                    .IsRequired()
+                    .HasMaxLength(8000)
+                    .HasColumnType("jsonb");
+
+                b.Property<DateTimeOffset?>("ReadAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Type")
+                    .HasColumnType("integer");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatedAt")
+                    .HasDatabaseName("IX_Notifications_CreatedAt");
+
+                b.HasIndex("DedupKey")
+                    .IsUnique()
+                    .HasDatabaseName("IX_Notifications_DedupKey")
+                    .HasFilter("\"DedupKey\" IS NOT NULL");
+
+                b.HasIndex("UserId", "ReadAt", "CreatedAt")
+                    .HasDatabaseName("IX_Notifications_UserId_ReadAt_CreatedAt");
+
+                b.HasIndex("UserId", "Type", "CombineKey")
+                    .HasDatabaseName("IX_Notifications_UserId_Type_CombineKey")
+                    .HasFilter("\"CombineKey\" IS NOT NULL AND \"ReadAt\" IS NULL");
+
+                b.ToTable("Notifications");
+            });
+
+        modelBuilder.Entity("EducationPlatform.Domain.Entities.NotificationPreferences", b =>
+            {
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.Property<bool>("EmailNotificationsEnabled")
+                    .HasColumnType("boolean");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("UserId");
+
+                b.ToTable("NotificationPreferences");
+            });
+
+        modelBuilder.Entity("EducationPlatform.Infrastructure.Email.OutgoingEmail", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Attempts")
+                    .HasColumnType("integer");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Language")
+                    .IsRequired()
+                    .HasMaxLength(2)
+                    .HasColumnType("character varying(2)");
+
+                b.Property<DateTimeOffset?>("LastAttemptAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastError")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<DateTimeOffset?>("LockedUntil")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("ModelJson")
+                    .HasColumnType("jsonb");
+
+                b.Property<DateTimeOffset>("NextAttemptAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset?>("SentAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Status")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Template")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("ToAddress")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<string>("ToName")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("UnsubscribePageUrl")
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)");
+
+                b.Property<string>("UnsubscribeUrl")
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("LastAttemptAt");
+
+                b.HasIndex("Status", "LockedUntil")
+                    .HasFilter("\"Status\" = 2");
+
+                b.HasIndex("Status", "NextAttemptAt");
+
+                b.ToTable("OutgoingEmails");
             });
 
         modelBuilder.Entity("EducationPlatform.Infrastructure.Identity.ApplicationUser", b =>
@@ -496,6 +634,24 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                     .WithOne()
                     .HasForeignKey("EducationPlatform.Domain.Entities.LiveClassroom", "CourseSessionId")
                     .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("EducationPlatform.Domain.Entities.Notification", b =>
+            {
+                b.HasOne("EducationPlatform.Infrastructure.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("EducationPlatform.Domain.Entities.NotificationPreferences", b =>
+            {
+                b.HasOne("EducationPlatform.Infrastructure.Identity.ApplicationUser", null)
+                    .WithOne()
+                    .HasForeignKey("EducationPlatform.Domain.Entities.NotificationPreferences", "UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 

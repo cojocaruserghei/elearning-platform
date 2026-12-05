@@ -31,6 +31,11 @@ public interface IEnrollmentRepository
         Guid teacherId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>The students with an Active enrollment in the course (011 US3).</summary>
+    Task<IReadOnlyList<Guid>> GetActiveStudentIdsAsync(
+        Guid courseId,
+        CancellationToken cancellationToken = default);
+
     Task AddAsync(
         Enrollment enrollment,
         CancellationToken cancellationToken = default);

@@ -2,6 +2,7 @@ using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Application.CourseSessions.UseCases.Commands.CreateCourseSession;
 using EducationPlatform.Application.Courses.Interfaces;
+using EducationPlatform.Application.Notifications.Interfaces;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Domain.Enums;
 using Moq;
@@ -15,6 +16,8 @@ public sealed class CreateCourseSessionCommandHandlerTests
 
     private static readonly DateTimeOffset StartsAt = Now.AddDays(1);
     private static readonly DateTimeOffset EndsAt = StartsAt.AddHours(1);
+
+    private readonly Mock<ISessionChangeNotifier> notifier = new();
 
     [Fact]
     public async Task Handle_AdminCreatingSessionForDraftCourse_ReturnsSuccess()
@@ -172,6 +175,30 @@ public sealed class CreateCourseSessionCommandHandlerTests
         VerifyNotSaved(unitOfWork);
     }
 
+    [Fact]
+    public async Task Handle_Success_NotifiesStudentsOnce_BeforeSaving()
+    {
+        var teacherId = Guid.NewGuid();
+        var course = CreateCourse(teacherId);
+        var (handler, _, unitOfWork) = CreateHandler(course, teacherId, ["Teacher"]);
+        var calls = new List<string>();
+        notifier
+            .Setup(x => x.SessionScheduledAsync(course, It.IsAny<CourseSession>(), It.IsAny<CancellationToken>()))
+            .Callback(() => calls.Add("notify"))
+            .Returns(Task.CompletedTask);
+        unitOfWork
+            .Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => calls.Add("save"))
+            .ReturnsAsync(1);
+
+        var result = await handler.Handle(CreateCommand(course.Id), CancellationToken.None);
+
+        Assert.Equal(["notify", "save"], calls);
+        notifier.Verify(
+            x => x.SessionScheduledAsync(course, result.Session!, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
     private static Course CreateCourse(Guid teacherId)
     {
         return Course.Create("Test course", "Description", teacherId, Now);
@@ -187,7 +214,7 @@ public sealed class CreateCourseSessionCommandHandlerTests
             EndsAt);
     }
 
-    private static (
+    private (
         CreateCourseSessionCommandHandler Handler,
         Mock<ICourseSessionRepository> SessionRepository,
         Mock<IUnitOfWork> UnitOfWork)
@@ -235,7 +262,8 @@ public sealed class CreateCourseSessionCommandHandlerTests
             courseRepository.Object,
             sessionRepository.Object,
             unitOfWork.Object,
-            new FixedTimeProvider(Now));
+            new FixedTimeProvider(Now),
+            notifier.Object);
 
         return (handler, sessionRepository, unitOfWork);
     }
@@ -257,8 +285,10 @@ public sealed class CreateCourseSessionCommandHandlerTests
             Times.Once);
     }
 
-    private static void VerifyNotSaved(Mock<IUnitOfWork> unitOfWork)
+    private void VerifyNotSaved(Mock<IUnitOfWork> unitOfWork)
     {
+        notifier.VerifyNoOtherCalls();
+
         unitOfWork.Verify(
             x => x.SaveChangesAsync(It.IsAny<CancellationToken>()),
             Times.Never);

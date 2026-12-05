@@ -19,6 +19,7 @@ public static class Extensions
 
     // Activity source and meter of background jobs (Infrastructure JobsTelemetry.SourceName, spec 015).
     private const string BackgroundJobsTelemetryName = "EducationPlatform.Jobs";
+    private const string EmailTelemetryName = "EducationPlatform.Email";
 
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
@@ -60,7 +61,8 @@ public static class Extensions
                 metrics.AddAspNetCoreInstrumentation()
                     .AddHttpClientInstrumentation()
                     .AddRuntimeInstrumentation()
-                    .AddMeter(BackgroundJobsTelemetryName);
+                    .AddMeter(BackgroundJobsTelemetryName)
+                    .AddMeter(EmailTelemetryName);
             })
             .WithTracing(tracing =>
             {

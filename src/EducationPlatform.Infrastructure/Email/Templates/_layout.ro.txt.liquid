@@ -1,0 +1,8 @@
+{{ fromName }}
+
+{{ body | raw }}
+
+--
+Ați primit acest e-mail de la {{ fromName }}.
+{% if unsubscribeUrl %}Dezabonare: {{ unsubscribeUrl }}
+{% endif %}
