@@ -1,7 +1,10 @@
 using EducationPlatform.Domain.Entities;
+using EducationPlatform.Domain.Enums;
 using EducationPlatform.Infrastructure.Identity;
 using EducationPlatform.Infrastructure.Persistence;
 using EducationPlatform.Infrastructure.Persistence.Repositories;
+using EducationPlatform.IntegrationTests.Courses;
+using Microsoft.EntityFrameworkCore;
 
 namespace EducationPlatform.IntegrationTests.LiveClassrooms;
 
@@ -96,6 +99,45 @@ public sealed class ClassroomMessageRepositoryTests(PostgresFixture fixture)
         // Assert
         Assert.Equal(["Message 1", "Message 2", "Message 3", "Message 4", "Message 5"], all.Select(message => message.Content));
         Assert.Equal(["Message 1", "Message 2", "Message 3"], capped.Select(message => message.Content));
+    }
+
+    [Fact]
+    public async Task SharedMaterials_CardsOpenClassroomsAndDeletion()
+    {
+        // Arrange (017 data-model.md ClassroomMessage.SharedMaterialId, research R4)
+        var connectionString = await fixture.CreateDatabaseAsync();
+        await using var context = PostgresFixture.CreateDbContext(connectionString);
+        var teacher = ContentData.AddUser(context);
+        var course = ContentData.AddCourse(context, teacher.Id);
+        var shared = ContentData.AddMaterial(context, course.Id, teacher.Id, ScanStatus.Pending, size: 2048);
+        var deleted = ContentData.AddMaterial(context, course.Id, teacher.Id);
+        var open = AddClassroom(context, course.Id);
+        var closed = AddClassroom(context, course.Id);
+        context.ClassroomMessages.AddRange(
+            ClassroomMessage.Create(open.Id, teacher.Id, "Ana", null, Now, shared.Id),
+            ClassroomMessage.Create(closed.Id, teacher.Id, "Ana", "Again", Now, shared.Id),
+            ClassroomMessage.Create(open.Id, teacher.Id, "Ana", null, Now.AddMinutes(1), deleted.Id));
+        closed.Close(Now.AddHours(1));
+        await context.SaveChangesAsync();
+
+        context.CourseMaterials.Remove(deleted);
+        await context.SaveChangesAsync();
+
+        // Act
+        await using var read = PostgresFixture.CreateDbContext(connectionString);
+        var repository = new ClassroomMessageRepository(read);
+        var cards = await repository.GetSharedMaterialCardsAsync([shared.Id, deleted.Id]);
+        var sharing = await repository.GetOpenClassroomIdsSharingAsync(shared.Id);
+        var orphan = await read.ClassroomMessages.SingleAsync(message => message.ClassroomId == open.Id && message.SentAt == Now.AddMinutes(1));
+
+        // Assert
+        var card = Assert.Single(cards).Value;
+        Assert.Equal(shared.Id, card.Id);
+        Assert.Equal("Pending", card.ScanStatus);
+        Assert.Equal(2048, card.SizeBytes);
+        Assert.Equal([open.Id], sharing);
+        Assert.Null(orphan.SharedMaterialId);
+        Assert.Equal(string.Empty, orphan.Content);
     }
 
     private static LiveClassroom AddClassroom(EducationPlatformDbContext context, Guid courseId)

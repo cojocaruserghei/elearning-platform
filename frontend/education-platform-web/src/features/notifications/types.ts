@@ -10,6 +10,7 @@ export const notificationTypes = [
     'MaterialRejected',
     'RecordingAvailable',
     'InvitationReceived',
+    'SessionStarted',
 ] as const
 
 export type NotificationType = (typeof notificationTypes)[number]
@@ -62,6 +63,15 @@ export interface RecordingAvailablePayload {
     sessionTitle: string
     /** 013: missing on notifications created before recordings shipped. */
     recordingId?: string
+}
+
+/** 017 contracts/session-started-notification.md. */
+export interface SessionStartedPayload {
+    courseId: string
+    courseTitle: string
+    sessionId: string
+    sessionTitle: string
+    classroomId: string
 }
 
 export interface InvitationReceivedPayload {

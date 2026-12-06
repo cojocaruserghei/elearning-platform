@@ -16,7 +16,7 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206103900_AddUserProfiles";
+    public override string LastMigrationId => "20261206202451_AddClassroomMessageSharedMaterial";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -51,7 +51,12 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("SentAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<Guid?>("SharedMaterialId")
+                    .HasColumnType("uuid");
+
                 b.HasKey("Id");
+
+                b.HasIndex("SharedMaterialId");
 
                 b.HasIndex("ClassroomId", "SentAt");
 
@@ -832,6 +837,11 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("ClassroomId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+
+                b.HasOne("EducationPlatform.Domain.Entities.CourseMaterial", null)
+                    .WithMany()
+                    .HasForeignKey("SharedMaterialId")
+                    .OnDelete(DeleteBehavior.SetNull);
             });
 
         modelBuilder.Entity("EducationPlatform.Domain.Entities.Course", b =>

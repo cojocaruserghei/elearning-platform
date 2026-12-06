@@ -1,6 +1,7 @@
 
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.CourseSessions.Interfaces;
+using EducationPlatform.Application.CourseSessions.Models;
 using EducationPlatform.Application.CourseSessions.UseCases.Queries.GetCourseSessions;
 using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.Enrollments.Interfaces;
@@ -231,6 +232,58 @@ public sealed class GetCourseSessionsQueryHandlerTests
         VerifySessionsNotRequested(sessionRepository);
     }
 
+    [Fact]
+    public async Task Handle_SessionNotStarted_HasNoClassroom()
+    {
+        // 017 data-model.md "Course session list item": ClassroomId is null before the start.
+        var course = CreateCourse(Guid.NewGuid());
+        var sessions = CreateSessions(course.Id);
+        var (handler, _, _) = CreateHandler(course, Guid.NewGuid(), ["Admin"], sessions);
+
+        var result = await handler.Handle(new GetCourseSessionsQuery(course.Id), CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.All(sessions, session => Assert.Null(result.ClassroomOf(session.Id)));
+    }
+
+    [Fact]
+    public async Task Handle_StartedSessions_CarryTheirClassroomAndWhetherItHasChat()
+    {
+        // 017: Live and Completed sessions have a classroom; HasChat only when a message exists.
+        var course = CreateCourse(Guid.NewGuid());
+        var sessions = CreateSessions(course.Id);
+        var liveClassroomId = Guid.NewGuid();
+        var completedClassroomId = Guid.NewGuid();
+        var (handler, sessionRepository, _) = CreateHandler(course, Guid.NewGuid(), ["Admin"], sessions);
+        sessionRepository
+            .Setup(x => x.GetClassroomSummariesAsync(course.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([
+                new SessionClassroomSummary(sessions[0].Id, liveClassroomId, HasChat: false),
+                new SessionClassroomSummary(sessions[1].Id, completedClassroomId, HasChat: true)
+            ]);
+
+        var result = await handler.Handle(new GetCourseSessionsQuery(course.Id), CancellationToken.None);
+
+        Assert.Equal(liveClassroomId, result.ClassroomOf(sessions[0].Id)!.ClassroomId);
+        Assert.False(result.ClassroomOf(sessions[0].Id)!.HasChat);
+        Assert.Equal(completedClassroomId, result.ClassroomOf(sessions[1].Id)!.ClassroomId);
+        Assert.True(result.ClassroomOf(sessions[1].Id)!.HasChat);
+    }
+
+    [Fact]
+    public async Task Handle_Forbidden_DoesNotReadClassrooms()
+    {
+        var course = CreateCourse(Guid.NewGuid());
+        var (handler, sessionRepository, _) = CreateHandler(course, Guid.NewGuid(), ["Teacher"]);
+
+        var result = await handler.Handle(new GetCourseSessionsQuery(course.Id), CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        sessionRepository.Verify(
+            x => x.GetClassroomSummariesAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
     private static Course CreateCourse(Guid teacherId)
     {
         return Course.Create(
@@ -300,6 +353,12 @@ public sealed class GetCourseSessionsQueryHandlerTests
                 It.IsAny<Guid>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(sessions ?? []);
+
+        sessionRepository
+            .Setup(x => x.GetClassroomSummariesAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
 
         var enrollmentRepository = new Mock<IEnrollmentRepository>();
 

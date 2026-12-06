@@ -1,3 +1,4 @@
+using EducationPlatform.Application.LiveClassrooms.DTO;
 using EducationPlatform.Domain.Entities;
 
 namespace EducationPlatform.Application.LiveClassrooms.Interfaces;
@@ -18,6 +19,16 @@ public interface IClassroomMessageRepository
         Guid classroomId,
         int pageNumber,
         int pageSize,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>The cards of the given materials that still exist, by material ID (017).</summary>
+    Task<IReadOnlyDictionary<Guid, SharedMaterialCard>> GetSharedMaterialCardsAsync(
+        IReadOnlyCollection<Guid> materialIds,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>The Open classrooms with a message that shared the material (017 research R4).</summary>
+    Task<IReadOnlyList<Guid>> GetOpenClassroomIdsSharingAsync(
+        Guid materialId,
         CancellationToken cancellationToken = default);
 
     /// <summary>The classroom's first <paramref name="max"/> messages, oldest first (013 chat replay).</summary>

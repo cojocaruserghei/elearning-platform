@@ -4,7 +4,11 @@ using EducationPlatform.Application.CourseInvitations.Interfaces;
 using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Application.CourseSessions.UseCases.Commands.StartCourseSession;
 using EducationPlatform.Application.Courses.Interfaces;
+using EducationPlatform.Application.Enrollments.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
+using EducationPlatform.Application.Notifications;
+using EducationPlatform.Application.Notifications.Interfaces;
+using EducationPlatform.Application.Notifications.Payloads;
 using EducationPlatform.Application.Recordings.Jobs.StartSessionRecording;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Domain.Enums;
@@ -25,12 +29,17 @@ public sealed class StartCourseSessionCommandHandlerTests
     private readonly Mock<ICourseInvitationRepository> invitationRepository = new();
     private readonly Mock<TimeProvider> timeProvider = new();
     private readonly Mock<IJobScheduler> jobScheduler = new();
+    private readonly Mock<IEnrollmentRepository> enrollmentRepository = new();
+    private readonly Mock<INotificationPublisher> notificationPublisher = new();
     private readonly List<string> calls = [];
 
     public StartCourseSessionCommandHandlerTests()
     {
         invitationRepository
             .Setup(x => x.GetPendingByCourseForUpdateAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        enrollmentRepository
+            .Setup(x => x.GetActiveStudentIdsAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
         timeProvider.Setup(provider => provider.GetUtcNow()).Returns(Now);
         AuthenticateAs(teacherId, "Teacher");
@@ -61,6 +70,88 @@ public sealed class StartCourseSessionCommandHandlerTests
         Assert.Equal(LiveClassroomStatus.Open, added.Status);
         Assert.Equal(Now, added.CreatedAt);
         unitOfWork.Verify(work => work.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Handle_CourseHasActiveStudents_PublishesOneInAppSessionStartedRequest()
+    {
+        // Arrange (017 contracts/session-started-notification.md)
+        var (course, session) = ArrangeScheduledSession(Now.AddMinutes(10), Now.AddMinutes(70));
+        Guid[] students = [Guid.NewGuid(), Guid.NewGuid()];
+        enrollmentRepository
+            .Setup(x => x.GetActiveStudentIdsAsync(course.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(students);
+        LiveClassroom? added = null;
+        classroomRepository
+            .Setup(repository => repository.AddAsync(It.IsAny<LiveClassroom>(), It.IsAny<CancellationToken>()))
+            .Callback<LiveClassroom, CancellationToken>((classroom, _) => added = classroom);
+        NotificationRequest? published = null;
+        notificationPublisher
+            .Setup(x => x.PublishAsync(It.IsAny<NotificationRequest>(), It.IsAny<CancellationToken>()))
+            .Callback<NotificationRequest, CancellationToken>((request, _) =>
+            {
+                published = request;
+                calls.Add("publish");
+            })
+            .Returns(Task.CompletedTask);
+        unitOfWork
+            .Setup(work => work.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => calls.Add("save"))
+            .ReturnsAsync(1);
+
+        // Act
+        var result = await CreateHandler().Handle(
+            new StartCourseSessionCommand(course.Id, session.Id),
+            CancellationToken.None);
+
+        // Assert
+        Assert.True(result.Succeeded);
+        Assert.NotNull(published);
+        Assert.NotNull(added);
+        Assert.Equal(NotificationType.SessionStarted, published.Type);
+        Assert.Equal(students, published.RecipientIds);
+        Assert.Null(published.Email);
+        Assert.Null(published.CombineKey);
+        var payload = Assert.IsType<SessionStartedPayload>(published.Payload);
+        Assert.Equal(new SessionStartedPayload(course.Id, course.Title, session.Id, session.Title, added.Id), payload);
+        var recipient = new Recipient(students[0], "student@example.test", "Student", null, true);
+        Assert.Equal($"session-started:{session.Id}:{students[0]}", published.DedupKey!(recipient));
+        Assert.Equal(["publish", "save"], calls);
+        notificationPublisher.Verify(
+            x => x.PublishAsync(It.IsAny<NotificationRequest>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task Handle_CourseHasNoActiveStudents_PublishesNothing()
+    {
+        // Arrange
+        var (course, session) = ArrangeScheduledSession(Now.AddMinutes(10), Now.AddMinutes(70));
+
+        // Act
+        var result = await CreateHandler().Handle(
+            new StartCourseSessionCommand(course.Id, session.Id),
+            CancellationToken.None);
+
+        // Assert
+        Assert.True(result.Succeeded);
+        notificationPublisher.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Handle_StartRefused_PublishesNothing()
+    {
+        // Arrange
+        var (course, session) = ArrangeScheduledSession(Now.AddHours(2), Now.AddHours(3));
+
+        // Act
+        var result = await CreateHandler().Handle(
+            new StartCourseSessionCommand(course.Id, session.Id),
+            CancellationToken.None);
+
+        // Assert
+        Assert.False(result.Succeeded);
+        notificationPublisher.VerifyNoOtherCalls();
     }
 
     [Fact]
@@ -240,7 +331,9 @@ public sealed class StartCourseSessionCommandHandlerTests
             timeProvider.Object,
             classroomRepository.Object,
             invitationRepository.Object,
-            jobScheduler.Object);
+            jobScheduler.Object,
+            enrollmentRepository.Object,
+            notificationPublisher.Object);
 
     private void AuthenticateAs(Guid userId, string role)
     {

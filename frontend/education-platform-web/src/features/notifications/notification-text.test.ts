@@ -23,6 +23,7 @@ const payloads: Record<string, Record<string, unknown>> = {
     MaterialRejected: { courseId: 'c1', courseTitle: 'Algebra I', itemTitle: 'Notes' },
     RecordingAvailable: { courseId: 'c1', courseTitle: 'Algebra I', sessionId: 's1', sessionTitle: 'Linear equations' },
     InvitationReceived: { invitationId: 'i1', courseId: 'c1', courseTitle: 'Algebra I', invitedByName: 'Maria' },
+    SessionStarted: { courseId: 'c1', courseTitle: 'Algebra I', sessionId: 's1', sessionTitle: 'Week 3', classroomId: 'r1' },
 }
 
 const describeIn = (language: string, type: string, payload: Record<string, unknown>) =>
@@ -48,6 +49,10 @@ describe('describeNotification', () => {
         expect(text.body).toContain('Linear equations')
         expect(text.body).toContain('2026')
         expect(text.detail).toBe('Bring a calculator')
+    })
+
+    it('says which session of which course is live (017)', () => {
+        expect(describeIn('en', 'SessionStarted', payloads.SessionStarted).title).toBe('Week 3 in Algebra I is live')
     })
 
     it('shows the reason of a reschedule or cancel', () => {

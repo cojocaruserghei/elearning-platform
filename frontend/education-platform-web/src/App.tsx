@@ -31,6 +31,10 @@ const RecordingPage = lazy(() => import('./pages/RecordingPage'))
 // 016 US3: livekit-client loads only with the view-only screen.
 const WatchClassroomPage = lazy(() => import('./pages/WatchClassroomPage'))
 
+// 017: the classroom (livekit-client, SignalR) and its read-only chat load on demand.
+const ClassroomPage = lazy(() => import('./pages/ClassroomPage'))
+const SessionChatPage = lazy(() => import('./pages/SessionChatPage'))
+
 
 function AppRoutes() {
     const { t } = useTranslation()
@@ -86,6 +90,22 @@ function AppRoutes() {
                                                 <WatchClassroomPage />
                                             </Suspense>
                                         </RoleProtectedRoute>
+                                    }
+                                />
+                                <Route
+                                    path="/classrooms/:classroomId"
+                                    element={
+                                        <Suspense fallback={null}>
+                                            <ClassroomPage />
+                                        </Suspense>
+                                    }
+                                />
+                                <Route
+                                    path="/classrooms/:classroomId/chat"
+                                    element={
+                                        <Suspense fallback={null}>
+                                            <SessionChatPage />
+                                        </Suspense>
                                     }
                                 />
                                 <Route

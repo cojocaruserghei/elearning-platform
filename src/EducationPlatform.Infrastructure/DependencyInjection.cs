@@ -10,6 +10,7 @@ using EducationPlatform.Application.Enrollments.Interfaces;
 using EducationPlatform.Application.Identity.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Jobs.DeleteClassroomRoom;
+using EducationPlatform.Application.LiveClassrooms.Services;
 using EducationPlatform.Infrastructure.Profiles;
 using EducationPlatform.Infrastructure.Recordings;
 using EducationPlatform.Infrastructure.HealthChecks;
@@ -81,6 +82,7 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<EducationPlatformDbContext>());
         services.AddScoped<IClassroomConnectionTokenProvider, LiveKitClassroomConnectionTokenProvider>();
         services.AddScoped<ILiveKitRoomService, LiveKitRoomService>();
+        services.AddScoped<ICourseClassroomEvictor, CourseClassroomEvictor>();
 
         services.AddSingleton<TimeProvider>(TimeProvider.System);
         services.AddSingleton<IClassroomPresenceStore, RedisClassroomPresenceStore>();

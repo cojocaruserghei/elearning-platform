@@ -1,6 +1,7 @@
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.Enrollments.Interfaces;
+using EducationPlatform.Application.LiveClassrooms.Interfaces;
 using EducationPlatform.Domain.Enums;
 using MediatR;
 
@@ -15,7 +16,8 @@ public sealed class RemoveStudentFromCourseCommandHandler(
     ICourseRepository courseRepository,
     IEnrollmentRepository enrollmentRepository,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    ICourseClassroomEvictor classroomEvictor)
     : IRequestHandler<RemoveStudentFromCourseCommand, RemoveStudentFromCourseResult>
 {
     public async Task<RemoveStudentFromCourseResult> Handle(
@@ -74,6 +76,9 @@ public sealed class RemoveStudentFromCourseCommandHandler(
         enrollment.RemoveByStaff(userId, timeProvider.GetUtcNow());
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        // 017 research R6: a live class of the course no longer lets them stay.
+        await classroomEvictor.EvictStudentAsync(course.Id, enrollment.StudentId, cancellationToken);
 
         return RemoveStudentFromCourseResult.Success();
     }

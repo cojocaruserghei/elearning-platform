@@ -439,7 +439,11 @@
       "outsideStartWindow": "A session can be started from 15 minutes before its start until its end.",
       "overlap": "The teacher already has a session at this time.",
       "conflict": "The session changed in the meantime. Reload and try again."
-    }
+    },
+    "join": "Join session",
+    "joinSession": "Join session {{title}}",
+    "viewChat": "View chat",
+    "viewChatOf": "View the chat of {{title}}"
   },
   "roster": {
     "total_one": "{{count}} student",
@@ -522,6 +526,9 @@
       "InvitationReceived": {
         "title": "Invitation to {{course}}",
         "body": "From {{name}}"
+      },
+      "SessionStarted": {
+        "title": "{{session}} in {{course}} is live"
       }
     }
   },
@@ -912,6 +919,126 @@
       "back": "Back to live classes",
       "stage": "Video",
       "screenOf": "{{name}} (screen)"
+    }
+  },
+  "classroom": {
+    "states": {
+      "connecting": "Connecting to the classroom…",
+      "reconnecting": "Reconnecting…",
+      "lost": "Connection lost. Check your connection and try again.",
+      "ended": "This session has ended.",
+      "removed": "You were removed from this session.",
+      "otherTab": "You joined this session from another tab.",
+      "noAccess": "You don't have access to this classroom.",
+      "notFound": "This classroom doesn't exist.",
+      "backToCourse": "Back to course",
+      "useThisTab": "Use this tab"
+    },
+    "prejoin": {
+      "title": "Get ready",
+      "camera": "Camera",
+      "microphone": "Microphone",
+      "defaultDevice": "Default device",
+      "level": "Microphone level",
+      "enter": "Enter classroom",
+      "opening": "Starting the camera…",
+      "noPreview": "No camera preview",
+      "cameraIsOff": "Your camera is off",
+      "denied": "The browser blocked the camera or microphone. Allow access in the address bar, then try again.",
+      "busy": "The camera or microphone is used by another app. Close it, then try again.",
+      "missing": "No camera or microphone was found. You can still enter and use the chat.",
+      "studentHint": "Until the teacher allows you, you can watch, listen and chat."
+    },
+    "controls": {
+      "label": "Classroom controls",
+      "cameraOn": "Turn camera on",
+      "cameraOff": "Turn camera off",
+      "microphoneOn": "Turn microphone on",
+      "microphoneOff": "Turn microphone off",
+      "screenShare": "Share screen",
+      "stopScreenShare": "Stop sharing screen",
+      "raiseHand": "Raise hand",
+      "lowerHand": "Lower hand",
+      "chat": "Chat",
+      "participants": "Participants",
+      "leave": "Leave",
+      "closePanel": "Close panel",
+      "turnOnSound": "Turn on sound",
+      "askTeacher": "Ask the teacher to allow your camera and microphone."
+    },
+    "header": {
+      "rec": "REC",
+      "recordingHint": "This session is being recorded",
+      "participants_one": "{{count}} participant",
+      "participants_other": "{{count}} participants"
+    },
+    "stage": {
+      "label": "Video",
+      "screenOf": "{{name}} (screen)",
+      "you": "{{name}} (you)",
+      "muted": "Microphone off",
+      "pages": "Video pages",
+      "previous": "Previous page",
+      "next": "Next page",
+      "page": "Page {{page}} of {{total}}"
+    },
+    "chat": {
+      "title": "Chat",
+      "empty": "No messages yet.",
+      "placeholder": "Write a message",
+      "send": "Send",
+      "newMessages": "New messages",
+      "closed": "The session has ended. The chat is read-only.",
+      "failed": "The message wasn't sent. Try again.",
+      "notConnected": "You're not connected. Wait a moment and try again."
+    },
+    "chatPage": {
+      "title": "Chat: {{session}}",
+      "pages": "Chat pages",
+      "earlier": "Earlier",
+      "later": "Later"
+    },
+    "attachment": {
+      "checking": "Checking…",
+      "download": "Download",
+      "downloadFile": "Download {{name}}",
+      "downloadFailed": "The download didn't start. Try again.",
+      "rejected": "Rejected",
+      "gone": "File no longer available"
+    },
+    "share": {
+      "open": "Share a document",
+      "title": "Share a document",
+      "uploadTab": "Upload file",
+      "materialsTab": "Course materials",
+      "chooseFile": "File",
+      "fileRules": "PDF, Word, Excel, PowerPoint or images, up to 25 MB.",
+      "uploading": "Uploading",
+      "search": "Search materials",
+      "noMaterials": "No checked materials yet.",
+      "message": "Message (optional)",
+      "submit": "Share",
+      "sharing": "Sharing…",
+      "failed": "The document wasn't shared. Try again.",
+      "rejected": "{{name}} was rejected by the security check and is not available."
+    },
+    "participants": {
+      "title_one": "Participants ({{count}})",
+      "title_other": "Participants ({{count}})",
+      "empty": "No one else is here yet.",
+      "handRaised": "Hand raised",
+      "publishing": "Camera or microphone on",
+      "allow": "Allow",
+      "allowFor": "Allow {{name}} to use camera and microphone",
+      "stop": "Stop",
+      "stopFor": "Stop camera and microphone of {{name}}",
+      "lowerHand": "Lower hand",
+      "lowerHandFor": "Lower the hand of {{name}}",
+      "remove": "Remove",
+      "removeFor": "Remove {{name}}",
+      "removeTitle": "Remove participant?",
+      "removeMessage": "{{name}} will leave the session and can come back only if you let them.",
+      "failed": "That didn't work. Try again."
     }
   }
 }

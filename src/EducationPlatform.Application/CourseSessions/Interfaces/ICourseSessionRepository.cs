@@ -21,6 +21,14 @@ public interface ICourseSessionRepository
         Guid courseId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// The classroom of each started session of the course, with whether its chat has a message (017).
+    /// Sessions that were never started have none.
+    /// </summary>
+    Task<IReadOnlyList<SessionClassroomSummary>> GetClassroomSummariesAsync(
+        Guid courseId,
+        CancellationToken cancellationToken = default);
+
     Task<CourseSession?> GetByIdAsync(
         Guid sessionId,
         CancellationToken cancellationToken = default);

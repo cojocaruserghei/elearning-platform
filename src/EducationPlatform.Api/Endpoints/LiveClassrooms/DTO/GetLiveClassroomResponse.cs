@@ -11,4 +11,7 @@ public sealed record GetLiveClassroomResponse(
     string SessionStatus,
     DateTimeOffset CreatedAt,
     DateTimeOffset? ClosedAt,
-    bool IsRecording = false);
+    bool IsRecording = false,
+    Guid CourseId = default,
+    bool IsModerator = false,
+    bool IsCourseTeacher = false);

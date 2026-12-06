@@ -34,6 +34,8 @@ public sealed class GetLiveClassroomQueryHandler(
             access.Session,
             access.Course.Title,
             access.IsModerator,
-            isRecording);
+            isRecording,
+            // 017: an Admin who doesn't teach the course watches through 016's screen instead.
+            isCourseTeacher: access.Course.TeacherId == access.UserId);
     }
 }

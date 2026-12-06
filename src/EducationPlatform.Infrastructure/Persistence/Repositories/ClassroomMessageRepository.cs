@@ -1,5 +1,7 @@
+using EducationPlatform.Application.LiveClassrooms.DTO;
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
 using EducationPlatform.Domain.Entities;
+using EducationPlatform.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace EducationPlatform.Infrastructure.Persistence.Repositories;
@@ -15,6 +17,52 @@ public sealed class ClassroomMessageRepository(
         await dbContext.ClassroomMessages.AddAsync(
             message,
             cancellationToken);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, SharedMaterialCard>> GetSharedMaterialCardsAsync(
+        IReadOnlyCollection<Guid> materialIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (materialIds.Count == 0)
+        {
+            return new Dictionary<Guid, SharedMaterialCard>();
+        }
+
+        var materials = await dbContext.CourseMaterials
+            .AsNoTracking()
+            .Where(material => materialIds.Contains(material.Id))
+            .Select(material => new
+            {
+                material.Id,
+                material.FileName,
+                material.ContentType,
+                material.SizeBytes,
+                material.ScanStatus
+            })
+            .ToListAsync(cancellationToken);
+
+        return materials.ToDictionary(
+            material => material.Id,
+            material => new SharedMaterialCard(
+                material.Id,
+                material.FileName,
+                material.ContentType,
+                material.SizeBytes,
+                material.ScanStatus.ToString()));
+    }
+
+    public async Task<IReadOnlyList<Guid>> GetOpenClassroomIdsSharingAsync(
+        Guid materialId,
+        CancellationToken cancellationToken = default)
+    {
+        return await dbContext.ClassroomMessages
+            .AsNoTracking()
+            .Where(message => message.SharedMaterialId == materialId)
+            .Select(message => message.ClassroomId)
+            .Distinct()
+            .Where(classroomId => dbContext.LiveClassrooms.Any(
+                classroom => classroom.Id == classroomId && classroom.Status == LiveClassroomStatus.Open))
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<ClassroomMessage>> GetRecentAsync(

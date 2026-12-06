@@ -39,6 +39,6 @@ public sealed class GetClassroomMessagesQueryHandler(
             cancellationToken);
 
         return GetClassroomMessagesResult.Success(
-            messages.Select(ClassroomChatMessage.From).ToList());
+            await ClassroomChatMessage.FromAsync(messages, messageRepository, cancellationToken));
     }
 }

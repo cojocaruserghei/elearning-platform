@@ -2,6 +2,7 @@ using EducationPlatform.Application.Common.Exceptions;
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.Common.Jobs;
 using EducationPlatform.Application.Courses.Interfaces;
+using EducationPlatform.Application.LiveClassrooms.Interfaces;
 using EducationPlatform.Application.Notifications.Interfaces;
 using EducationPlatform.Domain.Enums;
 using Microsoft.Extensions.Logging;
@@ -22,6 +23,8 @@ public sealed class ScanCourseMaterialJobHandler(
     ICourseContentNotifier notifier,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
+    IClassroomMessageRepository classroomMessages,
+    IClassroomNotifier classroomNotifier,
     ILogger<ScanCourseMaterialJobHandler> logger) : IJobHandler<ScanCourseMaterialJob>
 {
     public async Task HandleAsync(ScanCourseMaterialJob job, CancellationToken cancellationToken)
@@ -72,6 +75,28 @@ public sealed class ScanCourseMaterialJobHandler(
         {
             // The material was deleted while it was scanned; its delete already removes the file.
             logger.LogInformation("Material {MaterialId} was removed during its scan.", material.Id);
+            return;
+        }
+
+        await NotifySharingClassroomsAsync(material.Id, material.ScanStatus, cancellationToken);
+    }
+
+    /// <summary>
+    /// 017 research R4: the open classrooms where the document was shared update its card. Best effort: the
+    /// scan result is saved, and a page that missed this reads the right status with the history.
+    /// </summary>
+    private async Task NotifySharingClassroomsAsync(Guid materialId, ScanStatus status, CancellationToken cancellationToken)
+    {
+        try
+        {
+            foreach (var classroomId in await classroomMessages.GetOpenClassroomIdsSharingAsync(materialId, cancellationToken))
+            {
+                await classroomNotifier.SharedMaterialUpdatedAsync(classroomId, materialId, status.ToString(), cancellationToken);
+            }
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.LogWarning(exception, "Could not tell classrooms about the scan of material {MaterialId}.", materialId);
         }
     }
 }

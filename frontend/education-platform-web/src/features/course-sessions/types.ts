@@ -11,6 +11,10 @@ export interface CourseSession {
     status: CourseSessionStatus
     createdAt: string
     updatedAt: string
+    /** 017: set once the session was started. */
+    classroomId?: string | null
+    /** 017: true when the session's classroom has at least one chat message. */
+    hasChat?: boolean
 }
 
 export interface GetCourseSessionsResponse {

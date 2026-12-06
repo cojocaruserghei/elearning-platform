@@ -12,4 +12,6 @@ public sealed record CourseSessionItemResponse(
     DateTimeOffset EndsAt,
     string Status,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    Guid? ClassroomId = null,
+    bool HasChat = false);

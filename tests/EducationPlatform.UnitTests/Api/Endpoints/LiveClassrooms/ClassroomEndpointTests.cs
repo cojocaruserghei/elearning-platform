@@ -72,7 +72,7 @@ public sealed class ClassroomEndpointTests
         var classroom = LiveClassroom.Create(session.Id, Now);
         sender
             .Setup(s => s.Send(new GetLiveClassroomQuery(classroom.Id), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(GetLiveClassroomResult.Success(classroom, session, "Algebra"));
+            .ReturnsAsync(GetLiveClassroomResult.Success(classroom, session, "Algebra", isModerator: true, isCourseTeacher: true));
         var endpoint = CreateEndpoint<GetLiveClassroomEndpoint>();
 
         await endpoint.HandleAsync(new ClassroomRequest { ClassroomId = classroom.Id }, CancellationToken.None);
@@ -83,6 +83,9 @@ public sealed class ClassroomEndpointTests
         Assert.Equal("Algebra", response.CourseTitle);
         Assert.Equal("Lesson 1", response.SessionTitle);
         Assert.Equal("Open", response.ClassroomStatus);
+        Assert.Equal(session.CourseId, response.CourseId);
+        Assert.True(response.IsModerator);
+        Assert.True(response.IsCourseTeacher);
     }
 
     [Theory]

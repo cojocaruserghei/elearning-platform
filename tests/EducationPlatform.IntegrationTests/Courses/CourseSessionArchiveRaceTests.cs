@@ -50,7 +50,9 @@ public sealed class CourseSessionArchiveRaceTests(PostgresFixture fixture)
             TimeProvider.System,
             new LiveClassroomRepository(starting),
             new CourseInvitationRepository(starting),
-            new NoOpJobScheduler());
+            new NoOpJobScheduler(),
+            new EnrollmentRepository(starting),
+            new NoOpNotificationPublisher());
 
         // Act
         var result = await handler.Handle(

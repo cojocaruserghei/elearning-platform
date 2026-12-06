@@ -126,6 +126,78 @@ public sealed class CourseSessionRepositoryTests(PostgresFixture fixture)
     }
 
     [Fact]
+    public async Task GetClassroomSummaries_ReturnsTheClassroomOfStartedSessions_AndWhetherTheyHaveChat()
+    {
+        // Arrange (017 data-model.md "Course session list item")
+        var connectionString = await fixture.CreateDatabaseAsync();
+        await using var context = PostgresFixture.CreateDbContext(connectionString);
+        var teacher = AddUser(context, "Ana Teacher");
+        var algebra = AddCourse(context, "Algebra", teacher.Id);
+        var other = AddCourse(context, "Other", teacher.Id);
+
+        var live = AddSession(context, algebra.Id, Now);
+        live.Start(Now);
+        var liveClassroom = LiveClassroom.Create(live.Id, Now);
+        var completed = AddSession(context, algebra.Id, Now.AddHours(-3));
+        completed.Start(Now.AddHours(-3));
+        var completedClassroom = LiveClassroom.Create(completed.Id, Now.AddHours(-3));
+        completedClassroom.Close(Now.AddHours(-2));
+        completed.Complete(Now.AddHours(-2));
+        var scheduled = AddSession(context, algebra.Id, Now.AddDays(1));
+        var otherLive = AddSession(context, other.Id, Now);
+        otherLive.Start(Now);
+        context.LiveClassrooms.AddRange(liveClassroom, completedClassroom, LiveClassroom.Create(otherLive.Id, Now));
+        context.ClassroomMessages.Add(
+            ClassroomMessage.Create(completedClassroom.Id, teacher.Id, "Ana Teacher", "Hello", Now.AddHours(-3)));
+        await context.SaveChangesAsync();
+
+        // Act
+        await using var read = PostgresFixture.CreateDbContext(connectionString);
+        var summaries = await new CourseSessionRepository(read).GetClassroomSummariesAsync(algebra.Id);
+
+        // Assert
+        Assert.Equal(2, summaries.Count);
+        var bySession = summaries.ToDictionary(summary => summary.SessionId);
+        Assert.Equal(liveClassroom.Id, bySession[live.Id].ClassroomId);
+        Assert.False(bySession[live.Id].HasChat);
+        Assert.Equal(completedClassroom.Id, bySession[completed.Id].ClassroomId);
+        Assert.True(bySession[completed.Id].HasChat);
+        Assert.False(bySession.ContainsKey(scheduled.Id));
+    }
+
+    [Fact]
+    public async Task LiveClassroomRepository_GetOpenByCourseId_ReturnsOnlyOpenClassroomsOfTheCourse()
+    {
+        // Arrange (017 research R6)
+        var connectionString = await fixture.CreateDatabaseAsync();
+        await using var context = PostgresFixture.CreateDbContext(connectionString);
+        var teacher = AddUser(context, "Ana Teacher");
+        var algebra = AddCourse(context, "Algebra", teacher.Id);
+        var other = AddCourse(context, "Other", teacher.Id);
+
+        var live = AddSession(context, algebra.Id, Now);
+        live.Start(Now);
+        var open = LiveClassroom.Create(live.Id, Now);
+        var completed = AddSession(context, algebra.Id, Now.AddHours(-3));
+        completed.Start(Now.AddHours(-3));
+        var closed = LiveClassroom.Create(completed.Id, Now.AddHours(-3));
+        closed.Close(Now.AddHours(-2));
+        completed.Complete(Now.AddHours(-2));
+        var otherLive = AddSession(context, other.Id, Now);
+        otherLive.Start(Now);
+        context.LiveClassrooms.AddRange(open, closed, LiveClassroom.Create(otherLive.Id, Now));
+        await context.SaveChangesAsync();
+
+        // Act
+        await using var read = PostgresFixture.CreateDbContext(connectionString);
+        var classrooms = await new LiveClassroomRepository(read).GetOpenByCourseIdAsync(algebra.Id);
+
+        // Assert
+        var only = Assert.Single(classrooms);
+        Assert.Equal(open.Id, only.Id);
+    }
+
+    [Fact]
     public async Task GetForUser_Taught_ReturnsOwnCourses_WithStatusFilterAndLiveClassroom()
     {
         // Arrange
@@ -258,7 +330,9 @@ public sealed class CourseSessionRepositoryTests(PostgresFixture fixture)
             TimeProvider.System,
             new LiveClassroomRepository(context),
             new CourseInvitationRepository(context),
-            new NoOpJobScheduler());
+            new NoOpJobScheduler(),
+            new EnrollmentRepository(context),
+            new NoOpNotificationPublisher());
 
         // Act
         var result = await handler.Handle(new StartCourseSessionCommand(courseId, sessionId), CancellationToken.None);

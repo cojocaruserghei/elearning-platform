@@ -35,7 +35,9 @@ Unchanged. Response: `serverUrl`, `accessToken`, `expiresAt`, `participantId`, `
 
 ## GET /api/classrooms/{classroomId} (existing, 004)
 
-Titles, times, statuses and `isRecording` for the header.
+Titles, times, statuses and `isRecording` for the header. CHANGED (017): also `courseId` (Finish, sharing,
+"Back to course"), `isModerator` and `isCourseTeacher` (an Admin who doesn't teach the course is sent to
+016's watch screen).
 
 ## GET /api/classrooms/{classroomId}/messages (existing, 004, CHANGED item shape)
 

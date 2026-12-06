@@ -73,6 +73,8 @@ public sealed class ClamAvEicarTests(PostgresFixture postgres, RustFsFixture sto
                 new NoNotifier(),
                 context,
                 TimeProvider.System,
+                new ClassroomMessageRepository(context),
+                new NoOpClassroomNotifier(),
                 NullLogger<ScanCourseMaterialJobHandler>.Instance);
 
             await handler.HandleAsync(new ScanCourseMaterialJob(materialId), CancellationToken.None);

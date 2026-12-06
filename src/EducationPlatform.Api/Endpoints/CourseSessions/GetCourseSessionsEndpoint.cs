@@ -51,7 +51,9 @@ public sealed class GetCourseSessionsEndpoint(ISender sender)
                     session.EndsAt,
                     session.Status.ToString(),
                     session.CreatedAt,
-                    session.UpdatedAt))
+                    session.UpdatedAt,
+                    result.ClassroomOf(session.Id)?.ClassroomId,
+                    result.ClassroomOf(session.Id)?.HasChat ?? false))
                 .ToList());
 
         await Send.OkAsync(response, ct);

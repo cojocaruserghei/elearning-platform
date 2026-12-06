@@ -34,6 +34,8 @@ public sealed class ClassroomQueryHandlerTests
         Assert.Same(fixture.Session, result.Session);
         Assert.Equal("Algebra", result.CourseTitle);
         Assert.Equal(asTeacher, result.IsModerator);
+        // 017: only the course's own teacher is its teacher.
+        Assert.Equal(asTeacher, result.IsCourseTeacher);
     }
 
     [Theory]

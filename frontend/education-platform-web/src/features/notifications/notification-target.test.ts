@@ -25,6 +25,11 @@ describe('notificationTarget', () => {
             .toBe('/recordings/r1')
     })
 
+    it('opens the classroom for a SessionStarted notification (017)', () => {
+        expect(notificationTarget({ type: 'SessionStarted', payload: { courseId: 'c1', classroomId: 'r1' } }))
+            .toBe('/classrooms/r1')
+    })
+
     it('has no target for an unknown type', () => {
         expect(notificationTarget({ type: 'SomethingNew', payload: withCourse })).toBeNull()
     })

@@ -27,8 +27,18 @@ public sealed class ClassroomMessageConfiguration
             .IsRequired();
 
         builder.Property(message => message.Content)
-            .HasMaxLength(2000)
+            .HasMaxLength(ClassroomMessage.MaxContentLength)
             .IsRequired();
+
+        // 017 data-model.md ClassroomMessage.SharedMaterialId: a deleted material leaves the message.
+        builder.Property(message => message.SharedMaterialId);
+
+        builder.HasOne<CourseMaterial>()
+            .WithMany()
+            .HasForeignKey(message => message.SharedMaterialId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasIndex(message => message.SharedMaterialId);
 
         builder.Property(message => message.SentAt)
             .HasColumnType("timestamp with time zone")

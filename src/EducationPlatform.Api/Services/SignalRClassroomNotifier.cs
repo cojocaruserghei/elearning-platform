@@ -21,4 +21,13 @@ public sealed class SignalRClassroomNotifier(IHubContext<ClassroomHub> hubContex
         hubContext.Clients
             .Group($"classroom-{classroomId:N}")
             .SendAsync("RecordingStateChanged", new { isRecording }, cancellationToken);
+
+    public Task SharedMaterialUpdatedAsync(
+        Guid classroomId,
+        Guid materialId,
+        string scanStatus,
+        CancellationToken cancellationToken = default) =>
+        hubContext.Clients
+            .Group($"classroom-{classroomId:N}")
+            .SendAsync("SharedMaterialUpdated", new { materialId, scanStatus }, cancellationToken);
 }

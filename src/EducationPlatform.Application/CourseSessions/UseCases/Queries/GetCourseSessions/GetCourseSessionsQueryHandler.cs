@@ -82,6 +82,13 @@ public sealed class GetCourseSessionsQueryHandler(
             courseId,
             cancellationToken);
 
-        return GetCourseSessionsResult.Success(sessions);
+        // 017: Join session and View chat need the classroom of each started session.
+        var classrooms = await courseSessionRepository.GetClassroomSummariesAsync(
+            courseId,
+            cancellationToken);
+
+        return GetCourseSessionsResult.Success(
+            sessions,
+            classrooms.ToDictionary(summary => summary.SessionId));
     }
 }

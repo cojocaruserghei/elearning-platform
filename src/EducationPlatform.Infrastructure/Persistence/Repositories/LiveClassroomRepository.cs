@@ -1,5 +1,6 @@
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
 using EducationPlatform.Domain.Entities;
+using EducationPlatform.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace EducationPlatform.Infrastructure.Persistence.Repositories;
@@ -35,5 +36,17 @@ public sealed class LiveClassroomRepository(
             .FirstOrDefaultAsync(
                 classroom => classroom.Id == classroomId,
                 cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<LiveClassroom>> GetOpenByCourseIdAsync(
+        Guid courseId,
+        CancellationToken cancellationToken = default)
+    {
+        return await dbContext.LiveClassrooms
+            .AsNoTracking()
+            .Where(classroom => classroom.Status == LiveClassroomStatus.Open)
+            .Where(classroom => dbContext.CourseSessions.Any(
+                session => session.Id == classroom.CourseSessionId && session.CourseId == courseId))
+            .ToListAsync(cancellationToken);
     }
 }

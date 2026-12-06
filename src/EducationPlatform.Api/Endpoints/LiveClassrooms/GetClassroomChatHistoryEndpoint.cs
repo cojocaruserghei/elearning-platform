@@ -47,7 +47,10 @@ public sealed class GetClassroomChatHistoryEndpoint(ISender sender)
                         message.SenderId,
                         message.SenderDisplayName,
                         message.Content,
-                        message.SentAt))
+                        message.SentAt,
+                        message.SharedMaterial is { } card
+                            ? new SharedMaterialCardResponse(card.Id, card.FileName, card.ContentType, card.SizeBytes, card.ScanStatus)
+                            : null))
                     .ToList(),
                 result.TotalCount,
                 result.PageNumber,

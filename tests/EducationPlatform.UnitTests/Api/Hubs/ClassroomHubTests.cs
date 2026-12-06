@@ -6,6 +6,7 @@ using EducationPlatform.Application.LiveClassrooms.UseCases.Commands.AllowClassr
 using EducationPlatform.Application.LiveClassrooms.UseCases.Commands.RemoveClassroomParticipant;
 using EducationPlatform.Application.LiveClassrooms.UseCases.Commands.SendClassroomMessage;
 using EducationPlatform.Application.LiveClassrooms.UseCases.Commands.SetParticipantMediaPermission;
+using EducationPlatform.Application.LiveClassrooms.UseCases.Commands.ShareClassroomMaterial;
 using EducationPlatform.Application.LiveClassrooms.UseCases.Queries.GetClassroomMessages;
 using EducationPlatform.Application.LiveClassrooms.UseCases.Queries.GetLiveClassroom;
 using EducationPlatform.Domain.Entities;
@@ -141,6 +142,53 @@ public sealed class ClassroomHubTests
 
         var sent = Assert.Single(clients.To($"group:{GroupName}", "MessageReceived"));
         Assert.Same(message, sent.Arguments[0]);
+    }
+
+    // 017 contracts/classroom-hub.md ShareMaterial.
+    [Fact]
+    public async Task ShareMaterial_Succeeds_BroadcastsTheMessageToTheGroup()
+    {
+        var context = await ConnectAsync(teacherId, "Teacher");
+        var materialId = Guid.NewGuid();
+        var message = new ClassroomChatMessage(
+            Guid.NewGuid(),
+            teacherId,
+            "Tina Teacher",
+            "Slides",
+            Now,
+            new SharedMaterialCard(materialId, "slides.pdf", "application/pdf", 1024, "Clean"));
+        sender
+            .Setup(s => s.Send(
+                It.Is<ShareClassroomMaterialCommand>(command =>
+                    command.ClassroomId == classroom.Id && command.MaterialId == materialId && command.Content == "Slides"),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ShareClassroomMaterialResult.Success(message));
+
+        await NewHub(context, teacherId).ShareMaterial(materialId, "Slides");
+
+        var sent = Assert.Single(clients.To($"group:{GroupName}", "MessageReceived"));
+        Assert.Same(message, sent.Arguments[0]);
+    }
+
+    [Theory]
+    [InlineData(ShareClassroomMaterialError.Forbidden, "Only the course's teacher can share documents.")]
+    [InlineData(ShareClassroomMaterialError.ClassroomClosed, "The classroom is closed.")]
+    [InlineData(ShareClassroomMaterialError.MaterialNotFound, "The document was not found.")]
+    [InlineData(ShareClassroomMaterialError.MaterialInOtherCourse, "The document belongs to another course.")]
+    [InlineData(ShareClassroomMaterialError.MaterialRejected, "The document was rejected.")]
+    [InlineData(ShareClassroomMaterialError.MaterialNotReady, "The document is still being checked. Share it when it's ready.")]
+    [InlineData(ShareClassroomMaterialError.MessageTooLong, "The message is too long.")]
+    public async Task ShareMaterial_Refused_ThrowsTheContractMessage(ShareClassroomMaterialError error, string expected)
+    {
+        var context = await ConnectAsync(teacherId, "Teacher");
+        sender
+            .Setup(s => s.Send(It.IsAny<ShareClassroomMaterialCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ShareClassroomMaterialResult.Failure(error));
+
+        var exception = await Assert.ThrowsAsync<HubException>(() => NewHub(context, teacherId).ShareMaterial(Guid.NewGuid(), null));
+
+        Assert.Equal(expected, exception.Message);
+        Assert.Empty(clients.To($"group:{GroupName}", "MessageReceived"));
     }
 
     [Fact]

@@ -9,6 +9,7 @@ import type {
     MaterialAddedPayload,
     RecordingAvailablePayload,
     SessionChangedPayload,
+    SessionStartedPayload,
 } from './types'
 
 /** What a notification says. Every part is plain text, never HTML (research R4). */
@@ -118,6 +119,15 @@ function describe(
             return {
                 title: t('notifications.types.InvitationReceived.title', { course: text(payload.courseTitle) }),
                 body: t('notifications.types.InvitationReceived.body', { name: text(payload.invitedByName) }),
+            }
+        }
+        case 'SessionStarted': {
+            const payload = notification.payload as unknown as SessionStartedPayload
+            return {
+                title: t('notifications.types.SessionStarted.title', {
+                    session: text(payload.sessionTitle),
+                    course: text(payload.courseTitle),
+                }),
             }
         }
         default:

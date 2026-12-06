@@ -1,10 +1,12 @@
 /**
- * Where Join goes for a Live session (010 research R8). The classroom page doesn't exist yet (004 Gap 12),
- * so this returns null and Join stays hidden. When 004's frontend adds its route, change this one function
- * to return `/classrooms/${liveClassroomId}`.
+ * Where Join goes for a Live session (010 research R8). 017 added the classroom page, so Join now shows
+ * on the Schedule for everyone it was already planned for.
  */
-export function classroomPath(liveClassroomId: string): string | null {
-    void liveClassroomId
+export function classroomPath(liveClassroomId: string): string {
+    return `/classrooms/${liveClassroomId}`
+}
 
-    return null
+/** The read-only chat of a finished session (017 FR-011a). */
+export function classroomChatPath(classroomId: string): string {
+    return `/classrooms/${classroomId}/chat`
 }

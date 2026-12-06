@@ -28,6 +28,11 @@ export function notificationTarget(notification: Pick<AppNotification, 'type' | 
             return course('faq')
         case 'InvitationReceived':
             return '/invitations'
+        case 'SessionStarted':
+            // 017: the classroom; after the session ended it says so and links to the course.
+            return typeof notification.payload.classroomId === 'string'
+                ? `/classrooms/${notification.payload.classroomId}`
+                : course('sessions')
         default:
             return null
     }

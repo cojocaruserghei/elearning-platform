@@ -5,6 +5,9 @@ import type { TokenResponse } from '../features/auth/types'
 const API_BASE_URL =
     import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5000'
 
+/** The API origin, for clients that don't go through `request` (the classroom hub, 017). */
+export const apiBaseUrl: string = API_BASE_URL
+
 interface ApiRequestOptions extends Omit<RequestInit, 'body'> {
     body?: unknown
 }

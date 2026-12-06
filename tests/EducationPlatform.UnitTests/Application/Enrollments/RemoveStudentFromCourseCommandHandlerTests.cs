@@ -2,6 +2,7 @@ using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.Enrollments.Interfaces;
 using EducationPlatform.Application.Enrollments.UseCases.Commands.RemoveStudentFromCourse;
+using EducationPlatform.Application.LiveClassrooms.Interfaces;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Domain.Enums;
 using Moq;
@@ -19,6 +20,7 @@ public sealed class RemoveStudentFromCourseCommandHandlerTests
     private readonly Mock<ICourseRepository> courseRepository = new();
     private readonly Mock<IEnrollmentRepository> enrollmentRepository = new();
     private readonly Mock<IUnitOfWork> unitOfWork = new();
+    private readonly Mock<ICourseClassroomEvictor> classroomEvictor = new();
 
     [Fact]
     public async Task Handle_OwningTeacher_WithdrawsAndBlocks()
@@ -37,6 +39,10 @@ public sealed class RemoveStudentFromCourseCommandHandlerTests
         Assert.Equal(Now, enrollment.WithdrawnAt);
         Assert.Equal(teacherId, enrollment.RemovedBy);
         VerifySaved(Times.Once());
+        // 017 research R6.
+        classroomEvictor.Verify(
+            x => x.EvictStudentAsync(course.Id, studentId, It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     [Fact]
@@ -161,6 +167,7 @@ public sealed class RemoveStudentFromCourseCommandHandlerTests
         Assert.Equal(RemoveStudentFromCourseError.AlreadyWithdrawn, result.Error);
         Assert.False(enrollment.IsBlocked);
         VerifySaved(Times.Never());
+        classroomEvictor.VerifyNoOtherCalls();
     }
 
     private Task<RemoveStudentFromCourseResult> Handle(Guid courseId) =>
@@ -169,7 +176,8 @@ public sealed class RemoveStudentFromCourseCommandHandlerTests
                 courseRepository.Object,
                 enrollmentRepository.Object,
                 unitOfWork.Object,
-                new FixedTimeProvider(Now))
+                new FixedTimeProvider(Now),
+                classroomEvictor.Object)
             .Handle(new RemoveStudentFromCourseCommand(courseId, studentId), CancellationToken.None);
 
     private void AuthenticateAs(Guid userId, string role)

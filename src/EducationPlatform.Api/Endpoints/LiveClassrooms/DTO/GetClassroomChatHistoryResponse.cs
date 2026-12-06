@@ -12,4 +12,13 @@ public sealed record ClassroomChatMessageResponse(
     Guid SenderId,
     string SenderDisplayName,
     string Content,
-    DateTimeOffset SentAt);
+    DateTimeOffset SentAt,
+    SharedMaterialCardResponse? SharedMaterial = null);
+
+/// <summary>017 contracts/sessions-and-chat-api.md: the shared document of a message.</summary>
+public sealed record SharedMaterialCardResponse(
+    Guid Id,
+    string FileName,
+    string ContentType,
+    long SizeBytes,
+    string ScanStatus);

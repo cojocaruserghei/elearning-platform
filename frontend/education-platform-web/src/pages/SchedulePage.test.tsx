@@ -109,7 +109,8 @@ describe('SchedulePage', () => {
         expect(within(taught).getByText('Teaching')).toBeInTheDocument()
         expect(within(attended).queryByText('Teaching')).not.toBeInTheDocument()
         expect(within(live).getByText('Live')).toBeInTheDocument()
-        expect(screen.queryByRole('link', { name: 'Join' })).not.toBeInTheDocument()
+        // 017 research R3: the classroom page exists, so Join opens it.
+        expect(screen.getByRole('link', { name: 'Join' })).toHaveAttribute('href', '/classrooms/room-1')
         expect(screen.queryByRole('button', { name: /Finished/ })).not.toBeInTheDocument()
         expect(screen.getByText(/Times in Europe\/Chisinau/)).toBeInTheDocument()
         // Week from Sunday 6 December for English, one day before as the request start.

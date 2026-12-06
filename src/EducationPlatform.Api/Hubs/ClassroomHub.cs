@@ -6,6 +6,7 @@ using EducationPlatform.Application.LiveClassrooms.UseCases.Commands.AllowClassr
 using EducationPlatform.Application.LiveClassrooms.UseCases.Commands.RemoveClassroomParticipant;
 using EducationPlatform.Application.LiveClassrooms.UseCases.Commands.SendClassroomMessage;
 using EducationPlatform.Application.LiveClassrooms.UseCases.Commands.SetParticipantMediaPermission;
+using EducationPlatform.Application.LiveClassrooms.UseCases.Commands.ShareClassroomMaterial;
 using EducationPlatform.Application.LiveClassrooms.UseCases.Queries.GetClassroomMessages;
 using EducationPlatform.Application.LiveClassrooms.UseCases.Queries.GetLiveClassroom;
 using EducationPlatform.Domain.Enums;
@@ -161,6 +162,39 @@ public sealed class ClassroomHub(
             result.Message,
             Context.ConnectionAborted);
     }
+
+    /// <summary>The course's teacher shares a course material in the chat (017 contracts/classroom-hub.md).</summary>
+    public async Task ShareMaterial(Guid materialId, string? content)
+    {
+        var connection = RequireConnection();
+
+        var result = await sender.Send(
+            new ShareClassroomMaterialCommand(connection.ClassroomId, materialId, content),
+            Context.ConnectionAborted);
+
+        if (!result.Succeeded)
+        {
+            throw new HubException(ShareMaterialErrorMessage(result.Error));
+        }
+
+        await Clients.Group(GetGroupName(connection.ClassroomId)).SendAsync(
+            "MessageReceived",
+            result.Message,
+            Context.ConnectionAborted);
+    }
+
+    private static string ShareMaterialErrorMessage(ShareClassroomMaterialError? error) => error switch
+    {
+        ShareClassroomMaterialError.Forbidden => "Only the course's teacher can share documents.",
+        ShareClassroomMaterialError.NotFound => "The classroom was not found.",
+        ShareClassroomMaterialError.ClassroomClosed => "The classroom is closed.",
+        ShareClassroomMaterialError.MaterialNotFound => "The document was not found.",
+        ShareClassroomMaterialError.MaterialInOtherCourse => "The document belongs to another course.",
+        ShareClassroomMaterialError.MaterialRejected => "The document was rejected.",
+        ShareClassroomMaterialError.MaterialNotReady => "The document is still being checked. Share it when it's ready.",
+        ShareClassroomMaterialError.MessageTooLong => "The message is too long.",
+        _ => "Unable to share the document."
+    };
 
     public async Task RaiseHand()
     {

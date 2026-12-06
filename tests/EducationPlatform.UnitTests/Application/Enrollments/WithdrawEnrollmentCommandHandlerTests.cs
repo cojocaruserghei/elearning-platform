@@ -2,6 +2,7 @@ using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.Enrollments.Interfaces;
 using EducationPlatform.Application.Enrollments.UseCases.Commands.WithdrawEnrollment;
+using EducationPlatform.Application.LiveClassrooms.Interfaces;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Domain.Enums;
 using Moq;
@@ -14,6 +15,7 @@ public sealed class WithdrawEnrollmentCommandHandlerTests
     private readonly Mock<ICourseRepository> _courseRepository = new();
     private readonly Mock<IEnrollmentRepository> _enrollmentRepository = new();
     private readonly Mock<IUnitOfWork> _unitOfWork = new();
+    private readonly Mock<ICourseClassroomEvictor> _classroomEvictor = new();
     private readonly FixedTimeProvider _timeProvider;
     private readonly WithdrawEnrollmentCommandHandler _handler;
 
@@ -37,7 +39,50 @@ public sealed class WithdrawEnrollmentCommandHandlerTests
             _courseRepository.Object,
             _enrollmentRepository.Object,
             _unitOfWork.Object,
-            _timeProvider);
+            _timeProvider,
+            _classroomEvictor.Object);
+    }
+
+    [Fact]
+    public async Task Handle_Withdrawn_EvictsFromOpenClassroomsAfterTheSave()
+    {
+        // Arrange (017 research R6)
+        var enrollment = Enrollment.Create(CourseId, StudentId, Now.AddDays(-5));
+        var calls = new List<string>();
+        SetupAuthenticatedStudent();
+        SetupEnrollment(enrollment);
+        _unitOfWork
+            .Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => calls.Add("save"))
+            .ReturnsAsync(1);
+        _classroomEvictor
+            .Setup(x => x.EvictStudentAsync(CourseId, StudentId, It.IsAny<CancellationToken>()))
+            .Callback(() => calls.Add("evict"))
+            .Returns(Task.CompletedTask);
+
+        // Act
+        var result = await _handler.Handle(new WithdrawEnrollmentCommand(CourseId), CancellationToken.None);
+
+        // Assert
+        Assert.True(result.Succeeded);
+        Assert.Equal(["save", "evict"], calls);
+    }
+
+    [Fact]
+    public async Task Handle_AlreadyWithdrawn_EvictsNoOne()
+    {
+        // Arrange
+        var enrollment = Enrollment.Create(CourseId, StudentId, Now.AddDays(-5));
+        enrollment.Withdraw(Now.AddDays(-1));
+        SetupAuthenticatedStudent();
+        SetupEnrollment(enrollment);
+
+        // Act
+        var result = await _handler.Handle(new WithdrawEnrollmentCommand(CourseId), CancellationToken.None);
+
+        // Assert
+        Assert.False(result.Succeeded);
+        _classroomEvictor.VerifyNoOtherCalls();
     }
 
     [Fact]

@@ -436,7 +436,11 @@
       "outsideStartWindow": "O sesiune poate fi pornită de la 15 minute înainte de început până la sfârșit.",
       "overlap": "Profesorul are deja o sesiune în acest interval.",
       "conflict": "Sesiunea s-a schimbat între timp. Reîncarcă și încearcă din nou."
-    }
+    },
+    "join": "Intrați în sesiune",
+    "joinSession": "Intrați în sesiunea {{title}}",
+    "viewChat": "Vedeți chatul",
+    "viewChatOf": "Vedeți chatul sesiunii {{title}}"
   },
   "roster": {
     "total_one": "{{count}} student",
@@ -523,6 +527,9 @@
       "InvitationReceived": {
         "title": "Invitație la {{course}}",
         "body": "De la {{name}}"
+      },
+      "SessionStarted": {
+        "title": "{{session}} din {{course}} este în direct"
       }
     }
   },
@@ -916,6 +923,128 @@
       "back": "Înapoi la lecții live",
       "stage": "Video",
       "screenOf": "{{name}} (ecran)"
+    }
+  },
+  "classroom": {
+    "states": {
+      "connecting": "Conectare la sala de clasă…",
+      "reconnecting": "Reconectare…",
+      "lost": "Conexiunea s-a pierdut. Verificați conexiunea și încercați din nou.",
+      "ended": "Această sesiune s-a încheiat.",
+      "removed": "Ați fost eliminat din această sesiune.",
+      "otherTab": "V-ați alăturat acestei sesiuni dintr-o altă filă.",
+      "noAccess": "Nu aveți acces la această sală de clasă.",
+      "notFound": "Această sală de clasă nu există.",
+      "backToCourse": "Înapoi la curs",
+      "useThisTab": "Folosiți această filă"
+    },
+    "prejoin": {
+      "title": "Pregătiți-vă",
+      "camera": "Cameră",
+      "microphone": "Microfon",
+      "defaultDevice": "Dispozitivul implicit",
+      "level": "Nivelul microfonului",
+      "enter": "Intrați în sală",
+      "opening": "Se pornește camera…",
+      "noPreview": "Nu există previzualizare",
+      "cameraIsOff": "Camera dvs. este oprită",
+      "denied": "Browserul a blocat camera sau microfonul. Permiteți accesul din bara de adrese, apoi încercați din nou.",
+      "busy": "Camera sau microfonul este folosit de altă aplicație. Închideți-o, apoi încercați din nou.",
+      "missing": "Nu s-a găsit nicio cameră sau microfon. Puteți intra totuși și folosi chatul.",
+      "studentHint": "Până când profesorul vă permite, puteți urmări, asculta și scrie în chat."
+    },
+    "controls": {
+      "label": "Comenzile sălii",
+      "cameraOn": "Porniți camera",
+      "cameraOff": "Opriți camera",
+      "microphoneOn": "Porniți microfonul",
+      "microphoneOff": "Opriți microfonul",
+      "screenShare": "Partajați ecranul",
+      "stopScreenShare": "Opriți partajarea ecranului",
+      "raiseHand": "Ridicați mâna",
+      "lowerHand": "Coborâți mâna",
+      "chat": "Chat",
+      "participants": "Participanți",
+      "leave": "Ieșiți",
+      "closePanel": "Închideți panoul",
+      "turnOnSound": "Porniți sunetul",
+      "askTeacher": "Rugați profesorul să vă permită camera și microfonul."
+    },
+    "header": {
+      "rec": "REC",
+      "recordingHint": "Această sesiune se înregistrează",
+      "participants_one": "{{count}} participant",
+      "participants_few": "{{count}} participanți",
+      "participants_other": "{{count}} de participanți"
+    },
+    "stage": {
+      "label": "Video",
+      "screenOf": "{{name}} (ecran)",
+      "you": "{{name}} (dvs.)",
+      "muted": "Microfon oprit",
+      "pages": "Paginile video",
+      "previous": "Pagina anterioară",
+      "next": "Pagina următoare",
+      "page": "Pagina {{page}} din {{total}}"
+    },
+    "chat": {
+      "title": "Chat",
+      "empty": "Încă nu există mesaje.",
+      "placeholder": "Scrieți un mesaj",
+      "send": "Trimiteți",
+      "newMessages": "Mesaje noi",
+      "closed": "Sesiunea s-a încheiat. Chatul poate fi doar citit.",
+      "failed": "Mesajul nu a fost trimis. Încercați din nou.",
+      "notConnected": "Nu sunteți conectat. Așteptați puțin și încercați din nou."
+    },
+    "chatPage": {
+      "title": "Chat: {{session}}",
+      "pages": "Paginile chatului",
+      "earlier": "Mai vechi",
+      "later": "Mai noi"
+    },
+    "attachment": {
+      "checking": "Se verifică…",
+      "download": "Descărcați",
+      "downloadFile": "Descărcați {{name}}",
+      "downloadFailed": "Descărcarea nu a pornit. Încercați din nou.",
+      "rejected": "Respins",
+      "gone": "Fișierul nu mai este disponibil"
+    },
+    "share": {
+      "open": "Partajați un document",
+      "title": "Partajați un document",
+      "uploadTab": "Încărcați un fișier",
+      "materialsTab": "Materialele cursului",
+      "chooseFile": "Fișier",
+      "fileRules": "PDF, Word, Excel, PowerPoint sau imagini, până la 25 MB.",
+      "uploading": "Se încarcă",
+      "search": "Căutați materiale",
+      "noMaterials": "Încă nu există materiale verificate.",
+      "message": "Mesaj (opțional)",
+      "submit": "Partajați",
+      "sharing": "Se partajează…",
+      "failed": "Documentul nu a fost partajat. Încercați din nou.",
+      "rejected": "{{name}} a fost respins de verificarea de securitate și nu este disponibil."
+    },
+    "participants": {
+      "title_one": "Participanți ({{count}})",
+      "title_few": "Participanți ({{count}})",
+      "title_other": "Participanți ({{count}})",
+      "empty": "Încă nu mai este nimeni aici.",
+      "handRaised": "Mână ridicată",
+      "publishing": "Cameră sau microfon pornit",
+      "allow": "Permiteți",
+      "allowFor": "Permiteți-i lui {{name}} camera și microfonul",
+      "stop": "Opriți",
+      "stopFor": "Opriți camera și microfonul lui {{name}}",
+      "lowerHand": "Coborâți mâna",
+      "lowerHandFor": "Coborâți mâna lui {{name}}",
+      "remove": "Eliminați",
+      "removeFor": "Eliminați-l pe {{name}}",
+      "removeTitle": "Eliminați participantul?",
+      "removeMessage": "{{name}} va părăsi sesiunea și va putea reveni doar dacă îi permiteți.",
+      "failed": "Acțiunea nu a reușit. Încercați din nou."
     }
   }
 }

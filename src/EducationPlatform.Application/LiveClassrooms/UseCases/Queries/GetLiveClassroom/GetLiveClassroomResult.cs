@@ -9,15 +9,17 @@ public sealed record GetLiveClassroomResult(
     CourseSession? Session,
     string? CourseTitle,
     bool IsModerator = false,
-    bool IsRecording = false)
+    bool IsRecording = false,
+    bool IsCourseTeacher = false)
 {
     public static GetLiveClassroomResult Success(
         LiveClassroom classroom,
         CourseSession session,
         string courseTitle,
         bool isModerator = false,
-        bool isRecording = false)
-        => new(true, null, classroom, session, courseTitle, isModerator, isRecording);
+        bool isRecording = false,
+        bool isCourseTeacher = false)
+        => new(true, null, classroom, session, courseTitle, isModerator, isRecording, isCourseTeacher);
 
     public static GetLiveClassroomResult Failure(
         GetLiveClassroomError error)

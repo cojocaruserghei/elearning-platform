@@ -2,7 +2,7 @@ namespace EducationPlatform.Domain.Enums;
 
 /// <summary>
 /// The kinds of in-app notification (spec 011 data-model.md). The numbers are stored: never renumber.
-/// Types 5–9 are raised by later features (012, 013, 008).
+/// Types 5–9 are raised by later features (012, 013, 008); 10 by 017.
 /// </summary>
 public enum NotificationType
 {
@@ -14,5 +14,8 @@ public enum NotificationType
     FaqUpdated = 6,
     MaterialRejected = 7,
     RecordingAvailable = 8,
-    InvitationReceived = 9
+    InvitationReceived = 9,
+
+    /// <summary>017: a session of the course went live. In-app only, never emailed.</summary>
+    SessionStarted = 10
 }

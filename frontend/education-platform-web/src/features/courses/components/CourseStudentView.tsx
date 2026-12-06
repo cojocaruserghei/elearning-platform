@@ -5,6 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { MarkdownContent } from '../../../components/ui/MarkdownContent'
 import { StatusBadge } from '../../../components/ui/StatusBadge'
 import { formatSessionTime, formatTimeOfDay } from '../../../lib/date-time'
+import { SessionClassroomLink } from '../../course-sessions/components/SessionClassroomLink'
 import { useCourseSessions } from '../../course-sessions/hooks/use-course-sessions'
 import { useMyCourseEnrollment } from '../../enrollments/hooks/use-my-course-enrollment'
 import { FaqSection } from '../../faq/components/FaqSection'
@@ -64,7 +65,11 @@ export function CourseStudentView({ course }: { course: Course }) {
                                         {formatSessionTime(session.startsAt, i18n.language)} – {formatTimeOfDay(session.endsAt, i18n.language)}
                                     </p>
                                 </div>
-                                <StatusBadge status={session.status} />
+                                <div className="flex items-center gap-2">
+                                    {/* 017 FR-016: Active students only. */}
+                                    {enrolled && <SessionClassroomLink session={session} />}
+                                    <StatusBadge status={session.status} />
+                                </div>
                             </li>
                         ))}
                     </ul>

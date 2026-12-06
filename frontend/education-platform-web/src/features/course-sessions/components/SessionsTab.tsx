@@ -14,6 +14,7 @@ import { useSessionCommand } from '../hooks/use-course-session-mutations'
 import { getSessionActions, type SessionAction } from '../session-actions'
 import type { CourseSession } from '../types'
 import { SessionChangeDialog } from './SessionChangeDialog'
+import { SessionClassroomLink } from './SessionClassroomLink'
 import { SessionForm } from './SessionForm'
 
 const problemActions: Record<SessionAction | 'plan', ProblemAction> = {
@@ -150,8 +151,9 @@ export function SessionsTab({ courseId, courseStatus, onDirtyChange }: SessionsT
                                         </p>
                                     </div>
 
-                                    {actions.length > 0 && !editing && (
+                                    {!editing && (actions.length > 0 || session.classroomId) && (
                                         <div className="flex flex-wrap gap-2">
+                                            <SessionClassroomLink session={session} />
                                             {actions.map(action => actionButton(session, action))}
                                         </div>
                                     )}

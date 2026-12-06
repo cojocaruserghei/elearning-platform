@@ -2,6 +2,7 @@ using EducationPlatform.Application.Common.Exceptions;
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.Courses.Materials.Jobs;
+using EducationPlatform.Application.LiveClassrooms.Interfaces;
 using EducationPlatform.Application.Notifications.Interfaces;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Domain.Enums;
@@ -20,6 +21,8 @@ public sealed class ScanCourseMaterialJobHandlerTests
     private readonly Mock<IMalwareScanner> scanner = new();
     private readonly Mock<ICourseContentNotifier> notifier = new();
     private readonly RecordingJobScheduler jobs = new();
+    private readonly Mock<IClassroomMessageRepository> classroomMessages = new();
+    private readonly Mock<IClassroomNotifier> classroomNotifier = new();
     private readonly CourseMaterial material;
 
     public ScanCourseMaterialJobHandlerTests()
@@ -29,6 +32,57 @@ public sealed class ScanCourseMaterialJobHandlerTests
         storage
             .Setup(x => x.OpenReadAsync(material.StorageKey, It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => new MemoryStream(FileSamples.Pdf()));
+        classroomMessages
+            .Setup(x => x.GetOpenClassroomIdsSharingAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+    }
+
+    // 017 research R4: the cards in open classrooms follow the scan.
+    [Theory]
+    [InlineData(true, "Clean")]
+    [InlineData(false, "Infected")]
+    public async Task Scanned_TellsEachOpenClassroomThatSharedIt(bool clean, string status)
+    {
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+        classroomMessages
+            .Setup(x => x.GetOpenClassroomIdsSharingAsync(material.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([first, second]);
+        scanner
+            .Setup(x => x.ScanAsync(It.IsAny<Stream>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(clean ? ScanResult.Clean : ScanResult.Infected("Win.Test.EICAR_HDB-1"));
+
+        await Handle();
+
+        classroomNotifier.Verify(x => x.SharedMaterialUpdatedAsync(first, material.Id, status, It.IsAny<CancellationToken>()), Times.Once);
+        classroomNotifier.Verify(x => x.SharedMaterialUpdatedAsync(second, material.Id, status, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Scanned_NotSharedInAnyOpenClassroom_TellsNoClassroom()
+    {
+        scanner.Setup(x => x.ScanAsync(It.IsAny<Stream>(), It.IsAny<CancellationToken>())).ReturnsAsync(ScanResult.Clean);
+
+        await Handle();
+
+        classroomNotifier.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Scanned_HubUnavailable_StillSucceeds()
+    {
+        classroomMessages
+            .Setup(x => x.GetOpenClassroomIdsSharingAsync(material.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([Guid.NewGuid()]);
+        classroomNotifier
+            .Setup(x => x.SharedMaterialUpdatedAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Hub unavailable"));
+        scanner.Setup(x => x.ScanAsync(It.IsAny<Stream>(), It.IsAny<CancellationToken>())).ReturnsAsync(ScanResult.Clean);
+
+        await Handle();
+
+        Assert.Equal(ScanStatus.Clean, material.ScanStatus);
+        kit.VerifySaved();
     }
 
     [Fact]
@@ -121,5 +175,7 @@ public sealed class ScanCourseMaterialJobHandlerTests
             notifier.Object,
             kit.UnitOfWork.Object,
             kit.Time,
+            classroomMessages.Object,
+            classroomNotifier.Object,
             NullLogger<ScanCourseMaterialJobHandler>.Instance);
 }

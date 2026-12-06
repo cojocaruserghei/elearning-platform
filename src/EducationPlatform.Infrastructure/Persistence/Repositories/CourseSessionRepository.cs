@@ -32,6 +32,22 @@ public sealed class CourseSessionRepository(
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<SessionClassroomSummary>> GetClassroomSummariesAsync(
+        Guid courseId,
+        CancellationToken cancellationToken = default)
+    {
+        return await (
+                from session in dbContext.CourseSessions
+                join classroom in dbContext.LiveClassrooms on session.Id equals classroom.CourseSessionId
+                where session.CourseId == courseId
+                select new SessionClassroomSummary(
+                    session.Id,
+                    classroom.Id,
+                    dbContext.ClassroomMessages.Any(message => message.ClassroomId == classroom.Id)))
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<CourseSession>> GetByCourseForUpdateAsync(
         Guid courseId,
         CancellationToken cancellationToken = default)

@@ -14,4 +14,11 @@ public interface IClassroomNotifier
         Guid classroomId,
         bool isRecording,
         CancellationToken cancellationToken = default);
+
+    /// <summary>A document shared in the classroom got its scan result (017 research R4).</summary>
+    Task SharedMaterialUpdatedAsync(
+        Guid classroomId,
+        Guid materialId,
+        string scanStatus,
+        CancellationToken cancellationToken = default);
 }

@@ -2,6 +2,7 @@
 using System.Text.Json;
 using EducationPlatform.Api.Endpoints.CourseSessions;
 using EducationPlatform.Api.Endpoints.CourseSessions.DTO;
+using EducationPlatform.Application.CourseSessions.Models;
 using EducationPlatform.Application.CourseSessions.UseCases.Queries.GetCourseSessions;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Domain.Enums;
@@ -42,13 +43,19 @@ public sealed class GetCourseSessionsEndpointTests
         };
 
         var sender = new Mock<ISender>();
+        var classroomId = Guid.NewGuid();
 
         sender
             .Setup(x => x.Send(
                 It.Is<GetCourseSessionsQuery>(
                     query => query.CourseId == courseId),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(GetCourseSessionsResult.Success(sessions));
+            .ReturnsAsync(GetCourseSessionsResult.Success(
+                sessions,
+                new Dictionary<Guid, SessionClassroomSummary>
+                {
+                    [sessions[0].Id] = new(sessions[0].Id, classroomId, HasChat: true)
+                }));
 
         var endpoint = Factory.Create<GetCourseSessionsEndpoint>(
             sender.Object);
@@ -82,10 +89,15 @@ public sealed class GetCourseSessionsEndpointTests
         Assert.Equal("Introduction to C#", first.Title);
         Assert.Equal("First lesson", first.Description);
         Assert.Equal(CourseSessionStatus.Scheduled.ToString(), first.Status);
+        // 017 contracts/sessions-and-chat-api.md.
+        Assert.Equal(classroomId, first.ClassroomId);
+        Assert.True(first.HasChat);
 
         var second = response.Sessions[1];
         Assert.Equal(sessions[1].Id, second.Id);
         Assert.Equal("Advanced C#", second.Title);
+        Assert.Null(second.ClassroomId);
+        Assert.False(second.HasChat);
 
         sender.Verify(
             x => x.Send(

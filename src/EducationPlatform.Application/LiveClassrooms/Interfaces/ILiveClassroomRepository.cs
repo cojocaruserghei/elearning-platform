@@ -15,4 +15,9 @@ public interface ILiveClassroomRepository
     Task<LiveClassroom?> GetByIdAsync(
         Guid classroomId,
         CancellationToken cancellationToken = default);
+
+    /// <summary>The Open classrooms of the course's sessions (017 research R6).</summary>
+    Task<IReadOnlyList<LiveClassroom>> GetOpenByCourseIdAsync(
+        Guid courseId,
+        CancellationToken cancellationToken = default);
 }

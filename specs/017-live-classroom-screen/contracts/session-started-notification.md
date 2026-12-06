@@ -3,7 +3,7 @@
 - **Type**: `SessionStarted` (value 10), in-app only, never emailed.
 - **Recipients**: every student with an Active enrollment in the course when the session starts.
 - **When**: in the same save as the start (`StartCourseSessionCommandHandler`).
-- **Dedup key**: `session-started:<sessionId>`.
+- **Dedup key**: `session-started:<sessionId>:<userId>` (the dedup index is unique across all users).
 - **Payload**:
 
 ```json

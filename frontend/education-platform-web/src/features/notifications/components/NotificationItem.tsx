@@ -1,4 +1,4 @@
-import { Bell, BookOpen, CalendarClock, CalendarPlus, CalendarX, CircleAlert, FileText, Mail, Video } from 'lucide-react'
+import { Bell, BookOpen, CalendarClock, CalendarPlus, CalendarX, CircleAlert, FileText, Mail, Radio, Video } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
@@ -16,6 +16,7 @@ const icons: Record<string, LucideIcon> = {
     MaterialRejected: CircleAlert,
     RecordingAvailable: Video,
     InvitationReceived: Mail,
+    SessionStarted: Radio,
 }
 
 interface NotificationItemProps {

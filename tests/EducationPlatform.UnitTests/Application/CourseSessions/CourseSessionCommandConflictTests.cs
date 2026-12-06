@@ -9,6 +9,7 @@ using EducationPlatform.Application.CourseSessions.UseCases.Commands.RescheduleC
 using EducationPlatform.Application.CourseSessions.UseCases.Commands.StartCourseSession;
 using EducationPlatform.Application.CourseSessions.UseCases.Commands.UpdateCourseSessionDetails;
 using EducationPlatform.Application.Courses.Interfaces;
+using EducationPlatform.Application.Enrollments.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
 using EducationPlatform.Application.Notifications.Interfaces;
 using EducationPlatform.Domain.Entities;
@@ -263,7 +264,9 @@ public sealed class CourseSessionCommandConflictTests
             timeProvider,
             classroomRepository.Object,
             invitationRepository.Object,
-            jobScheduler.Object);
+            jobScheduler.Object,
+            Mock.Of<IEnrollmentRepository>(x => x.GetActiveStudentIdsAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()) == Task.FromResult<IReadOnlyList<Guid>>(Array.Empty<Guid>())),
+            Mock.Of<EducationPlatform.Application.Notifications.Interfaces.INotificationPublisher>());
 
     private CompleteCourseSessionCommandHandler CreateCompleteHandler() =>
         new(

@@ -4,11 +4,15 @@ using EducationPlatform.Application.Common.Jobs;
 using EducationPlatform.Application.CourseInvitations.Interfaces;
 using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
+using EducationPlatform.Application.Enrollments.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
+using EducationPlatform.Application.Notifications;
+using EducationPlatform.Application.Notifications.Payloads;
 using EducationPlatform.Application.Recordings.Jobs.StartSessionRecording;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Domain.Enums;
 using MediatR;
+using INotificationPublisher = EducationPlatform.Application.Notifications.Interfaces.INotificationPublisher;
 
 namespace EducationPlatform.Application.CourseSessions.UseCases.Commands.StartCourseSession;
 
@@ -20,7 +24,9 @@ public sealed class StartCourseSessionCommandHandler(
     TimeProvider timeProvider,
     ILiveClassroomRepository liveClassroomRepository,
     ICourseInvitationRepository invitationRepository,
-    IJobScheduler jobScheduler)
+    IJobScheduler jobScheduler,
+    IEnrollmentRepository enrollmentRepository,
+    INotificationPublisher notificationPublisher)
     : IRequestHandler<StartCourseSessionCommand, StartCourseSessionResult>
 {
     public async Task<StartCourseSessionResult> Handle(
@@ -108,6 +114,27 @@ public sealed class StartCourseSessionCommandHandler(
                      cancellationToken))
         {
             invitation.Expire(now);
+        }
+
+        // 017 FR-016a: "is live" to the Active students, in-app only, in the same save.
+        var students = await enrollmentRepository.GetActiveStudentIdsAsync(course.Id, cancellationToken);
+
+        if (students.Count > 0)
+        {
+            var payload = new SessionStartedPayload(
+                course.Id,
+                course.Title,
+                session.Id,
+                session.Title,
+                classroom.Id);
+
+            await notificationPublisher.PublishAsync(
+                new NotificationRequest(
+                    NotificationType.SessionStarted,
+                    students,
+                    payload,
+                    DedupKey: recipient => SessionStartedPayload.DedupKey(session.Id, recipient.UserId)),
+                cancellationToken);
         }
 
         // 013 FR-001: handed to the job storage only after the save below succeeds.
