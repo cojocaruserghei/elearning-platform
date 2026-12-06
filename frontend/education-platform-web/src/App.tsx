@@ -18,6 +18,7 @@ import { UnsubscribePage } from './pages/UnsubscribePage'
 import { MyInvitationsPage } from './pages/MyInvitationsPage'
 
 import { RoleProtectedRoute } from './features/auth/components/RoleProtectedRoute'
+import { SchedulePage } from './pages/SchedulePage'
 
 function PlaceholderPage({ title }: { title: string }) {
     return (
@@ -79,7 +80,7 @@ function AppRoutes() {
                                 />
                                 <Route
                                     path="/schedule"
-                                    element={<PlaceholderPage title={t('navigation.schedule')} />}
+                                    element={<SchedulePage />}
                                 />
                                 <Route
                                     path="/students"

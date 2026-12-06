@@ -5,6 +5,10 @@ using MediatR;
 
 namespace EducationPlatform.Application.CourseSessions.UseCases.Queries.GetMyCourseSessions;
 
+/// <summary>
+/// Admins see every session. Everyone else sees the sessions of the courses they teach (Teacher role) and of
+/// the courses they are actively enrolled in (Student role), each session once (010 research R2).
+/// </summary>
 public sealed class GetMyCourseSessionsQueryHandler(
     ICurrentUser currentUser,
     ICourseSessionRepository courseSessionRepository)
@@ -26,33 +30,37 @@ public sealed class GetMyCourseSessionsQueryHandler(
         var range = new CourseSessionRange(
             request.From!.Value,
             request.To!.Value,
-            request.Status);
+            request.Statuses?.Distinct().ToList() ?? []);
+
+        IReadOnlyList<CourseSessionWithCourse> sessions;
 
         if (currentUser.IsInRole("Admin"))
         {
-            var sessions = await courseSessionRepository
+            sessions = await courseSessionRepository
                 .GetAllWithCoursesAsync(range, cancellationToken);
-
-            return GetMyCourseSessionsResult.Success(sessions);
         }
-
-        if (currentUser.IsInRole("Teacher"))
+        else
         {
-            var sessions = await courseSessionRepository
-                .GetByTeacherWithCoursesAsync(userId, range, cancellationToken);
+            var includeTaught = currentUser.IsInRole("Teacher");
+            var includeEnrolled = currentUser.IsInRole("Student");
 
-            return GetMyCourseSessionsResult.Success(sessions);
+            if (!includeTaught && !includeEnrolled)
+            {
+                return GetMyCourseSessionsResult.Failure(
+                    GetMyCourseSessionsError.Forbidden);
+            }
+
+            sessions = await courseSessionRepository.GetForUserWithCoursesAsync(
+                userId,
+                includeTaught,
+                includeEnrolled,
+                range,
+                cancellationToken);
         }
 
-        if (currentUser.IsInRole("Student"))
-        {
-            var sessions = await courseSessionRepository
-                .GetByStudentWithCoursesAsync(userId, range, cancellationToken);
-
-            return GetMyCourseSessionsResult.Success(sessions);
-        }
-
-        return GetMyCourseSessionsResult.Failure(
-            GetMyCourseSessionsError.Forbidden);
+        return GetMyCourseSessionsResult.Success(
+            sessions
+                .Select(item => new MyCourseSession(item, item.TeacherId == userId))
+                .ToList());
     }
 }

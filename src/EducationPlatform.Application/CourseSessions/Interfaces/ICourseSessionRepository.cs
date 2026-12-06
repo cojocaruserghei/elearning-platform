@@ -48,13 +48,15 @@ public interface ICourseSessionRepository
         CourseSessionRange range,
         CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<CourseSessionWithCourse>> GetByTeacherWithCoursesAsync(
-        Guid teacherId,
-        CourseSessionRange range,
-        CancellationToken cancellationToken = default);
-
-    Task<IReadOnlyList<CourseSessionWithCourse>> GetByStudentWithCoursesAsync(
-        Guid studentId,
+    /// <summary>
+    /// Sessions of the courses <paramref name="userId"/> teaches (when <paramref name="includeTaught"/>) or is
+    /// actively enrolled in (when <paramref name="includeEnrolled"/>), each session once, ordered by
+    /// <c>StartsAt</c> then <c>Id</c> (010 research R2).
+    /// </summary>
+    Task<IReadOnlyList<CourseSessionWithCourse>> GetForUserWithCoursesAsync(
+        Guid userId,
+        bool includeTaught,
+        bool includeEnrolled,
         CourseSessionRange range,
         CancellationToken cancellationToken = default);
 }

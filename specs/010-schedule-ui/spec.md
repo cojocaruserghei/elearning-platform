@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-04
 
-**Status**: Draft
+**Status**: Implemented (2026-12-06)
 
 **Input**: Flow modeling, 2026-12-04: "As student, I can see the calendar of live sessions of all courses
 I'm enrolled now". `/schedule` is a placeholder page today.
@@ -37,7 +37,7 @@ upcoming sessions in the month view, and switch to week.
 
 **Acceptance Scenarios**:
 
-1. **Given** a Student, **When** they open `/schedule`, **Then** the month view shows the current month with sessions from courses where their enrollment is Active.
+1. **Given** a Student, **When** they open `/schedule`, **Then** the month view shows the current month (below 768 px, the week view shows today) with sessions from courses where their enrollment is Active.
 2. **Given** a session entry, **Then** it shows the course title, session title, local start and end time, and teacher display name.
 3. **Given** the week view, **Then** sessions are placed by local time; on narrow screens it shows one day at a time.
 4. **Given** previous and next buttons and "Today", **Then** the view moves and loads that range (at most 62 days per request).
@@ -76,6 +76,7 @@ A teacher sees the sessions of the courses they own on the same page, and Admins
 - A session crossing midnight local time: shown on its start day in the month view, spanning both days in the week view.
 - Daylight saving changes: times come from UTC values and are converted by the browser.
 - No sessions in range: "No sessions planned" with a link to the student's courses.
+- A past month or week stays reachable with the arrows. Its empty state says that past sessions aren't shown.
 - A session is rescheduled while the page is open: the next refresh shows the new time.
 
 ## Requirements *(mandatory)*
@@ -105,7 +106,7 @@ A teacher sees the sessions of the courses they own on the same page, and Admins
 
 | Operation | Who | Outcome on success | Failure outcomes |
 |-----------|-----|--------------------|------------------|
-| `GET /api/me/course-sessions?from&to&status` (changed, 003 FR-013) | Authenticated | 200, sessions in range ordered by `startsAt` | 400 missing range or over 62 days |
+| `GET /api/me/course-sessions?from&to&status` (changed, 003 FR-013; `status` may repeat) | Authenticated | 200, sessions in range ordered by `startsAt`, each with `isTeaching`; users with the Teacher and Student roles get both lists, each session once | 400 missing range, over 62 days, or an unknown `status` |
 
 ## Frontend Experience
 
@@ -123,5 +124,36 @@ A teacher sees the sessions of the courses they own on the same page, and Admins
 
 ## Assumptions
 
-- The calendar is built either with a library (e.g. FullCalendar) or a custom grid with `date-fns`; the plan decides.
+- The calendar is a custom grid built on `Intl` and native `Date`, with no new library (research R3). The first day of the week comes from the language (`Intl.Locale` week info: Sunday for en, Monday for ro and ru), with Monday as the fallback.
 - **Future item:** an iCal feed URL per user for Google or Outlook calendars.
+
+## Implementation Notes
+
+- **Backend** (2026-12-06):
+  - `GET /api/me/course-sessions` accepts repeated `status` values and returns `isTeaching` on each item.
+  - Admins see every session. Other users get the sessions of the courses they teach (Teacher role) and of the courses where their enrollment is Active (Student role), from one query with `OR`, so each session comes back once (`ICourseSessionRepository.GetForUserWithCoursesAsync`).
+  - FastEndpoints can't bind a repeated enum query value into a list: it builds the unquoted array `[Scheduled,Live]`, which isn't valid JSON. So `status` binds as `List<string>`, and the endpoint parses the names, ignoring case. A number, an empty value or an unknown name gives 400 with `errors.status`, and the query isn't sent.
+- **Frontend**:
+  - `/schedule` is `SchedulePage`, with `features/schedule/` holding `calendar.ts` (date math), the API, the hooks (60-second polling while the tab is visible), `MonthView`, `WeekView`, `SessionEntry`, `ScheduleToolbar` and `ScheduleSkeleton`.
+  - The view and date are in the URL (`?view=week&date=2026-12-07`).
+  - Join stays hidden because `classroomPath()` returns null until 004's classroom page exists (US2 AC3).
+- **Verification**: see [quickstart.md](./quickstart.md).
+  - Backend: unit (1356), architecture (26) and integration (138) tests.
+  - Frontend: 163 tests, including the DST and midnight cases in `calendar.test.ts` and the rendered page in `SchedulePage.test.tsx`.
+  - §3 was checked against the local API on 2026-12-06 with throwaway accounts:
+    - Repeated `status` binds; a single value still works; `status=Nope` is 400; a 63-day range is 400.
+    - A user with both roles gets their taught course (`isTeaching: true`) and their enrolled course (`isTeaching: false`), each session once. A Teacher-only user sees `isTeaching: true` on every session.
+  - §4–§7 were checked in the browser on 2026-12-06, signed in as a test user with the Teacher and Student roles:
+    - **Month view**: the current month, entries with course, session, time and teacher, "Live" and "Teaching" labels, "+1 more" opening that day in the week view, and the time zone label.
+    - **Week view**: blocks at local times, two overlapping sessions side by side, a session crossing midnight split over both days with "continues" markers, and the now line.
+    - **Navigation**: requests spanned 43 days (month) and 8 days (week). Reloading kept `?view` and `?date`.
+    - **Narrow screen (375 px)**: defaults to week view with one day, and the arrows move by a day.
+    - **Languages**: ro and ru change every label, the date formats and the first day of the week (Monday).
+    - **Other checks**:
+      - Clicking a session opens `/courses/{courseId}`.
+      - An empty month shows "No sessions planned".
+      - With the API stopped, the error and "Try again" appear, and "Try again" loads the data once the API is back.
+    - **Going Live**: a session set to Live in the database showed as Live without a reload, on the next 60-second refresh. Join stayed hidden.
+    - **SC-001**: the first entry showed about 0.65 s after navigation, with the API response at 0.4 s. That run had 9 sessions, not 20.
+    - **Fixes from this check**: month entries now give the course title its own line, because the badges squeezed it to one letter. The toolbar title upper-cases only its first letter; CSS `capitalize` had given "7–13 Дек. 2026 Г.".
+    - **Not checked**: refetches pausing in a background tab, rescheduling, Withdrawn and Admin accounts in the browser. The API and integration tests cover the last two.

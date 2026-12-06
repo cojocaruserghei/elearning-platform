@@ -1,14 +1,12 @@
-using EducationPlatform.Application.CourseSessions.DTO;
-
 namespace EducationPlatform.Application.CourseSessions.UseCases.Queries.GetMyCourseSessions;
 
 public sealed record GetMyCourseSessionsResult(
     bool Succeeded,
     GetMyCourseSessionsError? Error,
-    IReadOnlyList<CourseSessionWithCourse> Sessions)
+    IReadOnlyList<MyCourseSession> Sessions)
 {
     public static GetMyCourseSessionsResult Success(
-        IReadOnlyList<CourseSessionWithCourse> sessions)
+        IReadOnlyList<MyCourseSession> sessions)
         => new(true, null, sessions);
 
     public static GetMyCourseSessionsResult Failure(

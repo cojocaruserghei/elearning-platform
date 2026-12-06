@@ -559,5 +559,35 @@
       "title_other": "You have {{count}} course invitations",
       "description": "Open them to enroll or decline."
     }
+  },
+  "schedule": {
+    "title": "Schedule",
+    "views": {
+      "month": "Month",
+      "week": "Week"
+    },
+    "nav": {
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "previousWeek": "Previous week",
+      "nextWeek": "Next week",
+      "previousDay": "Previous day",
+      "nextDay": "Next day",
+      "today": "Today"
+    },
+    "timeZone": "Times in {{zone}}",
+    "live": "Live",
+    "teaching": "Teaching",
+    "join": "Join",
+    "more_one": "+{{count}} more",
+    "more_other": "+{{count}} more",
+    "continues": "continues",
+    "sessionLabel": "{{course}}: {{session}}, {{start}}–{{end}}, {{status}}",
+    "empty": {
+      "title": "No sessions planned",
+      "link": "My courses",
+      "past": "Past sessions aren't shown."
+    },
+    "loadError": "We couldn't load your schedule."
   }
 }

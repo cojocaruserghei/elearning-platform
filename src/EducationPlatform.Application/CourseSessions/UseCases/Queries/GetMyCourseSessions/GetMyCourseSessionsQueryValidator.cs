@@ -27,8 +27,7 @@ public sealed class GetMyCourseSessionsQueryValidator
             .WithMessage($"The range can be at most {MaxRange.TotalDays} days.")
             .When(x => x.From is not null && x.To is not null && x.To > x.From);
 
-        RuleFor(x => x.Status)
-            .IsInEnum()
-            .When(x => x.Status is not null);
+        RuleForEach(x => x.Statuses)
+            .IsInEnum();
     }
 }

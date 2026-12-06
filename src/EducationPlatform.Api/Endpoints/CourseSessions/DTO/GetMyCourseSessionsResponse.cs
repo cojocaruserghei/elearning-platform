@@ -13,4 +13,5 @@ public sealed record MyCourseSessionItemResponse(
     DateTimeOffset StartsAt,
     DateTimeOffset EndsAt,
     string Status,
-    Guid? LiveClassroomId);
+    Guid? LiveClassroomId,
+    bool IsTeaching);

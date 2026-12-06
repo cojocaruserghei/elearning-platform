@@ -84,27 +84,23 @@ public sealed class CourseSessionRepository(
         CancellationToken cancellationToken = default) =>
         QueryWithCoursesAsync(range, sessions => sessions, cancellationToken);
 
-    public Task<IReadOnlyList<CourseSessionWithCourse>> GetByTeacherWithCoursesAsync(
-        Guid teacherId,
+    public Task<IReadOnlyList<CourseSessionWithCourse>> GetForUserWithCoursesAsync(
+        Guid userId,
+        bool includeTaught,
+        bool includeEnrolled,
         CourseSessionRange range,
         CancellationToken cancellationToken = default) =>
         QueryWithCoursesAsync(
             range,
-            sessions => sessions.Where(session => dbContext.Courses.Any(course =>
-                course.Id == session.CourseId &&
-                course.TeacherId == teacherId)),
-            cancellationToken);
-
-    public Task<IReadOnlyList<CourseSessionWithCourse>> GetByStudentWithCoursesAsync(
-        Guid studentId,
-        CourseSessionRange range,
-        CancellationToken cancellationToken = default) =>
-        QueryWithCoursesAsync(
-            range,
-            sessions => sessions.Where(session => dbContext.Enrollments.Any(enrollment =>
-                enrollment.CourseId == session.CourseId &&
-                enrollment.StudentId == studentId &&
-                enrollment.Status == EnrollmentStatus.Active)),
+            // One WHERE with OR, so a session the user both teaches and attends comes back once.
+            sessions => sessions.Where(session =>
+                (includeTaught && dbContext.Courses.Any(course =>
+                    course.Id == session.CourseId &&
+                    course.TeacherId == userId)) ||
+                (includeEnrolled && dbContext.Enrollments.Any(enrollment =>
+                    enrollment.CourseId == session.CourseId &&
+                    enrollment.StudentId == userId &&
+                    enrollment.Status == EnrollmentStatus.Active))),
             cancellationToken);
 
     private async Task<IReadOnlyList<CourseSessionWithCourse>> QueryWithCoursesAsync(
@@ -115,9 +111,10 @@ public sealed class CourseSessionRepository(
         var sessions = scope(dbContext.CourseSessions.AsNoTracking())
             .Where(session => session.StartsAt >= range.From && session.StartsAt < range.To);
 
-        if (range.Status is { } status)
+        if (range.Statuses.Count > 0)
         {
-            sessions = sessions.Where(session => session.Status == status);
+            var statuses = range.Statuses.ToList();
+            sessions = sessions.Where(session => statuses.Contains(session.Status));
         }
 
         return await (
@@ -130,6 +127,7 @@ public sealed class CourseSessionRepository(
             select new CourseSessionWithCourse(
                 session,
                 course.Title,
+                course.TeacherId,
                 teacher.DisplayName,
                 session.Status == CourseSessionStatus.Live
                     ? dbContext.LiveClassrooms

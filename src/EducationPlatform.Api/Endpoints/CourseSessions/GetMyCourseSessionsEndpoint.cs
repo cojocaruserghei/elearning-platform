@@ -1,5 +1,6 @@
 using EducationPlatform.Api.Endpoints.CourseSessions.DTO;
 using EducationPlatform.Application.CourseSessions.UseCases.Queries.GetMyCourseSessions;
+using EducationPlatform.Domain.Enums;
 using FastEndpoints;
 using MediatR;
 
@@ -19,8 +20,16 @@ public sealed class GetMyCourseSessionsEndpoint(
         GetMyCourseSessionsRequest req,
         CancellationToken ct)
     {
+        var statuses = ParseStatuses(req.Status);
+
+        if (ValidationFailed)
+        {
+            await Send.ErrorsAsync(cancellation: ct);
+            return;
+        }
+
         var result = await sender.Send(
-            new GetMyCourseSessionsQuery(req.From, req.To, req.Status),
+            new GetMyCourseSessionsQuery(req.From, req.To, statuses),
             ct);
 
         if (!result.Succeeded)
@@ -39,19 +48,49 @@ public sealed class GetMyCourseSessionsEndpoint(
 
         var response = new GetMyCourseSessionsResponse(
             result.Sessions
-                .Select(item => new MyCourseSessionItemResponse(
-                    item.Session.Id,
-                    item.Session.CourseId,
-                    item.CourseTitle,
-                    item.TeacherDisplayName,
-                    item.Session.Title,
-                    item.Session.Description,
-                    item.Session.StartsAt,
-                    item.Session.EndsAt,
-                    item.Session.Status.ToString(),
-                    item.LiveClassroomId))
+                .Select(mine => new MyCourseSessionItemResponse(
+                    mine.Item.Session.Id,
+                    mine.Item.Session.CourseId,
+                    mine.Item.CourseTitle,
+                    mine.Item.TeacherDisplayName,
+                    mine.Item.Session.Title,
+                    mine.Item.Session.Description,
+                    mine.Item.Session.StartsAt,
+                    mine.Item.Session.EndsAt,
+                    mine.Item.Session.Status.ToString(),
+                    mine.Item.LiveClassroomId,
+                    mine.IsTeaching))
                 .ToList());
 
         await Send.OkAsync(response, ct);
+    }
+
+    /// <summary>
+    /// Status names, case ignored. Numbers and unknown names are errors (010 contracts/my-course-sessions-api.md).
+    /// </summary>
+    private List<CourseSessionStatus>? ParseStatuses(List<string>? values)
+    {
+        if (values is null || values.Count == 0)
+        {
+            return null;
+        }
+
+        var statuses = new List<CourseSessionStatus>(values.Count);
+
+        foreach (var value in values)
+        {
+            if (Enum.TryParse<CourseSessionStatus>(value, ignoreCase: true, out var status) &&
+                Enum.IsDefined(status) &&
+                !value.Trim().All(char.IsAsciiDigit))
+            {
+                statuses.Add(status);
+            }
+            else
+            {
+                AddError(r => r.Status!, $"'{value}' is not a session status.");
+            }
+        }
+
+        return statuses;
     }
 }

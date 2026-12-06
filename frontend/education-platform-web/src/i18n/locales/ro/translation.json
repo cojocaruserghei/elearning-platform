@@ -562,5 +562,36 @@
       "title_other": "Aveți {{count}} de invitații la cursuri",
       "description": "Deschideți-le pentru a vă înscrie sau a refuza."
     }
+  },
+  "schedule": {
+    "title": "Orar",
+    "views": {
+      "month": "Lună",
+      "week": "Săptămână"
+    },
+    "nav": {
+      "previousMonth": "Luna anterioară",
+      "nextMonth": "Luna următoare",
+      "previousWeek": "Săptămâna anterioară",
+      "nextWeek": "Săptămâna următoare",
+      "previousDay": "Ziua anterioară",
+      "nextDay": "Ziua următoare",
+      "today": "Astăzi"
+    },
+    "timeZone": "Ore în {{zone}}",
+    "live": "În direct",
+    "teaching": "Predați",
+    "join": "Intrați",
+    "more_one": "încă {{count}}",
+    "more_few": "încă {{count}}",
+    "more_other": "încă {{count}}",
+    "continues": "continuă",
+    "sessionLabel": "{{course}}: {{session}}, {{start}}–{{end}}, {{status}}",
+    "empty": {
+      "title": "Nicio sesiune planificată",
+      "link": "Cursurile mele",
+      "past": "Sesiunile trecute nu sunt afișate."
+    },
+    "loadError": "Nu am putut încărca orarul."
   }
 }

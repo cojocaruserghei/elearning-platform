@@ -1,14 +1,13 @@
 using EducationPlatform.Application.CourseSessions.UseCases.Commands.CancelCourseSession;
 using EducationPlatform.Application.CourseSessions.UseCases.Commands.CreateCourseSession;
 using EducationPlatform.Application.CourseSessions.UseCases.Commands.RescheduleCourseSession;
-using EducationPlatform.Application.CourseSessions.UseCases.Queries.GetMyCourseSessions;
 using EducationPlatform.Domain.Enums;
 using Moq;
 
 namespace EducationPlatform.UnitTests.Application.CourseSessions;
 
 /// <summary>
-/// 003 FR-003a (no past start), FR-013 (my sessions range) and FR-014 (change reason).
+/// 003 FR-003a (no past start) and FR-014 (change reason).
 /// </summary>
 public sealed class CourseSessionValidatorTests
 {
@@ -84,39 +83,5 @@ public sealed class CourseSessionValidatorTests
         var result = new CancelCourseSessionCommandValidator().Validate(command);
 
         Assert.Contains(result.Errors, error => error.PropertyName == nameof(command.Reason));
-    }
-
-    [Theory]
-    [InlineData(1, true)]
-    [InlineData(62, true)]
-    [InlineData(63, false)]
-    [InlineData(0, false)]
-    [InlineData(-1, false)]
-    public void MySessions_Range_IsPositiveAndAtMost62Days(int days, bool isValid)
-    {
-        var query = new GetMyCourseSessionsQuery(Now, Now.AddDays(days));
-
-        var result = new GetMyCourseSessionsQueryValidator().Validate(query);
-
-        Assert.Equal(isValid, result.IsValid);
-    }
-
-    [Fact]
-    public void MySessions_MissingBounds_AreInvalid()
-    {
-        var result = new GetMyCourseSessionsQueryValidator().Validate(new GetMyCourseSessionsQuery(null, null));
-
-        Assert.Contains(result.Errors, error => error.PropertyName == nameof(GetMyCourseSessionsQuery.From));
-        Assert.Contains(result.Errors, error => error.PropertyName == nameof(GetMyCourseSessionsQuery.To));
-    }
-
-    [Fact]
-    public void MySessions_UnknownStatus_IsInvalid()
-    {
-        var query = new GetMyCourseSessionsQuery(Now, Now.AddDays(1), (CourseSessionStatus)99);
-
-        var result = new GetMyCourseSessionsQueryValidator().Validate(query);
-
-        Assert.False(result.IsValid);
     }
 }

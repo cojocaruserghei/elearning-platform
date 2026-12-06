@@ -570,5 +570,37 @@
       "title_other": "У вас {{count}} приглашения на курсы",
       "description": "Откройте их, чтобы записаться или отказаться."
     }
+  },
+  "schedule": {
+    "title": "Расписание",
+    "views": {
+      "month": "Месяц",
+      "week": "Неделя"
+    },
+    "nav": {
+      "previousMonth": "Предыдущий месяц",
+      "nextMonth": "Следующий месяц",
+      "previousWeek": "Предыдущая неделя",
+      "nextWeek": "Следующая неделя",
+      "previousDay": "Предыдущий день",
+      "nextDay": "Следующий день",
+      "today": "Сегодня"
+    },
+    "timeZone": "Время: {{zone}}",
+    "live": "В эфире",
+    "teaching": "Вы ведёте",
+    "join": "Войти",
+    "more_one": "ещё {{count}}",
+    "more_few": "ещё {{count}}",
+    "more_many": "ещё {{count}}",
+    "more_other": "ещё {{count}}",
+    "continues": "продолжается",
+    "sessionLabel": "{{course}}: {{session}}, {{start}}–{{end}}, {{status}}",
+    "empty": {
+      "title": "Нет запланированных занятий",
+      "link": "Мои курсы",
+      "past": "Прошедшие занятия не показываются."
+    },
+    "loadError": "Не удалось загрузить расписание."
   }
 }
