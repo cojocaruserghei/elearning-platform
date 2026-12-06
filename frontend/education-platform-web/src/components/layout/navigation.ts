@@ -20,6 +20,10 @@ export interface NavigationItem {
     icon: LucideIcon
     end?: boolean
     roles: UserRole[]
+    // 016: a user holding any of these roles never sees the item, even with an allowed role.
+    excludedRoles?: UserRole[]
+    // 016: a different label for a role; the Admin label wins (BR-003).
+    labelKeyByRole?: Partial<Record<UserRole, string>>
 }
 
 export const navigationItems: NavigationItem[] = [
@@ -35,12 +39,16 @@ export const navigationItems: NavigationItem[] = [
         path: '/courses',
         icon: BookOpen,
         roles: ['Admin', 'Teacher', 'Student'],
+        // 016 US1: Admins see every course under "Courses".
+        labelKeyByRole: { Admin: 'navigation.allCourses' },
     },
     {
         labelKey: 'navigation.catalog',
         path: '/catalog',
         icon: Library,
         roles: ['Admin', 'Teacher', 'Student'],
+        // 016 FR-007: Admins have one Courses list.
+        excludedRoles: ['Admin'],
     },
     {
         // 008 US3: shows the count of usable invitations.
@@ -66,6 +74,8 @@ export const navigationItems: NavigationItem[] = [
         path: '/students',
         icon: Users,
         roles: ['Admin', 'Teacher'],
+        // 016 US4: never for Admins, even Admins who also teach (BR-003).
+        excludedRoles: ['Admin'],
     },
     {
         // 014 US2: every account, for Admins.

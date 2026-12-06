@@ -1,9 +1,9 @@
-using EducationPlatform.Domain.Entities;
+using EducationPlatform.Application.Courses.Models;
 
 namespace EducationPlatform.Application.Courses.UseCases.Queries.GetCourses;
 
 public sealed record GetCoursesResult(
-    IReadOnlyList<Course> Items,
+    IReadOnlyList<CourseListItem> Items,
     int TotalCount,
     int PageNumber,
     int PageSize)

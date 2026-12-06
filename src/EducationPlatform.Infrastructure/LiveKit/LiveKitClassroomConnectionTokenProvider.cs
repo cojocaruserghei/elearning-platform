@@ -14,6 +14,7 @@ public sealed class LiveKitClassroomConnectionTokenProvider(
     public const string RoleAttribute = "role";
     public const string ModeratorRole = "moderator";
     public const string ParticipantRole = "participant";
+    public const string ObserverIdentityPrefix = "observer-";
 
     private readonly LiveKitOptions _options = options.Value;
 
@@ -39,31 +40,76 @@ public sealed class LiveKitClassroomConnectionTokenProvider(
             throw new ArgumentException(
                 "Participant name is required.", nameof(participantName));
 
-        var participantIdentity = participantId.ToString("N");
-        var lifetime = TimeSpan.FromMinutes(
-            _options.TokenLifetimeMinutes);
-
-        var token = new AccessToken(
-                _options.ApiKey,
-                _options.ApiSecret)
-            .WithIdentity(participantIdentity)
-            .WithName(participantName.Trim())
-            .WithGrants(LiveKitMediaPermissions.CreateGrants(classroomId, isModerator, canPublishMedia))
-            .WithAttributes(new Dictionary<string, string>
+        return Task.FromResult(CreateToken(
+            participantId.ToString("N"),
+            participantName,
+            LiveKitMediaPermissions.CreateGrants(classroomId, isModerator, canPublishMedia),
+            new Dictionary<string, string>
             {
                 // Read by the recording layout page (013 research R6).
                 [RoleAttribute] = isModerator ? ModeratorRole : ParticipantRole
-            })
+            }));
+    }
+
+    public Task<ClassroomConnectionToken> GenerateObserverAsync(
+        Guid classroomId,
+        Guid userId,
+        string displayName,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (classroomId == Guid.Empty)
+            throw new ArgumentException(
+                "Classroom ID cannot be empty.", nameof(classroomId));
+
+        if (userId == Guid.Empty)
+            throw new ArgumentException(
+                "User ID cannot be empty.", nameof(userId));
+
+        if (string.IsNullOrWhiteSpace(displayName))
+            throw new ArgumentException(
+                "Display name is required.", nameof(displayName));
+
+        // 016 data-model.md "Observer token".
+        return Task.FromResult(CreateToken(
+            $"{ObserverIdentityPrefix}{userId:N}",
+            displayName,
+            LiveKitMediaPermissions.CreateObserverGrants(classroomId),
+            attributes: null));
+    }
+
+    private ClassroomConnectionToken CreateToken(
+        string identity,
+        string name,
+        VideoGrants grants,
+        Dictionary<string, string>? attributes)
+    {
+        var lifetime = TimeSpan.FromMinutes(
+            _options.TokenLifetimeMinutes);
+
+        var accessToken = new AccessToken(
+                _options.ApiKey,
+                _options.ApiSecret)
+            .WithIdentity(identity)
+            .WithName(name.Trim())
+            .WithGrants(grants);
+
+        if (attributes is not null)
+        {
+            accessToken = accessToken.WithAttributes(attributes);
+        }
+
+        var token = accessToken
             .WithTtl(lifetime)
             .ToJwt();
 
         var expiresAt = timeProvider.GetUtcNow().Add(lifetime);
 
-        return Task.FromResult(
-            new ClassroomConnectionToken(
-                NormalizeWebSocketUrl(_options.Url),
-                token,
-                expiresAt));
+        return new ClassroomConnectionToken(
+            NormalizeWebSocketUrl(_options.Url),
+            token,
+            expiresAt);
     }
 
     private static string NormalizeWebSocketUrl(string url)

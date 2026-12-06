@@ -123,6 +123,15 @@ services:
       timeout: 10s
       retries: 5
       start_period: 300s
+  clamav-web-client:
+    image: rguziy/clamav-web-client:latest
+    ports:
+      - "8080:8080"
+    environment:
+      - CLAMAV_HOST=clamav
+      - CLAMAV_PORT=3310
+    depends_on:
+      - clamav
 
 volumes:
   postgres_data:

@@ -1,3 +1,4 @@
+using EducationPlatform.Api.Endpoints.Recordings.DTO;
 using EducationPlatform.Application.Recordings.UseCases.Commands.HandleLiveKitWebhook;
 using FastEndpoints;
 using MediatR;
@@ -20,8 +21,9 @@ public sealed class LiveKitWebhookEndpoint(ISender sender) : EndpointWithoutRequ
         Post("/api/webhooks/livekit");
         AllowAnonymous();
 
-        // The raw body is hashed, so FastEndpoints must not bind it.
-        Description(builder => builder.Accepts<object>("application/webhook+json", "application/json"));
+        // The raw body is hashed, so FastEndpoints must not bind it. The document type only describes it:
+        // the OpenAPI generator refuses a request type without public properties, such as object.
+        Description(builder => builder.Accepts<LiveKitWebhookEventDocument>("application/webhook+json", "application/json"));
     }
 
     public override async Task HandleAsync(CancellationToken ct)

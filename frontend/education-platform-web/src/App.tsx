@@ -22,20 +22,14 @@ import { RoleProtectedRoute } from './features/auth/components/RoleProtectedRout
 import { SchedulePage } from './pages/SchedulePage'
 import { UsersPage } from './pages/UsersPage'
 import { UserProfilePage } from './pages/UserProfilePage'
+import { LiveClassesRoute } from './pages/LiveClassesRoute'
+import { PlaceholderPage } from './pages/PlaceholderPage'
 
 // 013: hls.js loads only with the player page.
 const RecordingPage = lazy(() => import('./pages/RecordingPage'))
 
-function PlaceholderPage({ title }: { title: string }) {
-    return (
-        <div className="mx-auto max-w-7xl">
-            <h2 className="text-2xl font-semibold text-slate-900">{title}</h2>
-            <p className="mt-2 text-sm text-slate-500">
-                This page is under development.
-            </p>
-        </div>
-    )
-}
+// 016 US3: livekit-client loads only with the view-only screen.
+const WatchClassroomPage = lazy(() => import('./pages/WatchClassroomPage'))
 
 
 function AppRoutes() {
@@ -82,7 +76,17 @@ function AppRoutes() {
                                 />
                                 <Route
                                     path="/live-classes"
-                                    element={<PlaceholderPage title={t('navigation.liveClasses')} />}
+                                    element={<LiveClassesRoute />}
+                                />
+                                <Route
+                                    path="/live-classes/:classroomId/watch"
+                                    element={
+                                        <RoleProtectedRoute allowedRoles={['Admin']}>
+                                            <Suspense fallback={null}>
+                                                <WatchClassroomPage />
+                                            </Suspense>
+                                        </RoleProtectedRoute>
+                                    }
                                 />
                                 <Route
                                     path="/schedule"
@@ -91,7 +95,7 @@ function AppRoutes() {
                                 <Route
                                     path="/students"
                                     element={
-                                        <RoleProtectedRoute allowedRoles={['Admin', 'Teacher']}>
+                                        <RoleProtectedRoute allowedRoles={['Admin', 'Teacher']} deniedRoles={['Admin']}>
                                             <PlaceholderPage title={t('navigation.students')} />
                                         </RoleProtectedRoute>
                                     }

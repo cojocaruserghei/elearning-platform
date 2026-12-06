@@ -20,6 +20,20 @@ export const coursesApi = {
             searchParams.set('pageSize', String(params.pageSize))
         }
 
+        const search = params.search?.trim()
+
+        if (search) {
+            searchParams.set('search', search)
+        }
+
+        if (params.status) {
+            searchParams.set('status', params.status)
+        }
+
+        if (params.teacherId) {
+            searchParams.set('teacherId', params.teacherId)
+        }
+
         const query = searchParams.toString()
 
         return apiClient.get<GetCoursesResponse>(

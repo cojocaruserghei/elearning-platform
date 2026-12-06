@@ -1,3 +1,4 @@
+using EducationPlatform.Application.Courses.Models;
 using EducationPlatform.Domain.Entities;
 
 namespace EducationPlatform.Application.Courses.Interfaces;
@@ -26,9 +27,10 @@ public interface ICourseRepository
     /// <paramref name="visibleToStudentId"/> keeps Published courses plus any course in which that student
     /// has an Active enrollment (FR-009).
     /// </summary>
-    Task<(IReadOnlyList<Course> Items, int TotalCount)> GetPageAsync(
+    Task<(IReadOnlyList<CourseListItem> Items, int TotalCount)> GetPageAsync(
         Guid? teacherId,
         Guid? visibleToStudentId,
+        CourseListFilter filter,
         int pageNumber,
         int pageSize,
         CancellationToken cancellationToken = default);

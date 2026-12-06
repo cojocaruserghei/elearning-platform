@@ -54,6 +54,40 @@ public sealed class LiveKitClassroomConnectionTokenProviderTests
     }
 
     [Fact]
+    public void CreateObserverGrants_IsHiddenSubscribeOnlyAndNeverModerates()
+    {
+        // 016 data-model.md "Observer token".
+        var grants = LiveKitMediaPermissions.CreateObserverGrants(classroomId);
+
+        Assert.True(grants.RoomJoin);
+        Assert.Equal($"classroom-{classroomId:N}", grants.Room);
+        Assert.True(grants.Hidden);
+        Assert.True(grants.CanSubscribe);
+        Assert.False(grants.CanPublish);
+        Assert.False(grants.CanPublishData);
+        Assert.Empty(grants.CanPublishSources);
+        Assert.False(grants.RoomAdmin);
+    }
+
+    [Fact]
+    public async Task GenerateObserverAsync_UsesTheObserverIdentityAndGrants()
+    {
+        var token = await CreateProvider().GenerateObserverAsync(classroomId, participantId, "  Ada Admin  ");
+        var claims = ReadClaims(token.AccessToken);
+        var video = claims.GetProperty("video");
+
+        Assert.Equal($"observer-{participantId:N}", claims.GetProperty("sub").GetString());
+        Assert.Equal("Ada Admin", claims.GetProperty("name").GetString());
+        Assert.True(video.GetProperty("hidden").GetBoolean());
+        Assert.True(video.GetProperty("canSubscribe").GetBoolean());
+        Assert.False(video.GetProperty("canPublish").GetBoolean());
+        Assert.False(video.GetProperty("canPublishData").GetBoolean());
+        Assert.False(TryGetBoolean(video, "roomAdmin"));
+        Assert.Equal($"classroom-{classroomId:N}", video.GetProperty("room").GetString());
+        Assert.Equal(Now.AddMinutes(30), token.ExpiresAt);
+    }
+
+    [Fact]
     public void CreatePermission_Revoked_CannotPublishAnySource()
     {
         var permission = LiveKitMediaPermissions.CreatePermission(canPublishMedia: false);
@@ -97,9 +131,17 @@ public sealed class LiveKitClassroomConnectionTokenProviderTests
         bool canPublishMedia,
         string name)
     {
+        var token = await CreateProvider().GenerateAsync(classroomId, participantId, name, isModerator, canPublishMedia);
+
+        return (token, ReadClaims(token.AccessToken));
+    }
+
+    private static LiveKitClassroomConnectionTokenProvider CreateProvider()
+    {
         var timeProvider = new Mock<TimeProvider>();
         timeProvider.Setup(provider => provider.GetUtcNow()).Returns(Now);
-        var provider = new LiveKitClassroomConnectionTokenProvider(
+
+        return new LiveKitClassroomConnectionTokenProvider(
             Options.Create(new LiveKitOptions
             {
                 Url = "http://localhost:7880",
@@ -108,14 +150,13 @@ public sealed class LiveKitClassroomConnectionTokenProviderTests
                 TokenLifetimeMinutes = 30
             }),
             timeProvider.Object);
+    }
 
-        var token = await provider.GenerateAsync(classroomId, participantId, name, isModerator, canPublishMedia);
-
-        var payload = token.AccessToken.Split('.')[1].Replace('-', '+').Replace('_', '/');
+    private static JsonElement ReadClaims(string accessToken)
+    {
+        var payload = accessToken.Split('.')[1].Replace('-', '+').Replace('_', '/');
         payload = payload.PadRight(payload.Length + ((4 - payload.Length % 4) % 4), '=');
-        var claims = JsonDocument.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(payload))).RootElement.Clone();
-
-        return (token, claims);
+        return JsonDocument.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(payload))).RootElement.Clone();
     }
 
     private static bool TryGetBoolean(JsonElement element, string name) =>

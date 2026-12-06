@@ -32,6 +32,13 @@ export function CourseCard({ course, viewer }: CourseCardProps) {
                 <StatusBadge status={course.status} />
             </div>
 
+            {/* 016 FR-004: the teacher's name; list items carry it. */}
+            {course.teacherDisplayName !== undefined && (
+                <p className="mt-1 text-sm text-slate-600">
+                    {course.teacherDisplayName || t('courses.unknownTeacher')}
+                </p>
+            )}
+
             <p className="mt-3 line-clamp-3 min-h-12 text-sm text-slate-500">
                 {course.description || t('courses.noDescription')}
             </p>

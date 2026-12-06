@@ -8,7 +8,8 @@
     "settings": "Settings",
     "catalog": "Browse courses",
     "invitations": "My invitations",
-    "users": "Users"
+    "users": "Users",
+    "allCourses": "Courses"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -67,6 +68,9 @@
     },
     "users": {
       "subtitle": "Accounts, roles and enrollments."
+    },
+    "allCourses": {
+      "subtitle": "Every course on the platform."
     }
   },
   "courses": {
@@ -175,7 +179,19 @@
       "teacherRequired": "Choose a teacher.",
       "invalidTeacher": "The chosen teacher can't teach courses. Choose another one.",
       "conflict": "The course changed in the meantime. The page now shows its current state."
-    }
+    },
+    "filters": {
+      "search": "Search",
+      "searchPlaceholder": "Search by title",
+      "status": "Status",
+      "allStatuses": "All statuses",
+      "teacher": "Teacher",
+      "allTeachers": "All teachers",
+      "teacherSearch": "Search teachers"
+    },
+    "noMatches": "No course matches these filters",
+    "clearFilters": "Clear filters",
+    "unknownTeacher": "Unknown teacher"
   },
   "auth": {
     "title": "Welcome back",
@@ -858,6 +874,44 @@
         "upper": "Add an uppercase letter.",
         "lower": "Add a lowercase letter."
       }
+    }
+  },
+  "liveClasses": {
+    "title": "Live classes",
+    "subtitle": "Sessions running right now",
+    "empty": "No session is live right now",
+    "error": "Couldn't load live sessions",
+    "startedAt": "Started at {{time}}",
+    "runningMinutes": "{{minutes}} min",
+    "runningHours": "{{hours}} h {{minutes}} min",
+    "join": "Join",
+    "finish": "Finish",
+    "finished": "Session finished",
+    "alreadyEnded": "This session has already ended.",
+    "finishDialog": {
+      "title": "Finish this session?",
+      "body": "{{session}} in {{course}} will end for everyone. Participants will be disconnected and any recording will stop. This can't be undone.",
+      "confirm": "Finish session",
+      "finishing": "Finishing…"
+    },
+    "watch": {
+      "pageTitle": "Watching a live session",
+      "pageSubtitle": "View only. Participants can't see you.",
+      "badge": "Watching (hidden)",
+      "leave": "Leave",
+      "connecting": "Connecting…",
+      "noVideo": "No one is sharing video yet",
+      "ended": "This session has ended",
+      "connectionLost": "Connection lost",
+      "accessLost": "You no longer have access to this session.",
+      "notFound": "This classroom was not found.",
+      "turnOnSound": "Turn on sound",
+      "chatTitle": "Chat",
+      "noMessages": "No messages yet",
+      "loadEarlier": "Load earlier messages",
+      "back": "Back to live classes",
+      "stage": "Video",
+      "screenOf": "{{name}} (screen)"
     }
   }
 }

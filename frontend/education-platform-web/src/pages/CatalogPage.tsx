@@ -1,11 +1,12 @@
 import { useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router-dom'
+import { Navigate, useSearchParams } from 'react-router-dom'
 
 import { PageContainer } from '../components/ui/PageContainer'
 import { PageHeader } from '../components/ui/PageHeader'
 import { CatalogCourseCard } from '../features/catalog/components/CatalogCourseCard'
 import { CatalogRequestError } from '../features/catalog/components/CatalogRequestError'
 import { useCatalogCourses } from '../features/catalog/hooks/use-catalog-courses'
+import { useSignedInAdmin } from '../features/auth/hooks/use-signed-in-admin'
 
 const PAGE_SIZE = 12
 
@@ -25,6 +26,13 @@ export function CatalogPage() {
         page,
         pageSize: PAGE_SIZE,
     })
+
+    // 016 FR-007: Admins use the one Courses list; the catalog's own filters are dropped.
+    const isAdmin = useSignedInAdmin()
+
+    if (isAdmin) {
+        return <Navigate to="/courses" replace />
+    }
 
     const goToPage = (next: number) => {
         setSearchParams(next === 1 ? {} : { page: String(next) })

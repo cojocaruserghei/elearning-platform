@@ -5,6 +5,7 @@ public sealed record CourseListItemResponse(
     string Title,
     string? Description,
     Guid TeacherId,
+    string? TeacherDisplayName,
     string Status,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt);

@@ -45,6 +45,23 @@ public static class LiveKitMediaPermissions
         return grants;
     }
 
+    /// <summary>
+    /// The grants of an Admin watching a classroom (016 data-model.md "Observer token"): hidden from
+    /// everyone, subscribe only, never publishes media or data and never moderates.
+    /// </summary>
+    public static VideoGrants CreateObserverGrants(Guid classroomId) =>
+        new()
+        {
+            RoomJoin = true,
+            Room = LiveKitRoomNames.For(classroomId),
+            CanPublish = false,
+            CanSubscribe = true,
+            CanPublishData = false,
+            CanPublishSources = [],
+            RoomAdmin = false,
+            Hidden = true
+        };
+
     public static ParticipantPermission CreatePermission(bool canPublishMedia)
     {
         var permission = new ParticipantPermission

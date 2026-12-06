@@ -1,4 +1,5 @@
 using EducationPlatform.Application.CourseSessions.DTO;
+using EducationPlatform.Application.CourseSessions.Models;
 using EducationPlatform.Domain.Entities;
 
 namespace EducationPlatform.Application.CourseSessions.Interfaces;
@@ -42,6 +43,15 @@ public interface ICourseSessionRepository
     /// </summary>
     Task<bool> HasStartedSessionAsync(
         Guid courseId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// One page of the sessions that are Live with an Open classroom, ordered by when they went live (the
+    /// classroom's <c>CreatedAt</c>), then by session id (016 research R1, R2).
+    /// </summary>
+    Task<(IReadOnlyList<LiveCourseSession> Items, int TotalCount)> GetLivePageAsync(
+        int page,
+        int pageSize,
         CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<CourseSessionWithCourse>> GetAllWithCoursesAsync(

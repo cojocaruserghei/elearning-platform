@@ -71,6 +71,61 @@ public sealed class CourseSessionRepositoryTests(PostgresFixture fixture)
     }
 
     [Fact]
+    public async Task GetLivePage_ReturnsLiveSessionsWithAnOpenClassroom_OrderedByStartedAt_Paged()
+    {
+        // Arrange (016 research R1, R2)
+        var connectionString = await fixture.CreateDatabaseAsync();
+        await using var context = PostgresFixture.CreateDbContext(connectionString);
+        var teacher = AddUser(context, "Ana Teacher");
+        var unnamed = AddUser(context, string.Empty);
+        var algebra = AddCourse(context, "Algebra", teacher.Id);
+        var biology = AddCourse(context, "Biology", unnamed.Id);
+
+        // Started second, but scheduled first: ordering follows when it went live.
+        var later = AddSession(context, algebra.Id, Now);
+        later.Start(Now.AddMinutes(20));
+        var laterClassroom = LiveClassroom.Create(later.Id, Now.AddMinutes(20));
+        var earlier = AddSession(context, biology.Id, Now.AddHours(1));
+        earlier.Start(Now.AddMinutes(5));
+        var earlierClassroom = LiveClassroom.Create(earlier.Id, Now.AddMinutes(5));
+        context.LiveClassrooms.AddRange(laterClassroom, earlierClassroom);
+
+        var ended = AddSession(context, algebra.Id, Now.AddHours(-3));
+        ended.Start(Now.AddHours(-3));
+        var endedClassroom = LiveClassroom.Create(ended.Id, Now.AddHours(-3));
+        endedClassroom.Close(Now.AddHours(-2));
+        ended.Complete(Now.AddHours(-2));
+        context.LiveClassrooms.Add(endedClassroom);
+        AddSession(context, algebra.Id, Now.AddDays(1)); // Scheduled
+        await context.SaveChangesAsync();
+
+        // Act
+        await using var read = PostgresFixture.CreateDbContext(connectionString);
+        var repository = new CourseSessionRepository(read);
+        var (all, total) = await repository.GetLivePageAsync(1, 20);
+        var (secondPage, secondTotal) = await repository.GetLivePageAsync(2, 1);
+
+        // Assert
+        Assert.Equal(2, total);
+        Assert.Equal([earlier.Id, later.Id], all.Select(item => item.SessionId));
+
+        var first = all[0];
+        Assert.Equal(biology.Id, first.CourseId);
+        Assert.Equal("Biology", first.CourseTitle);
+        Assert.Equal("Lesson", first.SessionTitle);
+        Assert.Equal(unnamed.Id, first.TeacherId);
+        Assert.Null(first.TeacherDisplayName);
+        Assert.Equal(Now.AddHours(1), first.ScheduledStartsAt);
+        Assert.Equal(Now.AddHours(2), first.ScheduledEndsAt);
+        Assert.Equal(Now.AddMinutes(5), first.StartedAt);
+        Assert.Equal(earlierClassroom.Id, first.LiveClassroomId);
+        Assert.Equal("Ana Teacher", all[1].TeacherDisplayName);
+
+        Assert.Equal(2, secondTotal);
+        Assert.Equal(later.Id, Assert.Single(secondPage).SessionId);
+    }
+
+    [Fact]
     public async Task GetForUser_Taught_ReturnsOwnCourses_WithStatusFilterAndLiveClassroom()
     {
         // Arrange

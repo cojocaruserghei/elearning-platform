@@ -1,6 +1,6 @@
 import { ArrowLeft, UserRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { MarkdownContent } from '../components/ui/MarkdownContent'
 import { PageContainer } from '../components/ui/PageContainer'
@@ -9,6 +9,7 @@ import { CatalogEnrollButton } from '../features/catalog/components/CatalogEnrol
 import { CatalogRequestError } from '../features/catalog/components/CatalogRequestError'
 import { CatalogSchedule } from '../features/catalog/components/CatalogSchedule'
 import { useCatalogCourse } from '../features/catalog/hooks/use-catalog-course'
+import { useSignedInAdmin } from '../features/auth/hooks/use-signed-in-admin'
 import { InvitationBanner } from '../features/invitations/components/InvitationBanner'
 
 /**
@@ -22,6 +23,12 @@ export function CatalogCoursePage() {
     const invitationToken = searchParams.get('invitation')?.trim() || null
     const banner = invitationToken ? <InvitationBanner courseId={id} token={invitationToken} /> : null
     const { data: course, isPending, isError, error, refetch } = useCatalogCourse(id)
+    // 016 FR-008: Admins open the course page with its full actions instead.
+    const isAdmin = useSignedInAdmin()
+
+    if (isAdmin) {
+        return <Navigate to={`/courses/${id}`} replace />
+    }
 
     const backLink = (
         <Link

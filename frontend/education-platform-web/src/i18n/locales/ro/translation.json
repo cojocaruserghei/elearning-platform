@@ -8,7 +8,8 @@
     "settings": "Setări",
     "catalog": "Catalog de cursuri",
     "invitations": "Invitațiile mele",
-    "users": "Utilizatori"
+    "users": "Utilizatori",
+    "allCourses": "Cursuri"
   },
   "dashboard": {
     "title": "Panou de control",
@@ -62,6 +63,9 @@
     },
     "users": {
       "subtitle": "Conturi, roluri și înscrieri."
+    },
+    "allCourses": {
+      "subtitle": "Toate cursurile de pe platformă."
     }
   },
   "courses": {
@@ -170,7 +174,19 @@
       "teacherRequired": "Alege un profesor.",
       "invalidTeacher": "Profesorul ales nu poate preda cursuri. Alege altul.",
       "conflict": "Cursul s-a schimbat între timp. Pagina arată acum starea lui curentă."
-    }
+    },
+    "filters": {
+      "search": "Căutare",
+      "searchPlaceholder": "Caută după titlu",
+      "status": "Stare",
+      "allStatuses": "Toate stările",
+      "teacher": "Profesor",
+      "allTeachers": "Toți profesorii",
+      "teacherSearch": "Caută profesori"
+    },
+    "noMatches": "Niciun curs nu corespunde acestor filtre",
+    "clearFilters": "Șterge filtrele",
+    "unknownTeacher": "Profesor necunoscut"
   },
   "catalog": {
     "brand": "Platforma educațională",
@@ -862,6 +878,44 @@
         "upper": "Adăugați o literă mare.",
         "lower": "Adăugați o literă mică."
       }
+    }
+  },
+  "liveClasses": {
+    "title": "Lecții live",
+    "subtitle": "Sesiunile care au loc acum",
+    "empty": "Nicio sesiune nu este live acum",
+    "error": "Sesiunile live nu au putut fi încărcate",
+    "startedAt": "A început la {{time}}",
+    "runningMinutes": "{{minutes}} min",
+    "runningHours": "{{hours}} h {{minutes}} min",
+    "join": "Intră",
+    "finish": "Încheie",
+    "finished": "Sesiunea a fost încheiată",
+    "alreadyEnded": "Această sesiune s-a încheiat deja.",
+    "finishDialog": {
+      "title": "Încheiați această sesiune?",
+      "body": "{{session}} din {{course}} se va încheia pentru toți. Participanții vor fi deconectați, iar orice înregistrare se va opri. Acțiunea nu poate fi anulată.",
+      "confirm": "Încheie sesiunea",
+      "finishing": "Se încheie…"
+    },
+    "watch": {
+      "pageTitle": "Vizionarea unei sesiuni live",
+      "pageSubtitle": "Doar vizualizare. Participanții nu vă văd.",
+      "badge": "Vizionare (ascuns)",
+      "leave": "Ieși",
+      "connecting": "Se conectează…",
+      "noVideo": "Nimeni nu transmite video încă",
+      "ended": "Această sesiune s-a încheiat",
+      "connectionLost": "Conexiunea s-a pierdut",
+      "accessLost": "Nu mai aveți acces la această sesiune.",
+      "notFound": "Această sală de clasă nu a fost găsită.",
+      "turnOnSound": "Pornește sunetul",
+      "chatTitle": "Chat",
+      "noMessages": "Încă nu sunt mesaje",
+      "loadEarlier": "Încarcă mesajele anterioare",
+      "back": "Înapoi la lecții live",
+      "stage": "Video",
+      "screenOf": "{{name}} (ecran)"
     }
   }
 }

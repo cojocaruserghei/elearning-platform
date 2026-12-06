@@ -7,11 +7,14 @@ import type { UserRole } from '../../../components/layout/navigation'
 interface RoleProtectedRouteProps {
     children: ReactNode
     allowedRoles: UserRole[]
+    // 016 US4: a user holding any of these roles goes to the dashboard, whatever else they hold.
+    deniedRoles?: UserRole[]
 }
 
 export function RoleProtectedRoute({
                                        children,
                                        allowedRoles,
+                                       deniedRoles = [],
                                    }: RoleProtectedRouteProps) {
     const { data: currentUser, isLoading, isError } = useCurrentUser()
 
@@ -27,7 +30,11 @@ export function RoleProtectedRoute({
         allowedRoles.includes(role as UserRole),
     )
 
-    if (!hasAccess) {
+    const isDenied = currentUser.roles.some(role =>
+        deniedRoles.includes(role as UserRole),
+    )
+
+    if (!hasAccess || isDenied) {
         return <Navigate to="/" replace />
     }
 

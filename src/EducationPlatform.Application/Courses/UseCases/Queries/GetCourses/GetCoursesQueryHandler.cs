@@ -1,5 +1,6 @@
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
+using EducationPlatform.Application.Courses.Models;
 using MediatR;
 
 namespace EducationPlatform.Application.Courses.UseCases.Queries.GetCourses;
@@ -39,9 +40,16 @@ public sealed class GetCoursesQueryHandler(
             return EmptyResult(request);
         }
 
+        // 016: the filter narrows what the role already allows; an empty search means none.
+        var filter = new CourseListFilter(
+            string.IsNullOrWhiteSpace(request.Search) ? null : request.Search.Trim(),
+            request.Status,
+            request.TeacherId);
+
         var (items, totalCount) = await courseRepository.GetPageAsync(
             teacherId,
             visibleToStudentId,
+            filter,
             request.PageNumber,
             request.PageSize,
             cancellationToken);

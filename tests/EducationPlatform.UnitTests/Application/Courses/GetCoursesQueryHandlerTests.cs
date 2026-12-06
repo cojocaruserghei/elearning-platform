@@ -1,7 +1,9 @@
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
+using EducationPlatform.Application.Courses.Models;
 using EducationPlatform.Application.Courses.UseCases.Queries.GetCourses;
 using EducationPlatform.Domain.Entities;
+using EducationPlatform.Domain.Enums;
 using Moq;
 
 namespace EducationPlatform.UnitTests.Application.Courses;
@@ -30,13 +32,13 @@ public sealed class GetCoursesQueryHandlerTests
         var course = CreateCourse();
 
         SetupAuthenticatedUser(Guid.NewGuid(), "Admin");
-        SetupPage(teacherId: null, visibleToStudentId: null, [course], totalCount: 1);
+        SetupPage(teacherId: null, visibleToStudentId: null, [new CourseListItem(course, "Ana")], totalCount: 1);
 
         // Act
         var result = await _handler.Handle(new GetCoursesQuery(), CancellationToken.None);
 
         // Assert
-        Assert.Same(course, Assert.Single(result.Items));
+        Assert.Same(course, Assert.Single(result.Items).Course);
         Assert.Equal(1, result.TotalCount);
         VerifyPageRequested(teacherId: null, visibleToStudentId: null);
     }
@@ -117,6 +119,50 @@ public sealed class GetCoursesQueryHandlerTests
     }
 
     [Theory]
+    [InlineData("Admin")]
+    [InlineData("Teacher")]
+    [InlineData("Student")]
+    public async Task Handle_Filter_IsPassedThroughTrimmed_AndTheRoleScopeStillApplies(string role)
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var filterTeacherId = Guid.NewGuid();
+        Guid? expectedTeacherId = role == "Teacher" ? userId : null;
+        Guid? expectedStudentId = role == "Student" ? userId : null;
+
+        SetupAuthenticatedUser(userId, role);
+        SetupPage(expectedTeacherId, expectedStudentId, [], totalCount: 0);
+
+        // Act
+        await _handler.Handle(
+            new GetCoursesQuery(1, 10, "  alg  ", CourseStatus.Draft, filterTeacherId),
+            CancellationToken.None);
+
+        // Assert
+        VerifyPageRequested(
+            expectedTeacherId,
+            expectedStudentId,
+            new CourseListFilter("alg", CourseStatus.Draft, filterTeacherId));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task Handle_EmptySearch_IsSentAsNone(string? search)
+    {
+        // Arrange
+        SetupAuthenticatedUser(Guid.NewGuid(), "Admin");
+        SetupPage(teacherId: null, visibleToStudentId: null, [], totalCount: 0);
+
+        // Act
+        await _handler.Handle(new GetCoursesQuery(1, 10, search), CancellationToken.None);
+
+        // Assert
+        VerifyPageRequested(teacherId: null, visibleToStudentId: null, CourseListFilter.None);
+    }
+
+    [Theory]
     [InlineData(0, 10, 0)]
     [InlineData(10, 10, 1)]
     [InlineData(21, 10, 3)]
@@ -130,10 +176,11 @@ public sealed class GetCoursesQueryHandlerTests
             .Setup(x => x.GetPageAsync(
                 It.IsAny<Guid?>(),
                 It.IsAny<Guid?>(),
+                It.IsAny<CourseListFilter>(),
                 2,
                 pageSize,
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(((IReadOnlyList<Course>)[], totalCount));
+            .ReturnsAsync(((IReadOnlyList<CourseListItem>)[], totalCount));
 
         // Act
         var result = await _handler.Handle(
@@ -166,25 +213,30 @@ public sealed class GetCoursesQueryHandlerTests
     private void SetupPage(
         Guid? teacherId,
         Guid? visibleToStudentId,
-        IReadOnlyList<Course> items,
+        IReadOnlyList<CourseListItem> items,
         int totalCount)
     {
         _courseRepository
             .Setup(x => x.GetPageAsync(
                 teacherId,
                 visibleToStudentId,
+                It.IsAny<CourseListFilter>(),
                 It.IsAny<int>(),
                 It.IsAny<int>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync((items, totalCount));
     }
 
-    private void VerifyPageRequested(Guid? teacherId, Guid? visibleToStudentId)
+    private void VerifyPageRequested(
+        Guid? teacherId,
+        Guid? visibleToStudentId,
+        CourseListFilter? filter = null)
     {
         _courseRepository.Verify(
             x => x.GetPageAsync(
                 teacherId,
                 visibleToStudentId,
+                filter ?? CourseListFilter.None,
                 1,
                 10,
                 It.IsAny<CancellationToken>()),
@@ -203,6 +255,7 @@ public sealed class GetCoursesQueryHandlerTests
             x => x.GetPageAsync(
                 It.IsAny<Guid?>(),
                 It.IsAny<Guid?>(),
+                It.IsAny<CourseListFilter>(),
                 It.IsAny<int>(),
                 It.IsAny<int>(),
                 It.IsAny<CancellationToken>()),

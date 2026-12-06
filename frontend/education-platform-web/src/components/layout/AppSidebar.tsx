@@ -4,10 +4,8 @@ import { BookOpen } from 'lucide-react'
 
 import { useCurrentUser } from '../../features/auth/hooks/use-current-user'
 import { useMyInvitations } from '../../features/invitations/hooks/use-my-invitations'
-import {
-    navigationItems,
-    settingsNavigationItem,
-} from './navigation'
+import { settingsNavigationItem } from './navigation'
+import { getNavigationLabelKey, getVisibleNavigationItems } from './visible-navigation'
 
 export function AppSidebar() {
     const { t } = useTranslation()
@@ -17,9 +15,7 @@ export function AppSidebar() {
 
     const userRoles = currentUser?.roles ?? []
 
-    const visibleNavigationItems = navigationItems.filter(item =>
-        item.roles.some(role => userRoles.includes(role)),
-    )
+    const visibleNavigationItems = getVisibleNavigationItems(userRoles)
 
     const showSettings = settingsNavigationItem.roles.some(role =>
         userRoles.includes(role),
@@ -40,8 +36,10 @@ export function AppSidebar() {
             </div>
 
             <nav className="flex-1 space-y-1 p-4">
-                {visibleNavigationItems.map(
-                    ({ labelKey, path, icon: Icon, end }) => (
+                {visibleNavigationItems.map(item => {
+                    const { path, icon: Icon, end } = item
+
+                    return (
                         <NavLink
                             key={path}
                             to={path}
@@ -56,7 +54,7 @@ export function AppSidebar() {
                             }
                         >
                             <Icon size={19} />
-                            <span className="flex-1">{t(labelKey)}</span>
+                            <span className="flex-1">{t(getNavigationLabelKey(item, userRoles))}</span>
                             {path === '/invitations' && invitationCount > 0 && (
                                 <span
                                     className="rounded-full bg-indigo-600 px-2 py-0.5 text-xs font-semibold text-white"
@@ -66,8 +64,8 @@ export function AppSidebar() {
                                 </span>
                             )}
                         </NavLink>
-                    ),
-                )}
+                    )
+                })}
             </nav>
 
             {showSettings && (

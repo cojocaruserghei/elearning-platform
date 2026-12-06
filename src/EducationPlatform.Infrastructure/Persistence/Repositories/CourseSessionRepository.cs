@@ -1,4 +1,5 @@
 using EducationPlatform.Application.CourseSessions.DTO;
+using EducationPlatform.Application.CourseSessions.Models;
 using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Domain.Enums;
@@ -102,6 +103,63 @@ public sealed class CourseSessionRepository(
                     enrollment.StudentId == userId &&
                     enrollment.Status == EnrollmentStatus.Active))),
             cancellationToken);
+
+    public async Task<(IReadOnlyList<LiveCourseSession> Items, int TotalCount)> GetLivePageAsync(
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        // A Live session with its Open classroom; the teacher joins left so a missing name never hides it.
+        var live =
+            from session in dbContext.CourseSessions.AsNoTracking()
+            where session.Status == CourseSessionStatus.Live
+            join classroom in dbContext.LiveClassrooms.AsNoTracking()
+                on session.Id equals classroom.CourseSessionId
+            where classroom.Status == LiveClassroomStatus.Open
+            join course in dbContext.Courses.AsNoTracking()
+                on session.CourseId equals course.Id
+            join teacher in dbContext.Users.AsNoTracking()
+                on course.TeacherId equals teacher.Id into teachers
+            from teacher in teachers.DefaultIfEmpty()
+            select new
+            {
+                SessionId = session.Id,
+                session.CourseId,
+                CourseTitle = course.Title,
+                SessionTitle = session.Title,
+                course.TeacherId,
+                TeacherDisplayName = teacher == null ? null : teacher.DisplayName,
+                ScheduledStartsAt = session.StartsAt,
+                ScheduledEndsAt = session.EndsAt,
+                StartedAt = classroom.CreatedAt,
+                LiveClassroomId = classroom.Id,
+            };
+
+        var totalCount = await live.CountAsync(cancellationToken);
+
+        var rows = await live
+            .OrderBy(row => row.StartedAt)
+            .ThenBy(row => row.SessionId)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        var items = rows
+            .Select(row => new LiveCourseSession(
+                row.SessionId,
+                row.CourseId,
+                row.CourseTitle,
+                row.SessionTitle,
+                row.TeacherId,
+                string.IsNullOrWhiteSpace(row.TeacherDisplayName) ? null : row.TeacherDisplayName,
+                row.ScheduledStartsAt,
+                row.ScheduledEndsAt,
+                row.StartedAt,
+                row.LiveClassroomId))
+            .ToList();
+
+        return (items, totalCount);
+    }
 
     private async Task<IReadOnlyList<CourseSessionWithCourse>> QueryWithCoursesAsync(
         CourseSessionRange range,

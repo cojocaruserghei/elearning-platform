@@ -51,12 +51,29 @@ const pageTranslations: Record<string, { title: string; subtitle: string }> = {
     },
 }
 
+const adminPageTranslations: Record<string, { title: string; subtitle: string }> = {
+    '/courses': {
+        title: 'navigation.allCourses',
+        subtitle: 'pages.allCourses.subtitle',
+    },
+}
+
 export function AppHeader() {
     const { t, i18n } = useTranslation()
     const location = useLocation()
     const { data: currentUser, isLoading, isError } = useCurrentUser()
 
-    const currentPage = pageTranslations[location.pathname]
+    const isAdmin = Boolean(currentUser?.roles.includes('Admin'))
+
+    // 016 US1: Admins see "Courses" rather than "My Courses".
+    const adminPage = isAdmin ? adminPageTranslations[location.pathname] : undefined
+    // 016 US3: the view-only screen of a live session.
+    const watchPage = isAdmin && location.pathname.startsWith('/live-classes/')
+        ? { title: 'liveClasses.watch.pageTitle', subtitle: 'liveClasses.watch.pageSubtitle' }
+        : undefined
+    const currentPage = adminPage
+        ?? watchPage
+        ?? pageTranslations[location.pathname]
         ?? (location.pathname.startsWith('/catalog/') ? pageTranslations['/catalog'] : undefined)
         ?? (location.pathname.startsWith('/users/') ? pageTranslations['/users'] : pageTranslations['/'])
     const logout = useLogout()
