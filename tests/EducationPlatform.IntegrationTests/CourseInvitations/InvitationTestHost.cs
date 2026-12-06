@@ -1,9 +1,11 @@
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.CourseInvitations.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
+using EducationPlatform.Application.Recordings.Jobs.StartSessionRecording;
 using EducationPlatform.Infrastructure;
 using EducationPlatform.Infrastructure.Email;
 using EducationPlatform.Infrastructure.Identity;
+using EducationPlatform.Infrastructure.Jobs;
 using EducationPlatform.Infrastructure.Persistence.Repositories;
 using EducationPlatform.IntegrationTests.Email;
 using EducationPlatform.IntegrationTests.Identity;
@@ -59,6 +61,9 @@ public sealed class InvitationTestHost : IDisposable
             services.AddScoped<IUserProfileRepository, UserProfileRepository>();
             services.AddScoped<IEmailSender>(_ => sender);
             services.AddScoped<ILiveClassroomRepository, LiveClassroomRepository>();
+
+            // Starting a session enqueues the recording (013); these tests don't record.
+            services.AddJob<StartSessionRecordingJob, IgnoredJobHandler<StartSessionRecordingJob>>();
             configure?.Invoke(services);
         });
 

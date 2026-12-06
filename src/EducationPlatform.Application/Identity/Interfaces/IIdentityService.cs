@@ -17,6 +17,7 @@ public interface IIdentityService
         string email,
         string password,
         string displayName,
+        string? preferredLanguage,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -78,5 +79,15 @@ public interface IIdentityService
     /// <summary>Ends a lockout and resets the failed-login count. Returns false for an unknown user.</summary>
     Task<bool> UnlockAsync(
         Guid userId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Changes the password after checking the current one, and updates the security stamp (014 research
+    /// R7). A wrong current password doesn't count toward the lockout.
+    /// </summary>
+    Task<PasswordChangeOutcome> ChangePasswordAsync(
+        Guid userId,
+        string currentPassword,
+        string newPassword,
         CancellationToken cancellationToken = default);
 }

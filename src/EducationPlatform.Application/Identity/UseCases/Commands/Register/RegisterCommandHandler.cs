@@ -22,6 +22,7 @@ public sealed class RegisterCommandHandler(
             email,
             request.Password,
             displayName,
+            request.PreferredLanguage,
             cancellationToken);
 
         if (userId is null)

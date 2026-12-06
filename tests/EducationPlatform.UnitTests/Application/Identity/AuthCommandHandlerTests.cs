@@ -51,6 +51,7 @@ public sealed class AuthCommandHandlerTests
                 "new@example.com",
                 "Password-1234",
                 "new@example.com",
+                null,
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(userId);
         tokens.Setup(x => x.IssueAsync(userId, It.IsAny<CancellationToken>()))
@@ -70,6 +71,7 @@ public sealed class AuthCommandHandlerTests
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 "Ana Popescu",
+                null,
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(Guid.NewGuid());
         tokens.Setup(x => x.IssueAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
@@ -82,12 +84,32 @@ public sealed class AuthCommandHandlerTests
     }
 
     [Fact]
+    public async Task Register_StoresThePreferredLanguage()
+    {
+        identity.Setup(x => x.CreateStudentAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                "ro",
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Guid.NewGuid());
+        tokens.Setup(x => x.IssueAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(IdentityTestData.Tokens);
+
+        var result = await new RegisterCommandHandler(identity.Object, tokens.Object)
+            .Handle(new RegisterCommand("ana@example.com", "Password-1234", null, "ro"), CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+    }
+
+    [Fact]
     public async Task Register_EmailTaken_ReturnsEmailAlreadyRegistered()
     {
         identity.Setup(x => x.CreateStudentAsync(
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<string>(),
+                It.IsAny<string?>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync((Guid?)null);
 

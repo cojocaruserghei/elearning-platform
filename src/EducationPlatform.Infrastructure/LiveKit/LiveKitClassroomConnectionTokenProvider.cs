@@ -11,6 +11,10 @@ public sealed class LiveKitClassroomConnectionTokenProvider(
     TimeProvider timeProvider)
     : IClassroomConnectionTokenProvider
 {
+    public const string RoleAttribute = "role";
+    public const string ModeratorRole = "moderator";
+    public const string ParticipantRole = "participant";
+
     private readonly LiveKitOptions _options = options.Value;
 
     public Task<ClassroomConnectionToken> GenerateAsync(
@@ -45,6 +49,11 @@ public sealed class LiveKitClassroomConnectionTokenProvider(
             .WithIdentity(participantIdentity)
             .WithName(participantName.Trim())
             .WithGrants(LiveKitMediaPermissions.CreateGrants(classroomId, isModerator, canPublishMedia))
+            .WithAttributes(new Dictionary<string, string>
+            {
+                // Read by the recording layout page (013 research R6).
+                [RoleAttribute] = isModerator ? ModeratorRole : ParticipantRole
+            })
             .WithTtl(lifetime)
             .ToJwt();
 

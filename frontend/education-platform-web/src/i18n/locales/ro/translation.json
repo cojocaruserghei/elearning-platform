@@ -7,7 +7,8 @@
     "students": "Studenți",
     "settings": "Setări",
     "catalog": "Catalog de cursuri",
-    "invitations": "Invitațiile mele"
+    "invitations": "Invitațiile mele",
+    "users": "Utilizatori"
   },
   "dashboard": {
     "title": "Panou de control",
@@ -58,6 +59,9 @@
     },
     "catalog": {
       "subtitle": "Cursuri deschise pentru înscriere."
+    },
+    "users": {
+      "subtitle": "Conturi, roluri și înscrieri."
     }
   },
   "courses": {
@@ -123,7 +127,10 @@
         "details": "Detalii",
         "sessions": "Sesiuni",
         "students": "Studenți",
-        "invitations": "Invitații"
+        "invitations": "Invitații",
+        "materials": "Materiale",
+        "faq": "Întrebări frecvente",
+        "recordings": "Înregistrări"
       },
       "readOnly": "Acest curs este arhivat și nu poate fi modificat.",
       "saved": "Modificările au fost salvate",
@@ -269,7 +276,76 @@
   },
   "users": {
     "errors": {
-      "conflict": "Cererea intră în conflict cu starea curentă. Încearcă din nou."
+      "conflict": "Cererea intră în conflict cu starea curentă. Încearcă din nou.",
+      "cannotChangeSelf": "Nu vă puteți schimba propriile roluri și nici dezactiva propriul cont. Rugați alt administrator.",
+      "lastAdmin": "Platforma are nevoie de cel puțin un administrator activ. Faceți mai întâi alt utilizator administrator activ.",
+      "concurrentChange": "Alt administrator a modificat acest cont în același timp. Reîncărcați și încercați din nou."
+    },
+    "title": "Utilizatori",
+    "description": "Toate conturile de pe platformă.",
+    "search": "Caută utilizatori",
+    "searchPlaceholder": "Caută după nume sau email",
+    "roleFilter": "Rol",
+    "statusFilter": "Stare",
+    "allRoles": "Toate rolurile",
+    "allStatuses": "Toate stările",
+    "active": "Activ",
+    "inactive": "Inactiv",
+    "loadError": "Utilizatorii nu au putut fi încărcați.",
+    "empty": "Niciun utilizator nu corespunde filtrelor.",
+    "columns": {
+      "name": "Nume",
+      "email": "Email",
+      "roles": "Roluri",
+      "status": "Stare",
+      "registered": "Înregistrat"
+    },
+    "roles": {
+      "Admin": "Administrator",
+      "Teacher": "Profesor",
+      "Student": "Student"
+    },
+    "profile": {
+      "noBio": "Nicio descriere încă.",
+      "loadError": "Profilul nu a putut fi încărcat."
+    },
+    "actions": {
+      "title": "Cont",
+      "saveRoles": "Salvează rolurile",
+      "rolesSaved": "Rolurile au fost salvate",
+      "deactivate": "Dezactivează",
+      "reactivate": "Reactivează",
+      "unlock": "Deblochează autentificarea",
+      "unlocked": "Autentificarea a fost deblocată",
+      "deactivateTitle": "Dezactivați acest cont?",
+      "reactivateTitle": "Reactivați acest cont?",
+      "deactivateMessage": "{{name}} va fi deconectat și nu se va mai putea autentifica.",
+      "reactivateMessage": "{{name}} se va putea autentifica din nou.",
+      "deactivated": "Contul a fost dezactivat",
+      "reactivated": "Contul a fost reactivat"
+    },
+    "enrollments": {
+      "title": "Înscrieri",
+      "loadError": "Înscrierile nu au putut fi încărcate.",
+      "empty": "Nicio înscriere încă.",
+      "course": "Curs",
+      "courseStatus": "Starea cursului",
+      "status": "Înscriere",
+      "enrolled": "Înscris",
+      "withdrawn": "Retras",
+      "confirm": {
+        "remove": "{{name}} va pierde accesul la {{course}} și nu se va putea înscrie din nou până la ridicarea blocării.",
+        "liftBlock": "{{name}} se va putea înscrie din nou la {{course}}."
+      }
+    },
+    "invite": {
+      "title": "Invită la alt curs",
+      "noCourses": "Nu aveți alt curs publicat la care să invitați acest student.",
+      "course": "Curs",
+      "choose": "Alegeți un curs",
+      "submit": "Trimite invitația",
+      "sending": "Se trimite…",
+      "started": "Acest curs a început deja"
     }
   },
   "sessions": {
@@ -444,6 +520,15 @@
       "savedOn": "Salvat. Notificările prin e-mail sunt activate.",
       "savedOff": "Salvat. Notificările prin e-mail sunt dezactivate.",
       "saveFailed": "Alegerea nu a fost salvată. Încercați din nou."
+    },
+    "profile": {
+      "title": "Profil"
+    },
+    "avatar": {
+      "title": "Fotografie de profil"
+    },
+    "password": {
+      "title": "Parolă"
     }
   },
   "unsubscribe": {
@@ -593,5 +678,190 @@
       "past": "Sesiunile trecute nu sunt afișate."
     },
     "loadError": "Nu am putut încărca orarul."
+  },
+  "materials": {
+    "heading": "Materiale",
+    "usageLabel": "Spațiu de stocare",
+    "usage": "{{used}} din {{quota}} folosiți",
+    "dropZone": {
+      "label": "Trageți fișierele aici sau apăsați pentru a alege",
+      "hint": "PDF, Word, Excel, PowerPoint, PNG, JPEG, GIF sau WebP, până la 25 MB fiecare.",
+      "remaining": "Rămân {{remaining}}.",
+      "archived": "Cursul este arhivat, deci nu se mai pot adăuga fișiere."
+    },
+    "queue": {
+      "label": "Încărcări",
+      "progress": "Se încarcă {{name}}",
+      "waiting": "În așteptare",
+      "dismiss": "Închideți"
+    },
+    "errors": {
+      "tooLarge": "Fișierul este mai mare de 25 MB.",
+      "type": "Acest tip de fișier nu este permis.",
+      "content": "Fișierul este gol sau conținutul lui nu corespunde extensiei.",
+      "quota": "Nu este destul spațiu în acest curs: rămân {{remaining}}.",
+      "archived": "Cursul este arhivat, deci materialele lui nu se pot modifica.",
+      "network": "Încărcarea a eșuat. Verificați conexiunea și încercați din nou.",
+      "generic": "Încărcarea a eșuat. Încercați din nou.",
+      "notAvailable": "Acest fișier nu poate fi descărcat."
+    },
+    "status": {
+      "pending": "Se scanează",
+      "rejectedBadge": "Respins",
+      "rejected": "Respins: în acest fișier a fost găsită o amenințare. A fost șters."
+    },
+    "archivedNotice": "Cursul este arhivat. Materialele pot fi descărcate, dar nu modificate.",
+    "empty": "Încă nu există materiale",
+    "loadError": "Nu am putut încărca materialele.",
+    "uploadedOn": "Încărcat pe {{date}}",
+    "download": "Descărcați",
+    "downloadError": "Descărcarea nu a putut începe.",
+    "delete": "Ștergeți",
+    "confirmDelete": {
+      "title": "Ștergeți acest material?",
+      "message": "{{name}} va fi eliminat pentru toți participanții cursului. Acțiunea nu poate fi anulată."
+    },
+    "deleted": "{{name}} a fost șters."
+  },
+  "faq": {
+    "heading": "Întrebări frecvente",
+    "empty": "Încă nu există întrebări",
+    "loadError": "Nu am putut încărca întrebările.",
+    "add": "Adaugă o întrebare",
+    "question": "Întrebare",
+    "answer": "Răspuns",
+    "edit": "Editează",
+    "editLabel": "Editează: {{question}}",
+    "delete": "Șterge",
+    "deleteLabel": "Șterge: {{question}}",
+    "moveUp": "Mută mai sus: {{question}}",
+    "moveDown": "Mută mai jos: {{question}}",
+    "form": {
+      "add": "Întrebare nouă",
+      "edit": "Editează întrebarea"
+    },
+    "limitHint": "Un curs poate avea cel mult {{limit}} întrebări.",
+    "archivedNotice": "Acest curs este arhivat. Întrebările pot fi citite, dar nu modificate.",
+    "added": "Întrebarea a fost adăugată.",
+    "saved": "Întrebarea a fost salvată.",
+    "deleted": "Întrebarea a fost ștearsă.",
+    "moveError": "Noua ordine nu a putut fi salvată.",
+    "confirmDelete": {
+      "title": "Ștergi această întrebare?",
+      "message": "„{{question}}” va fi eliminată pentru toți cei din curs."
+    },
+    "validation": {
+      "questionRequired": "Introdu o întrebare.",
+      "answerRequired": "Introdu un răspuns.",
+      "tooLong": "Scurtează textul la {{limit}} de caractere."
+    },
+    "errors": {
+      "archived": "Acest curs este arhivat, așa că întrebările nu se pot modifica.",
+      "limit": "Acest curs are deja {{limit}} de întrebări.",
+      "orderMismatch": "Lista s-a schimbat între timp. A fost reîncărcată; încearcă din nou."
+    }
+  },
+  "recordings": {
+    "heading": "Înregistrări",
+    "empty": "Încă nu există înregistrări.",
+    "loadError": "Nu am putut încărca înregistrările.",
+    "watch": "Vizionează",
+    "duration": "Durata: {{duration}}",
+    "status": {
+      "recording": "Înregistrare în curs",
+      "processing": "Se procesează. Te vom anunța când este gata.",
+      "failed": "Înregistrarea a eșuat"
+    },
+    "badge": {
+      "recording": "Se înregistrează",
+      "processing": "Se procesează",
+      "ready": "Gata",
+      "failed": "Eșuată"
+    },
+    "player": {
+      "loadError": "Nu am putut încărca această înregistrare.",
+      "notFound": "Această înregistrare nu există sau nu ai acces la ea.",
+      "backToCourse": "Înapoi la {{course}}",
+      "unsupported": "Browserul tău nu poate reda această înregistrare.",
+      "stopped": "Redarea s-a oprit. Reîncarcă pagina pentru a continua.",
+      "failed": "Această înregistrare a eșuat și nu poate fi redată.",
+      "videoLabel": "Înregistrarea sesiunii {{session}}"
+    },
+    "chat": {
+      "heading": "Chat",
+      "empty": "Nu există mesaje în chatul acestei sesiuni."
+    },
+    "delete": {
+      "action": "Șterge",
+      "title": "Ștergeți această înregistrare?",
+      "message": "Înregistrarea sesiunii {{session}} și fișierele ei video vor fi șterse pentru toți. Acțiunea nu poate fi anulată.",
+      "done": "Înregistrarea sesiunii {{session}} a fost ștearsă.",
+      "errors": {
+        "notFound": "Această înregistrare a fost deja ștearsă.",
+        "conflict": "Înregistrarea s-a modificat. Reîncărcați și încercați din nou.",
+        "generic": "Nu am putut șterge înregistrarea. Încercați din nou."
+      }
+    }
+  },
+  "profile": {
+    "email": "Email",
+    "memberSince": "Membru din",
+    "displayName": "Nume afișat",
+    "displayNameRequired": "Introduceți un nume afișat.",
+    "displayNameTooLong": "Numele afișat poate avea cel mult {{limit}} de caractere.",
+    "bio": "Despre mine",
+    "bioPlaceholder": "Câteva cuvinte despre dvs.",
+    "bioTooLong": "Descrierea poate avea cel mult {{limit}} de caractere.",
+    "preferredLanguage": "Limba preferată",
+    "preferredLanguageHint": "Folosită pentru interfață și pentru emailuri.",
+    "languageNotSet": "Nesetată",
+    "languages": {
+      "en": "English",
+      "ro": "Română",
+      "ru": "Русский"
+    },
+    "save": "Salvează",
+    "saving": "Se salvează…",
+    "saved": "Profil salvat",
+    "notFound": "Profilul nu a fost găsit",
+    "backToUsers": "Înapoi",
+    "avatar": {
+      "upload": "Încarcă fotografie",
+      "uploading": "Se încarcă…",
+      "remove": "Elimină",
+      "removed": "Fotografia a fost eliminată",
+      "removeTitle": "Eliminați fotografia?",
+      "removeMessage": "În locul ei vor fi afișate inițialele.",
+      "hint": "JPEG, PNG sau WebP, cel mult 2 MB.",
+      "pending": "Verificăm fotografia…",
+      "rejected": "Acest fișier a fost respins",
+      "tooLarge": "Fotografia poate avea cel mult 2 MB",
+      "typeNotAllowed": "Alegeți o fotografie JPEG, PNG sau WebP.",
+      "errors": {
+        "EmptyFile": "Fișierul este gol.",
+        "TooLarge": "Fotografia poate avea cel mult 2 MB",
+        "PayloadTooLarge": "Fotografia poate avea cel mult 2 MB",
+        "TypeNotAllowed": "Alegeți o fotografie JPEG, PNG sau WebP.",
+        "ContentMismatch": "Conținutul fișierului nu corespunde tipului din nume.",
+        "unknown": "Fotografia nu a putut fi încărcată."
+      }
+    },
+    "password": {
+      "current": "Parola curentă",
+      "new": "Parola nouă",
+      "confirm": "Confirmați parola nouă",
+      "submit": "Schimbă parola",
+      "changing": "Se schimbă…",
+      "wrong": "Parola curentă este greșită",
+      "same": "Parola nouă trebuie să difere de cea curentă.",
+      "mismatch": "Parolele nu coincid.",
+      "changed": "Parola a fost schimbată. Celelalte sesiuni au fost închise.",
+      "rules": {
+        "length": "Folosiți cel puțin {{count}} de caractere.",
+        "digit": "Adăugați o cifră.",
+        "upper": "Adăugați o literă mare.",
+        "lower": "Adăugați o literă mică."
+      }
+    }
   }
 }

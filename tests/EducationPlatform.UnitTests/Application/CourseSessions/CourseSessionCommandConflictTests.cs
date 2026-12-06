@@ -262,7 +262,8 @@ public sealed class CourseSessionCommandConflictTests
             unitOfWork.Object,
             timeProvider,
             classroomRepository.Object,
-            invitationRepository.Object);
+            invitationRepository.Object,
+            jobScheduler.Object);
 
     private CompleteCourseSessionCommandHandler CreateCompleteHandler() =>
         new(

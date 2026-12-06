@@ -1,11 +1,12 @@
 using EducationPlatform.Api.Endpoints.Users.DTO;
 using EducationPlatform.Application.Identity.UseCases.Queries.ListUsers;
+using EducationPlatform.Application.Profiles.Services;
 using FastEndpoints;
 using MediatR;
 
 namespace EducationPlatform.Api.Endpoints.Users;
 
-public sealed class ListUsersEndpoint(ISender sender) : Endpoint<ListUsersRequest>
+public sealed class ListUsersEndpoint(ISender sender, AvatarUrls avatarUrls) : Endpoint<ListUsersRequest>
 {
     public override void Configure()
     {
@@ -34,7 +35,7 @@ public sealed class ListUsersEndpoint(ISender sender) : Endpoint<ListUsersReques
 
         await Send.OkAsync(
             new UserListResponse(
-                result.Items!.Select(UserResponse.From).ToArray(),
+                result.Items!.Select(user => UserResponse.From(user, avatarUrls.For(user.AvatarKey))).ToArray(),
                 result.PageNumber,
                 result.PageSize,
                 result.TotalCount,

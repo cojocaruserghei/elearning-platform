@@ -50,7 +50,8 @@ public sealed class GetLiveClassroomEndpoint(ISender sender)
                 classroom.Status.ToString(),
                 session.Status.ToString(),
                 classroom.CreatedAt,
-                classroom.ClosedAt),
+                classroom.ClosedAt,
+                result.IsRecording),
             ct);
     }
 }

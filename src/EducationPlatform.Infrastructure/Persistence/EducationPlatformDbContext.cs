@@ -26,6 +26,9 @@ public sealed class EducationPlatformDbContext(
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<NotificationPreferences> NotificationPreferences => Set<NotificationPreferences>();
     public DbSet<CourseInvitation> CourseInvitations => Set<CourseInvitation>();
+    public DbSet<CourseMaterial> CourseMaterials => Set<CourseMaterial>();
+    public DbSet<CourseFaqItem> CourseFaqItems => Set<CourseFaqItem>();
+    public DbSet<SessionRecording> SessionRecordings => Set<SessionRecording>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -37,6 +40,38 @@ public sealed class EducationPlatformDbContext(
 
     /// <inheritdoc />
     public void DiscardChanges() => ChangeTracker.Clear();
+
+    /// <inheritdoc />
+    public Task<T> ExecuteInTransactionAsync<T>(
+        Func<CancellationToken, Task<T>> work,
+        CancellationToken cancellationToken = default)
+    {
+        // Through the execution strategy, so a retrying strategy would rerun the whole unit (012 research R5).
+        var strategy = Database.CreateExecutionStrategy();
+
+        return strategy.ExecuteAsync(
+            work,
+            async (_, state, ct) =>
+            {
+                await using var transaction = await Database.BeginTransactionAsync(ct);
+                T result;
+                try
+                {
+                    result = await state(ct);
+                }
+                catch
+                {
+                    // An explicit rollback, so the jobs scheduled inside are discarded (015 interceptor).
+                    await transaction.RollbackAsync(CancellationToken.None);
+                    throw;
+                }
+
+                await transaction.CommitAsync(ct);
+                return result;
+            },
+            verifySucceeded: null,
+            cancellationToken);
+    }
 
     public override async Task<int> SaveChangesAsync(
         CancellationToken cancellationToken = default)

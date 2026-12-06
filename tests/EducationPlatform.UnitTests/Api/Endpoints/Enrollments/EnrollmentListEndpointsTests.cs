@@ -136,7 +136,7 @@ public sealed class EnrollmentListEndpointsTests
     private static TEndpoint CreateEndpoint<TEndpoint>(ISender sender, out MemoryStream body)
         where TEndpoint : class, IEndpoint
     {
-        var endpoint = Factory.Create<TEndpoint>(sender);
+        var endpoint = EducationPlatform.UnitTests.Api.Endpoints.Profiles.TestAvatarUrls.Endpoint<TEndpoint>(sender);
         body = new MemoryStream();
         endpoint.HttpContext.Response.Body = body;
         return endpoint;

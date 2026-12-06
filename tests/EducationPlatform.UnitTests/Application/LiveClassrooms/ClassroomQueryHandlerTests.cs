@@ -3,6 +3,7 @@ using EducationPlatform.Application.LiveClassrooms.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.UseCases.Queries.GetClassroomChatHistory;
 using EducationPlatform.Application.LiveClassrooms.UseCases.Queries.GetClassroomMessages;
 using EducationPlatform.Application.LiveClassrooms.UseCases.Queries.GetLiveClassroom;
+using EducationPlatform.Application.Recordings.Interfaces;
 using EducationPlatform.Domain.Entities;
 using Moq;
 
@@ -13,6 +14,7 @@ public sealed class ClassroomQueryHandlerTests
     private readonly ClassroomAccessFixture fixture = new();
     private readonly Mock<IClassroomMessageRepository> messages = new();
     private readonly Mock<IClassroomBlockStore> blocks = new();
+    private readonly Mock<ISessionRecordingRepository> recordings = new();
 
     [Theory]
     [InlineData(false)]
@@ -24,7 +26,7 @@ public sealed class ClassroomQueryHandlerTests
             fixture.AllowAsTeacher();
         }
 
-        var result = await new GetLiveClassroomQueryHandler(fixture.Service.Object)
+        var result = await new GetLiveClassroomQueryHandler(fixture.Service.Object, recordings.Object)
             .Handle(new GetLiveClassroomQuery(fixture.Classroom.Id), CancellationToken.None);
 
         Assert.True(result.Succeeded);
@@ -41,11 +43,28 @@ public sealed class ClassroomQueryHandlerTests
     {
         fixture.Refuse(accessError);
 
-        var result = await new GetLiveClassroomQueryHandler(fixture.Service.Object)
+        var result = await new GetLiveClassroomQueryHandler(fixture.Service.Object, recordings.Object)
             .Handle(new GetLiveClassroomQuery(fixture.Classroom.Id), CancellationToken.None);
 
         Assert.False(result.Succeeded);
         Assert.Equal(error, result.Error);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GetLiveClassroom_Allowed_ReportsWhetherTheSessionIsRecording(bool isRecording)
+    {
+        // 013 research R13.
+        recordings
+            .Setup(repository => repository.IsRecordingAsync(fixture.Session.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(isRecording);
+
+        var result = await new GetLiveClassroomQueryHandler(fixture.Service.Object, recordings.Object)
+            .Handle(new GetLiveClassroomQuery(fixture.Classroom.Id), CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(isRecording, result.IsRecording);
     }
 
     [Fact]

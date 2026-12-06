@@ -1,0 +1,3 @@
+<p>Bună ziua, {{ recipientName }},</p>
+<p>{% if count == 1 %}Un material nou a fost adăugat în cursul {{ courseTitle }}: {{ latestTitle }}.{% else %}În cursul {{ courseTitle }} au fost adăugate materiale noi: {{ count }}. Cel mai recent este {{ latestTitle }}.{% endif %}</p>
+<p><a href="{{ appUrl }}/courses/{{ courseId }}?tab=materials" style="color:#1d4ed8;">Deschideți cursul</a></p>

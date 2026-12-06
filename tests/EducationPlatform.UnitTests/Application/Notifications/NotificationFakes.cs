@@ -190,4 +190,25 @@ internal sealed class FakePreferencesStore : INotificationPreferencesRepository,
     }
 
     public void DiscardChanges() => pending = null;
+
+    public Task<T> ExecuteInTransactionAsync<T>(
+        Func<CancellationToken, Task<T>> work,
+        CancellationToken cancellationToken = default) =>
+        work(cancellationToken);
+}
+
+/// <summary>Records jobs instead of handing them to Hangfire.</summary>
+internal sealed class RecordingJobScheduler : EducationPlatform.Application.Common.Jobs.IJobScheduler
+{
+    public List<EducationPlatform.Application.Common.Jobs.IJob> Enqueued { get; } = [];
+
+    public List<(EducationPlatform.Application.Common.Jobs.IJob Job, DateTimeOffset RunAt)> Scheduled { get; } = [];
+
+    public void Enqueue<TJob>(TJob job)
+        where TJob : EducationPlatform.Application.Common.Jobs.IJob =>
+        Enqueued.Add(job);
+
+    public void Schedule<TJob>(TJob job, DateTimeOffset runAt)
+        where TJob : EducationPlatform.Application.Common.Jobs.IJob =>
+        Scheduled.Add((job, runAt));
 }

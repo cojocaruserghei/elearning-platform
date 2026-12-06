@@ -1,11 +1,12 @@
 using EducationPlatform.Api.Endpoints.Users.DTO;
 using EducationPlatform.Application.Identity.UseCases.Queries.GetUser;
+using EducationPlatform.Application.Profiles.Services;
 using FastEndpoints;
 using MediatR;
 
 namespace EducationPlatform.Api.Endpoints.Users;
 
-public sealed class GetUserEndpoint(ISender sender) : Endpoint<UserIdRequest>
+public sealed class GetUserEndpoint(ISender sender, AvatarUrls avatarUrls) : Endpoint<UserIdRequest>
 {
     public override void Configure()
     {
@@ -34,6 +35,6 @@ public sealed class GetUserEndpoint(ISender sender) : Endpoint<UserIdRequest>
             }
         }
 
-        await Send.OkAsync(UserResponse.From(result.User!), ct);
+        await Send.OkAsync(UserResponse.From(result.User!, avatarUrls.For(result.User!.AvatarKey)), ct);
     }
 }

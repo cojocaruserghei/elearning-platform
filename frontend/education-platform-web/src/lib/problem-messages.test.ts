@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { ApiError } from './api-client'
-import { getProblemMessageKey, getProblemNumber, shouldRefetchCourse, type ProblemAction } from './problem-messages'
+import { getContentProblemKey, getProblemMessageKey, getProblemNumber, shouldRefetchCourse, type ProblemAction } from './problem-messages'
 
 function problem(status: number, detail?: string, title?: string) {
     return new ApiError(`API request failed with status ${status}`, status, { status, title, detail })
@@ -107,5 +107,24 @@ describe('getProblemMessageKey invitations', () => {
         expect(getProblemNumber(error, 'remainingToday')).toBe(3)
         expect(getProblemNumber(problem(429), 'remainingToday')).toBeNull()
         expect(getProblemNumber(new Error('x'), 'remainingToday')).toBeNull()
+    })
+})
+
+describe('getContentProblemKey', () => {
+    const problem = (status: number, error?: string) => new ApiError('failed', status, error ? { error } : undefined)
+
+    it.each([
+        [problem(409, 'CourseArchived'), 'materials', 'materials.errors.archived'],
+        [problem(409, 'CourseArchived'), 'faq', 'faq.errors.archived'],
+        [problem(404, 'NotFound'), 'materials', 'errors.notFound'],
+        [problem(403, 'Forbidden'), 'faq', 'errors.notOwner'],
+        [problem(409, 'NotAvailable'), 'materials', 'materials.errors.notAvailable'],
+        [problem(409, 'FaqLimitReached'), 'faq', 'faq.errors.limit'],
+        [problem(409, 'OrderMismatch'), 'faq', 'faq.errors.orderMismatch'],
+        [problem(400), 'faq', 'errors.validation'],
+        [problem(500), 'materials', 'common.unexpectedError'],
+        [new TypeError('offline'), 'materials', 'common.unexpectedError'],
+    ] as const)('maps %o for %s to %s', (error, group, key) => {
+        expect(getContentProblemKey(error, group)).toBe(key)
     })
 })

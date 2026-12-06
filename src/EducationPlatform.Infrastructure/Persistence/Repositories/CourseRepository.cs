@@ -29,6 +29,12 @@ public sealed class CourseRepository(
                    cancellationToken) ||
                await dbContext.Enrollments.AnyAsync(
                    enrollment => enrollment.CourseId == courseId,
+                   cancellationToken) ||
+               await dbContext.CourseMaterials.AnyAsync(
+                   material => material.CourseId == courseId,
+                   cancellationToken) ||
+               await dbContext.CourseFaqItems.AnyAsync(
+                   item => item.CourseId == courseId,
                    cancellationToken);
     }
 

@@ -207,6 +207,11 @@ public sealed class EnrollmentRepositoryTests(PostgresFixture fixture)
         }
 
         public void DiscardChanges() => context.DiscardChanges();
+
+        public Task<T> ExecuteInTransactionAsync<T>(
+            Func<CancellationToken, Task<T>> work,
+            CancellationToken cancellationToken = default) =>
+            context.ExecuteInTransactionAsync(work, cancellationToken);
     }
 
     private sealed class StudentUser(Guid userId) : ICurrentUser

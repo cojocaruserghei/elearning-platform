@@ -33,6 +33,7 @@ public sealed class RecipientDirectory(EducationPlatformDbContext dbContext) : I
                     user.Id,
                     user.Email,
                     user.DisplayName,
+                    user.PreferredLanguage,
                     EmailNotificationsEnabled = preferences == null || preferences.EmailNotificationsEnabled
                 })
             .ToListAsync(cancellationToken);
@@ -42,7 +43,7 @@ public sealed class RecipientDirectory(EducationPlatformDbContext dbContext) : I
                 row.Id,
                 row.Email ?? string.Empty,
                 row.DisplayName,
-                PreferredLanguage: null,
+                row.PreferredLanguage,
                 row.EmailNotificationsEnabled))
             .ToList();
     }

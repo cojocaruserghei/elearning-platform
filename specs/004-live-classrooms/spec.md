@@ -179,7 +179,7 @@ from the LiveKit room, their hand is lowered, and they receive `ParticipantRemov
 - **FR-013**: Chat messages MUST be kept. They are never deleted (foreign key restricted).
 - **FR-014**: 5 minutes after a classroom closes, the system MUST delete its LiveKit room, ending video for everyone, and clear the classroom's Redis presence. The delay needs a scheduled or background task, which survives a restart of the API instance that closed the classroom. *(Clarified 2026-12-04; built by T037.)*
 - **FR-015**: The course's teacher, admins and actively enrolled students MUST be able to read a Closed classroom's chat, paged and oldest first, through REST. Nobody can post to a Closed classroom. *(Clarified 2026-12-04; built by T043.)*
-- **FR-016**: The classroom MUST show a REC indicator to everyone while the session's recording ([013](../013-session-recordings/spec.md)) is in the Recording state. *(Flow modeling 2026-12-04; not implemented yet, see Gap 14.)*
+- **FR-016**: The classroom MUST show a REC indicator to everyone while the session's recording ([013](../013-session-recordings/spec.md)) is in the Recording state. *(Flow modeling 2026-12-04; backend shipped in 013, the indicator itself waits for the classroom UI, see Gap 14.)*
 
 ### Key Entities
 
@@ -305,7 +305,9 @@ The SignalR backplane is Redis (`AddStackExchangeRedis`), so this works across s
 12. **No frontend.** There's no classroom page, video client or SignalR client. Needs its own
     feature through `/speckit-specify` (T045).
 14. **No recording indicator.** FR-016 needs the recording status from 013 in the classroom state
-    and UI (T049).
+    and UI (T049). The backend part shipped in 013: `GET /api/classrooms/{classroomId}` returns
+    `isRecording`, and the hub sends `RecordingStateChanged` (`{ isRecording }`) when a recording starts or
+    ends. The REC badge itself waits for the classroom UI (Gap 12).
 15. **A removed admin isn't blocked.** The access check knows admins only for the acting user, so
     removing an admin who joined as a participant disconnects them once, but blocks apply only to
     non-moderators. Removing the course's teacher is refused.

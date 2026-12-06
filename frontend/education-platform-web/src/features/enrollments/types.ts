@@ -16,6 +16,8 @@ export interface Enrollment {
 export interface RosterEntry {
     studentId: string
     displayName: string
+    /** 014: signed avatar link, or null for initials. */
+    avatarUrl: string | null
     /** Present only for Admins (002 FR-009c). */
     email: string | null
     status: EnrollmentStatus

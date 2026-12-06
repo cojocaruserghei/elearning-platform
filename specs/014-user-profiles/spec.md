@@ -38,6 +38,7 @@ language); 002 roster, 004 classroom tiles and 007 (avatars).
 - Q: What can users change themselves? → A: *Assumption:* display name, avatar, bio, preferred language, and password (with the current password). Changing email is a future item, after 009.
 - Q: Where are avatars shown? → A: *Assumption:* live classroom tiles, the course roster, the course details page. The public catalog keeps the display name only.
 - Q: Can students see each other's profiles? → A: *Assumption:* no.
+- Q: Does a teacher still see a linked user whose role changed? → A: Yes. The rule is "is or was enrolled in one of the teacher's courses", whatever the user's current role (research R6).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -103,7 +104,7 @@ and all their courses, but no email.
 
 ### Functional Requirements
 
-- **FR-001**: `ApplicationUser` MUST gain `AvatarKey?`, `AvatarScanStatus?`, `Bio?` (≤ 500), `PreferredLanguage?` (en, ro, ru) and `CreatedAt`.
+- **FR-001**: `ApplicationUser` MUST gain `AvatarKey?`, `PendingAvatarKey?` (the upload waiting for its scan, so the old avatar stays visible; 014 research R1), `AvatarScanStatus?`, `Bio?` (≤ 500), `PreferredLanguage?` (en, ro, ru) and `CreatedAt`.
 - **FR-002**: Users MUST be able to read and update their own profile (display name, bio, language), upload and remove their avatar, and change their password.
 - **FR-003**: Admins MUST be able to read any user's full profile and enrollments.
 - **FR-004**: Teachers MUST be able to read a student's limited profile (display name, avatar, bio, all enrollments) only when the student is or was enrolled in one of the teacher's courses; otherwise 404.
@@ -123,7 +124,7 @@ and all their courses, but no email.
 | Action | Admin | Teacher | Student | Ownership rule |
 |--------|-------|---------|---------|----------------|
 | Edit own profile, avatar, password | ✅ | ✅ | ✅ | self |
-| View full profile and enrollments | ✅ | ❌ | self only | |
+| View full profile and enrollments | ✅ | ❌ | self only | students use `/api/me/profile` and `/api/me/enrollments` |
 | View limited student profile | — | linked students | ❌ | student has an enrollment in a course the teacher owns |
 | Change roles, deactivate | ✅ | ❌ | ❌ | 005 rules |
 | Remove from course, lift block | any course | own courses | ❌ | 002 |
@@ -136,10 +137,10 @@ and all their courses, but no email.
 |-----------|-----|--------------------|------------------|
 | `GET /api/me/profile` | Authenticated | 200 own full profile | — |
 | `PUT /api/me/profile` | Authenticated | 204 | 400 |
-| `PUT /api/me/avatar` (multipart) | Authenticated | 202 (scanning) | 400 type or size |
+| `PUT /api/me/avatar` (multipart) | Authenticated | 202 (scanning) | 400 empty, type, content or size; 413 body too large |
 | `DELETE /api/me/avatar` | Authenticated | 204 | — |
 | `POST /api/me/password` | Authenticated | 204 | 400 wrong current or weak password |
-| `GET /api/users/{id}/profile` | Admin, Teacher (linked) | 200 full or limited | 404 |
+| `GET /api/users/{id}/profile` | Self, Admin, Teacher (linked) | 200 full or limited | 404 |
 | `GET /api/users/{id}/enrollments?page&pageSize` (002 FR-009d) | Admin, Teacher (linked) | 200 paged | 404 |
 | `GET /api/users?search&role&status&page&pageSize` (changed) | Admin | 200 with display name | 400 |
 
@@ -151,7 +152,7 @@ and all their courses, but no email.
 
 ## Frontend Experience
 
-- **Screens / routes affected**: `/settings` (profile, avatar, language, password, email notifications from 011); `/users` (Admin list); `/users/:id` (Admin and Teacher view); avatar in the top bar, rosters and classroom tiles.
+- **Screens / routes affected**: `/settings` (profile, avatar, language, password, email notifications from 011); `/users` (Admin list); `/users/:id` (Admin and Teacher view); avatar in the top bar and rosters; classroom tiles later (004 Gap 12).
 - **Who sees it**: per Roles & Access.
 - **Empty / loading / error states**: initials avatar; "Profile not found"; inline validation.
 - **Localization**: en, ro, ru.
@@ -160,7 +161,7 @@ and all their courses, but no email.
 
 ### Measurable Outcomes
 
-- **SC-001**: No teacher-facing response contains an email address (endpoint tests for profile, roster, search).
+- **SC-001**: No teacher-facing profile, roster, enrollment-list or student-search response contains an email address (endpoint tests). The 008 invitation list, which shows the addresses the teacher entered, is outside this rule.
 - **SC-002**: A user can change their language and see the UI and their next email in it.
 - **SC-003**: An Admin can find a student and remove them from a course in under 1 minute.
 
@@ -169,3 +170,65 @@ and all their courses, but no email.
 - The assumptions in the Clarifications marked *Assumption* were chosen when modeling ended without answers; change them with `/speckit-clarify`.
 - Students can't see other students' profiles.
 - Email change and account deletion are future items.
+- Avatars on live classroom tiles wait for the classroom frontend (004 Gap 12). The course details page shows no teacher today, so it has no teacher avatar. 014 shows avatars in the top bar, `/settings`, `/users`, `/users/:id` and the course roster.
+
+## Implementation Notes
+
+Implemented 2026-12-06 (tasks T001–T064).
+
+- **Quality gates** (T063): `dotnet format --verify-no-changes` clean; build with 0 warnings; unit 1953,
+  architecture 26 and integration 212 tests pass; frontend `lint`, `test` (310) and `build` pass.
+- **Quickstart** (T064), run against the local stack with throwaway student accounts created by
+  registration:
+  - Passed: 1, 2 (save, at once and after reload; 501 characters refused), 3, 4 (Clean in about
+    4 s; upright 256×256 WebP; no EXIF), 5 (the later WebP wins; the earlier file returns 404), 7
+    (3 MB → 413 from the server as well; text named `.png` → 400 `ContentMismatch`), 8 (Pending
+    while ClamAV was stopped, Clean 30 s after it started again), 9, 10 (wrong current password →
+    field error; afterwards the other session's refresh → 401, this browser's new cookie → 200), and
+    the student half of 17.
+  - Not run as written: 6. A file that starts with the EICAR string fails the PNG magic-byte check
+    (400 `ContentMismatch`) before any scan, and EICAR appended to a real PNG isn't detected by ClamAV.
+    The Rejected path is covered by `ProcessAvatarUploadJobHandlerTests` (fake scanner) and the
+    scanner itself by 012's `RequiresClamAv` tests.
+  - Run 2026-12-06 with the seeded admin and `teacher1` signed in by a person:
+    - 12: search "student1" finds the row with avatar, name, email, role, Active and date.
+    - 13, adapted: `student1` has no enrollment in a course of `teacher2` (all their courses are
+      `teacher1`'s), so the admin removed `student1` from `teacher1`'s "test update 1": Removed, then
+      after Lift block Withdrawn with no action. Well under a minute from `/users`.
+    - 14: adding and removing Teacher, deactivate (profile shows Inactive) and reactivate all work;
+      `student1` is back to an active Student.
+    - 15: from the roster, `teacher1` gets the limited view (avatar, name, bio, every enrollment).
+      The profile and enrollments responses have no `email` property; the roster has `email: null`
+      for teachers (002 FR-009c keeps the field). The seeded display names are the emails (005 Gap 2),
+      so the address still shows as the name for seeded students.
+    - 16: `teacher1` invited `student1` to a new Published course made for the run ("Quickstart 014
+      invite"); outcome "invited" and the email arrived, in English since `student1` has no language.
+    - 11, adapted: the invitation email to a student whose language is ro arrived in Romanian
+      (SC-002); no session was rescheduled.
+    - 17: `teacher2` → "Profile not found"; an unlinked student (only invited, not enrolled) → 404.
+      `student3` is linked to `teacher1` in this database (an Active and a Withdrawn enrollment), so
+      it correctly gets the limited view.
+    - 19: renamed `teacher1`; the 3 old classroom messages kept the old `SenderDisplayName`. The name
+      was then restored.
+  - Not run: 18. No user is both Admin and Teacher; `GetUserProfileQueryHandlerTests` covers it.
+- **Fixed on the way**: Identity's default `RequireNonAlphanumeric = true` was never turned off, so a
+  password without a symbol (valid under 005 FR-002) made registration answer 500 and the password
+  change answer 400 with a rule the UI doesn't show. `AddPlatformIdentity` now sets it to false;
+  pinned by `ChangePasswordTests.APasswordWithoutASymbol_IsAccepted`.
+- **Fixed on the way**: the header title showed "Dashboard" on `/users` and `/users/:id`; it now
+  shows "Users".
+- **Fixed on the way**: the "Profile saved" toast appeared in the old language after a language
+  change; the language is now applied first.
+- **Deviations**:
+  - SkiaSharp is 4.159.0, not 3.x (research R4); the API used is the same.
+  - The teacher's invite lives in its own `InviteToCourse.tsx`, not in `ProfileActions.tsx` (T060).
+  - data-model.md was updated to the store as built: `CompleteAvatarAsync` returns null instead of
+    throwing, and the sweep uses `ListPendingAsync(max)` and reads the upload time from the version 7
+    upload ID.
+- **Known, not 014**:
+  - An expired access token leaves the SPA on an error state instead of sending the user to sign in;
+    the frontend never gets the refresh token (005 Gap 12).
+  - `<html lang>` doesn't follow the UI language.
+  - The 008 student search still returns `avatarUrl: null`.
+  - The quickstart's prerequisites (a `teacher2` enrollment for `student1`, `student3` unlinked to
+    `teacher1`, an Admin and Teacher user) don't match today's local data.

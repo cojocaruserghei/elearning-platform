@@ -275,6 +275,11 @@ public sealed class CreateCourseCommandHandlerTests
             return Task.FromResult(1);
         }
 
+        public Task<T> ExecuteInTransactionAsync<T>(
+            Func<CancellationToken, Task<T>> work,
+            CancellationToken cancellationToken = default) =>
+            work(cancellationToken);
+
         public void DiscardChanges()
         {
         }

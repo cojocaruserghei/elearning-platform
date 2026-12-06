@@ -1,0 +1,5 @@
+Bună ziua, {{ recipientName }},
+
+{% if count == 1 %}Un material nou a fost adăugat în cursul {{ courseTitle }}: {{ latestTitle }}.{% else %}În cursul {{ courseTitle }} au fost adăugate materiale noi: {{ count }}. Cel mai recent este {{ latestTitle }}.{% endif %}
+
+Deschideți cursul: {{ appUrl }}/courses/{{ courseId }}?tab=materials

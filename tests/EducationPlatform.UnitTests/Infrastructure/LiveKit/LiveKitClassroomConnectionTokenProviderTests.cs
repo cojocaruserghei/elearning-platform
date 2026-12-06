@@ -78,6 +78,17 @@ public sealed class LiveKitClassroomConnectionTokenProviderTests
             permission.CanPublishSources);
     }
 
+    [Theory]
+    [InlineData(true, "moderator")]
+    [InlineData(false, "participant")]
+    public async Task GenerateAsync_CarriesTheRoleAttributeForTheRecordingLayout(bool isModerator, string role)
+    {
+        // 013 research R6.
+        var (_, claims) = await GenerateAsync(isModerator, canPublishMedia: isModerator, name: "Sam");
+
+        Assert.Equal(role, claims.GetProperty("attributes").GetProperty("role").GetString());
+    }
+
     private async Task<JsonElement> GenerateVideoGrantAsync(bool isModerator, bool canPublishMedia) =>
         (await GenerateAsync(isModerator, canPublishMedia, "Sam")).Claims.GetProperty("video");
 

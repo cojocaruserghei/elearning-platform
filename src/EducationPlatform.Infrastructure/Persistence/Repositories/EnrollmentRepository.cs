@@ -81,7 +81,8 @@ public sealed class EnrollmentRepository(
                 row.enrollment.Status,
                 row.enrollment.EnrolledAt,
                 row.enrollment.WithdrawnAt,
-                row.enrollment.RemovedBy != null))
+                row.enrollment.RemovedBy != null,
+                row.student.AvatarKey))
             .ToListAsync(cancellationToken);
 
         return (items, totalCount);

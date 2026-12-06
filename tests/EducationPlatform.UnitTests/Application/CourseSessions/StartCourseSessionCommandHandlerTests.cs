@@ -1,9 +1,11 @@
 using EducationPlatform.Application.Common.Interfaces;
+using EducationPlatform.Application.Common.Jobs;
 using EducationPlatform.Application.CourseInvitations.Interfaces;
 using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Application.CourseSessions.UseCases.Commands.StartCourseSession;
 using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
+using EducationPlatform.Application.Recordings.Jobs.StartSessionRecording;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Domain.Enums;
 using Moq;
@@ -22,6 +24,8 @@ public sealed class StartCourseSessionCommandHandlerTests
     private readonly Mock<ILiveClassroomRepository> classroomRepository = new();
     private readonly Mock<ICourseInvitationRepository> invitationRepository = new();
     private readonly Mock<TimeProvider> timeProvider = new();
+    private readonly Mock<IJobScheduler> jobScheduler = new();
+    private readonly List<string> calls = [];
 
     public StartCourseSessionCommandHandlerTests()
     {
@@ -188,6 +192,30 @@ public sealed class StartCourseSessionCommandHandlerTests
             Times.Never);
     }
 
+    [Fact]
+    public async Task Handle_SessionGoesLive_EnqueuesTheRecordingJobBeforeTheSave()
+    {
+        // Arrange (013 FR-001: the scheduler hands the job over only after the save commits)
+        var (course, session) = ArrangeScheduledSession(Now.AddMinutes(10), Now.AddMinutes(70));
+        jobScheduler
+            .Setup(scheduler => scheduler.Enqueue(It.IsAny<StartSessionRecordingJob>()))
+            .Callback(() => calls.Add("enqueue"));
+        unitOfWork
+            .Setup(work => work.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => calls.Add("save"))
+            .ReturnsAsync(1);
+
+        // Act
+        var result = await CreateHandler().Handle(
+            new StartCourseSessionCommand(course.Id, session.Id),
+            CancellationToken.None);
+
+        // Assert
+        Assert.True(result.Succeeded);
+        jobScheduler.Verify(scheduler => scheduler.Enqueue(new StartSessionRecordingJob(session.Id)), Times.Once);
+        Assert.Equal(["enqueue", "save"], calls);
+    }
+
     private async Task AssertFailsWith(StartCourseSessionError error, Guid courseId, Guid sessionId)
     {
         var result = await CreateHandler().Handle(
@@ -200,6 +228,7 @@ public sealed class StartCourseSessionCommandHandlerTests
             repository => repository.AddAsync(It.IsAny<LiveClassroom>(), It.IsAny<CancellationToken>()),
             Times.Never);
         unitOfWork.Verify(work => work.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        jobScheduler.VerifyNoOtherCalls();
     }
 
     private StartCourseSessionCommandHandler CreateHandler() =>
@@ -210,7 +239,8 @@ public sealed class StartCourseSessionCommandHandlerTests
             unitOfWork.Object,
             timeProvider.Object,
             classroomRepository.Object,
-            invitationRepository.Object);
+            invitationRepository.Object,
+            jobScheduler.Object);
 
     private void AuthenticateAs(Guid userId, string role)
     {

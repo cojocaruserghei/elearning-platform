@@ -21,7 +21,7 @@ public sealed class DbAccountLookup(EducationPlatformDbContext context) : IIdent
                 user.EmailConfirmed, user.IsActive, user.LockoutEnd, []);
     }
 
-    public Task<Guid?> CreateStudentAsync(string email, string password, string displayName, CancellationToken cancellationToken = default) =>
+    public Task<Guid?> CreateStudentAsync(string email, string password, string displayName, string? preferredLanguage, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException();
 
     public Task<Guid?> CheckPasswordAsync(string email, string password, CancellationToken cancellationToken = default) =>
@@ -46,5 +46,8 @@ public sealed class DbAccountLookup(EducationPlatformDbContext context) : IIdent
         throw new NotSupportedException();
 
     public Task<bool> UnlockAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
+    public Task<PasswordChangeOutcome> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException();
 }

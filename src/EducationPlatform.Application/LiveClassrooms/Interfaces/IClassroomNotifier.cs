@@ -8,4 +8,10 @@ public interface IClassroomNotifier
     Task ClassroomClosedAsync(
         Guid classroomId,
         CancellationToken cancellationToken = default);
+
+    /// <summary>A recording of the classroom started or stopped (spec 013 research R13).</summary>
+    Task RecordingStateChangedAsync(
+        Guid classroomId,
+        bool isRecording,
+        CancellationToken cancellationToken = default);
 }

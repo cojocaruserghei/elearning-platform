@@ -6,17 +6,20 @@ import { ConfirmDialog } from '../../../components/ui/ConfirmDialog'
 import { StatusBadge } from '../../../components/ui/StatusBadge'
 import { SessionsTab } from '../../course-sessions/components/SessionsTab'
 import { StudentsTab } from '../../enrollments/components/StudentsTab'
+import { FaqTab } from '../../faq/components/FaqTab'
 import { InvitationsTab } from '../../invitations/components/InvitationsTab'
+import { MaterialsTab } from '../../materials/components/MaterialsTab'
+import { RecordingsSection } from '../../recordings/components/RecordingsSection'
 import { getCourseActions, type CourseViewer } from '../course-actions'
 import type { Course } from '../types'
 import { CourseDetailsTab } from './CourseDetailsTab'
 import { CourseStatusActions } from './CourseStatusActions'
 
 /**
- * The tabs that ship now (research R1). Invitations (008) is shown only to the course's teacher;
- * Materials and FAQ (012) join this list once their backends exist.
+ * The tabs that ship now (research R1). Materials and FAQ (012) follow Students, then Recordings (013);
+ * Invitations (008) is shown only to the course's teacher.
  */
-const ALL_TABS = ['details', 'sessions', 'students', 'invitations'] as const
+const ALL_TABS = ['details', 'sessions', 'students', 'materials', 'faq', 'recordings', 'invitations'] as const
 type Tab = (typeof ALL_TABS)[number]
 
 /** 008 FR-001: only the course's teacher invites; Admins never see the tab. */
@@ -40,7 +43,7 @@ export function CourseManagementView({ course, viewer }: CourseManagementViewPro
     const activeTab: Tab = tabs.includes(tabParam as Tab) ? tabParam as Tab : 'details'
     const [dirty, setDirty] = useState(false)
     const [pendingTab, setPendingTab] = useState<Tab | null>(null)
-    const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ details: null, sessions: null, students: null, invitations: null })
+    const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({})
 
     const actions = getCourseActions(course, viewer)
 
@@ -111,7 +114,7 @@ export function CourseManagementView({ course, viewer }: CourseManagementViewPro
                 <CourseStatusActions course={course} actions={actions} />
             </div>
 
-            <div role="tablist" aria-label={t('courses.manage.tabsLabel')} className="flex gap-1 overflow-x-auto border-b border-slate-200">
+            <div role="tablist" aria-label={t('courses.manage.tabsLabel')} className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200">
                 {tabs.map(tab => {
                     const selected = tab === activeTab
 
@@ -145,6 +148,9 @@ export function CourseManagementView({ course, viewer }: CourseManagementViewPro
                     <SessionsTab courseId={course.id} courseStatus={course.status} onDirtyChange={setDirty} />
                 )}
                 {activeTab === 'students' && <StudentsTab courseId={course.id} courseStatus={course.status} />}
+                {activeTab === 'materials' && <MaterialsTab courseId={course.id} courseStatus={course.status} />}
+                {activeTab === 'faq' && <FaqTab courseId={course.id} courseStatus={course.status} />}
+                {activeTab === 'recordings' && <RecordingsSection courseId={course.id} asTab />}
                 {activeTab === 'invitations' && <InvitationsTab courseId={course.id} courseStatus={course.status} />}
             </div>
 

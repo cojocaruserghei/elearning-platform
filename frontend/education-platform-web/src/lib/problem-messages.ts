@@ -22,6 +22,9 @@ export type ProblemAction =
     | 'removeStudent'
     | 'liftBlock'
     | 'listTeachers'
+    | 'updateUserRoles'
+    | 'updateUserStatus'
+    | 'unlockUser'
     | 'sendInvitations'
     | 'listInvitations'
     | 'revokeInvitation'
@@ -46,6 +49,9 @@ const groups: Record<ProblemAction, ActionGroup> = {
     removeStudent: 'roster',
     liftBlock: 'roster',
     listTeachers: 'users',
+    updateUserRoles: 'users',
+    updateUserStatus: 'users',
+    unlockUser: 'users',
     sendInvitations: 'invitations',
     listInvitations: 'invitations',
     revokeInvitation: 'invitations',
@@ -77,6 +83,13 @@ const knownTexts: Partial<Record<ActionGroup, Record<string, string>>> = {
         'Enrollment already withdrawn.': 'roster.errors.alreadyWithdrawn',
         'Course is archived.': 'roster.errors.courseArchived',
         'Student is not blocked.': 'roster.errors.notBlocked',
+    },
+    // 005 IdentityProblems, shown on 014's profile actions.
+    users: {
+        "Admins can't change their own roles or deactivate their own account. Ask another admin.":
+            'users.errors.cannotChangeSelf',
+        'Last active administrator.': 'users.errors.lastAdmin',
+        'User was changed by another request.': 'users.errors.concurrentChange',
     },
     // 008 contract, "Error texts" (research R16).
     invitations: {
@@ -160,4 +173,43 @@ export function getProblemNumber(error: unknown, name: string): number | null {
 /** Whether the failure means the cached course may be out of date and should be read again. */
 export function shouldRefetchCourse(error: unknown): boolean {
     return error instanceof ApiError && (error.status === 403 || error.status === 409)
+}
+
+/**
+ * 012: the materials and FAQ endpoints send a stable code in `extensions.error`
+ * (contracts/materials-api.md, contracts/faq-api.md), so these map by code, not by text.
+ */
+export function getContentProblemKey(error: unknown, group: 'materials' | 'faq'): string {
+    if (!(error instanceof ApiError)) {
+        return 'common.unexpectedError'
+    }
+
+    const body = error.responseBody
+    const code = typeof body === 'object' && body !== null && typeof (body as { error?: unknown }).error === 'string'
+        ? (body as { error: string }).error
+        : null
+
+    switch (code) {
+        case 'CourseArchived':
+            return `${group}.errors.archived`
+        case 'NotFound':
+            return 'errors.notFound'
+        case 'Forbidden':
+            return 'errors.notOwner'
+        case 'NotAvailable':
+            return 'materials.errors.notAvailable'
+        case 'FaqLimitReached':
+            return 'faq.errors.limit'
+        case 'OrderMismatch':
+            return 'faq.errors.orderMismatch'
+    }
+
+    switch (error.status) {
+        case 400:
+            return 'errors.validation'
+        case 404:
+            return 'errors.notFound'
+        default:
+            return 'common.unexpectedError'
+    }
 }

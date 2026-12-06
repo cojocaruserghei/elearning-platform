@@ -1,0 +1,5 @@
+Здравствуйте, {{ recipientName }}!
+
+{% if count == 1 %}В курс {{ courseTitle }} добавлен новый материал: {{ latestTitle }}.{% else %}В курс {{ courseTitle }} добавлены новые материалы ({{ count }}). Последний: {{ latestTitle }}.{% endif %}
+
+Открыть курс: {{ appUrl }}/courses/{{ courseId }}?tab=materials

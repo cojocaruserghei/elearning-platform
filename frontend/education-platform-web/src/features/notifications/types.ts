@@ -60,6 +60,8 @@ export interface RecordingAvailablePayload {
     courseTitle: string
     sessionId: string
     sessionTitle: string
+    /** 013: missing on notifications created before recordings shipped. */
+    recordingId?: string
 }
 
 export interface InvitationReceivedPayload {

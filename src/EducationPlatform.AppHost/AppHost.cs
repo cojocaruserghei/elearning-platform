@@ -20,6 +20,20 @@ builder.AddExternalService(
     "mailpit",
     "http://localhost:8025");
 
+// 012: file storage (RustFS console) and the virus scanner for course materials.
+builder.AddExternalService(
+    "rustfs",
+    "http://localhost:9001/rustfs/console/");
+
+builder.AddExternalService(
+    "clamav",
+    "tcp://localhost:3310");
+
+// 013: LiveKit Egress records sessions (health endpoint).
+builder.AddExternalService(
+    "egress",
+    "http://localhost:9091");
+
 
 var api = builder.AddDotnetProject(
     "api",

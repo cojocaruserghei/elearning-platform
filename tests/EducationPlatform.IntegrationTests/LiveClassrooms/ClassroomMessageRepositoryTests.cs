@@ -57,6 +57,47 @@ public sealed class ClassroomMessageRepositoryTests(PostgresFixture fixture)
         Assert.Empty(pastTheEnd);
     }
 
+    [Fact]
+    public async Task GetForReplayAsync_ReturnsTheFirstMessagesOldestFirst_ForOneClassroom()
+    {
+        // Arrange (013 research R9)
+        var connectionString = await fixture.CreateDatabaseAsync();
+        await using var context = PostgresFixture.CreateDbContext(connectionString);
+        var teacher = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = $"user-{Guid.NewGuid():N}@example.test",
+            Email = $"user-{Guid.NewGuid():N}@example.test",
+            DisplayName = "Ana Teacher"
+        };
+        context.Users.Add(teacher);
+        var course = Course.Create("Algebra", null, teacher.Id, Now.AddDays(-30));
+        course.Publish(Now.AddDays(-29));
+        context.Courses.Add(course);
+        var classroom = AddClassroom(context, course.Id);
+        var otherClassroom = AddClassroom(context, course.Id);
+
+        foreach (var minute in new[] { 3, 1, 5, 2, 4 })
+        {
+            context.ClassroomMessages.Add(
+                ClassroomMessage.Create(classroom.Id, teacher.Id, "Ana", $"Message {minute}", Now.AddMinutes(minute)));
+        }
+
+        context.ClassroomMessages.Add(ClassroomMessage.Create(otherClassroom.Id, teacher.Id, "Ana", "Elsewhere", Now));
+        await context.SaveChangesAsync();
+
+        await using var read = PostgresFixture.CreateDbContext(connectionString);
+        var repository = new ClassroomMessageRepository(read);
+
+        // Act
+        var all = await repository.GetForReplayAsync(classroom.Id, 10);
+        var capped = await repository.GetForReplayAsync(classroom.Id, 3);
+
+        // Assert
+        Assert.Equal(["Message 1", "Message 2", "Message 3", "Message 4", "Message 5"], all.Select(message => message.Content));
+        Assert.Equal(["Message 1", "Message 2", "Message 3"], capped.Select(message => message.Content));
+    }
+
     private static LiveClassroom AddClassroom(EducationPlatformDbContext context, Guid courseId)
     {
         var session = CourseSession.Create(courseId, "Lesson", null, Now, Now.AddHours(1), Now.AddDays(-10));

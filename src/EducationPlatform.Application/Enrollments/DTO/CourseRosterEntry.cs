@@ -10,4 +10,5 @@ public sealed record CourseRosterEntry(
     EnrollmentStatus Status,
     DateTimeOffset EnrolledAt,
     DateTimeOffset? WithdrawnAt,
-    bool IsBlocked);
+    bool IsBlocked,
+    string? AvatarKey = null);

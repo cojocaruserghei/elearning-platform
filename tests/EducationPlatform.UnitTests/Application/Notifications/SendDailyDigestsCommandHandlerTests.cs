@@ -191,6 +191,7 @@ public sealed class SendDailyDigestsCommandHandlerTests
                 directory,
                 outbox,
                 new FakeUnsubscribeLinks(),
+                new RecordingJobScheduler(),
                 clock,
                 NullLogger<NotificationPublisher>.Instance),
             unitOfWork,
@@ -256,6 +257,11 @@ public sealed class SendDailyDigestsCommandHandlerTests
             Saves++;
             return Task.FromResult(count);
         }
+
+        public Task<T> ExecuteInTransactionAsync<T>(
+            Func<CancellationToken, Task<T>> work,
+            CancellationToken cancellationToken = default) =>
+            work(cancellationToken);
 
         public void DiscardChanges()
         {

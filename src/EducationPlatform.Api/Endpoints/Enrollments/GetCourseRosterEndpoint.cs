@@ -1,11 +1,12 @@
 using EducationPlatform.Api.Endpoints.Enrollments.DTO;
 using EducationPlatform.Application.Enrollments.UseCases.Queries.GetCourseRoster;
+using EducationPlatform.Application.Profiles.Services;
 using FastEndpoints;
 using MediatR;
 
 namespace EducationPlatform.Api.Endpoints.Enrollments;
 
-public sealed class GetCourseRosterEndpoint(ISender sender)
+public sealed class GetCourseRosterEndpoint(ISender sender, AvatarUrls avatarUrls)
     : Endpoint<GetCourseRosterRequest, GetCourseRosterResponse>
 {
     public override void Configure()
@@ -51,7 +52,8 @@ public sealed class GetCourseRosterEndpoint(ISender sender)
                 entry.Status.ToString(),
                 entry.EnrolledAt,
                 entry.WithdrawnAt,
-                entry.IsBlocked)).ToList(),
+                entry.IsBlocked,
+                avatarUrls.For(entry.AvatarKey))).ToList(),
             result.TotalCount,
             result.PageNumber,
             result.PageSize,

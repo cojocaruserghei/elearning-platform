@@ -13,7 +13,8 @@ public sealed class IdentityServiceAccountTests(PostgresFixture fixture)
         var userId = await host.IdentityAsync(identity => identity.CreateStudentAsync(
             "new@example.com",
             IdentityTestHost.Password,
-            "New Student"));
+            "New Student",
+            null));
 
         Assert.NotNull(userId);
         var account = await host.IdentityAsync(identity => identity.FindByIdAsync(userId.Value));
@@ -33,7 +34,8 @@ public sealed class IdentityServiceAccountTests(PostgresFixture fixture)
         var userId = await host.IdentityAsync(identity => identity.CreateStudentAsync(
             "TAKEN@example.com",
             IdentityTestHost.Password,
-            "Someone"));
+            "Someone",
+            null));
 
         Assert.Null(userId);
     }

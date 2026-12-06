@@ -3,12 +3,17 @@ using EducationPlatform.Application.Identity.Interfaces;
 using EducationPlatform.Application.Identity.UseCases.Queries.GetCurrentUser;
 using EducationPlatform.Application.Identity.UseCases.Queries.GetUser;
 using EducationPlatform.Application.Identity.UseCases.Queries.ListUsers;
+using EducationPlatform.Application.Common.Interfaces;
+using EducationPlatform.Application.Profiles.Services;
 using Moq;
 
 namespace EducationPlatform.UnitTests.Application.Identity;
 
 public sealed class UserQueryHandlerTests
 {
+    private static readonly AvatarUrls NoAvatars =
+        new(new Mock<IFileStorage>(MockBehavior.Strict).Object, new ProfileOptions());
+
     private readonly Mock<IIdentityService> identity = new(MockBehavior.Strict);
 
     [Fact]
@@ -16,7 +21,8 @@ public sealed class UserQueryHandlerTests
     {
         var result = await new GetCurrentUserQueryHandler(
                 IdentityTestData.CurrentUser(null).Object,
-                identity.Object)
+                identity.Object,
+                NoAvatars)
             .Handle(new GetCurrentUserQuery(), CancellationToken.None);
 
         Assert.Equal(GetCurrentUserError.Unauthenticated, result.Error);
@@ -31,7 +37,8 @@ public sealed class UserQueryHandlerTests
 
         var result = await new GetCurrentUserQueryHandler(
                 IdentityTestData.CurrentUser(userId, "Student").Object,
-                identity.Object)
+                identity.Object,
+                NoAvatars)
             .Handle(new GetCurrentUserQuery(), CancellationToken.None);
 
         Assert.Equal(GetCurrentUserError.UserNotFound, result.Error);
@@ -47,7 +54,8 @@ public sealed class UserQueryHandlerTests
 
         var result = await new GetCurrentUserQueryHandler(
                 IdentityTestData.CurrentUser(userId, "Student").Object,
-                identity.Object)
+                identity.Object,
+                NoAvatars)
             .Handle(new GetCurrentUserQuery(), CancellationToken.None);
 
         Assert.Same(account, result.User);

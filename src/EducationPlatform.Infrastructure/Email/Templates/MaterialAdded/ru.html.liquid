@@ -1,0 +1,3 @@
+<p>Здравствуйте, {{ recipientName }}!</p>
+<p>{% if count == 1 %}В курс {{ courseTitle }} добавлен новый материал: {{ latestTitle }}.{% else %}В курс {{ courseTitle }} добавлены новые материалы ({{ count }}). Последний: {{ latestTitle }}.{% endif %}</p>
+<p><a href="{{ appUrl }}/courses/{{ courseId }}?tab=materials" style="color:#1d4ed8;">Открыть курс</a></p>

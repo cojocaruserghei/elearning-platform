@@ -6,6 +6,7 @@ import { ApiError } from '../lib/api-client'
 import { safeReturnTo, withReturnTo } from '../lib/return-to'
 import { useRegister } from '../features/auth/hooks/use-register'
 import { tokenStorage } from '../features/auth/token-storage'
+import type { RegisterRequest } from '../features/auth/types'
 
 const MIN_PASSWORD_LENGTH = 12
 
@@ -26,12 +27,17 @@ function fieldErrors(error: unknown): Record<string, string[]> {
     )
 }
 
+/** The UI language if it is one the account can keep (014 research R8). */
+function registrationLanguage(language: string): RegisterRequest['preferredLanguage'] {
+    return language === 'en' || language === 'ro' || language === 'ru' ? language : undefined
+}
+
 /**
  * Account registration (005 T040, built here for 006 User Story 3). Registering logs the user in
  * (005 FR-001a), so they continue straight to `returnTo` (006 FR-009, FR-010).
  */
 export function RegisterPage() {
-    const { t } = useTranslation()
+    const { t, i18n } = useTranslation()
     const navigate = useNavigate()
     const register = useRegister()
     const [searchParams] = useSearchParams()
@@ -53,6 +59,7 @@ export function RegisterPage() {
                 email,
                 password,
                 displayName: displayName.trim() || undefined,
+                preferredLanguage: registrationLanguage(i18n.resolvedLanguage ?? i18n.language),
             })
             navigate(returnTo, { replace: true })
         } catch {

@@ -1,12 +1,17 @@
+using EducationPlatform.Application.Recordings.Interfaces;
 using EducationPlatform.Application.Catalog.Interfaces;
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.CourseInvitations.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
+using EducationPlatform.Application.Courses.Materials.Jobs;
+using EducationPlatform.Application.Courses.Services;
 using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Application.Enrollments.Interfaces;
 using EducationPlatform.Application.Identity.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Jobs.DeleteClassroomRoom;
+using EducationPlatform.Infrastructure.Profiles;
+using EducationPlatform.Infrastructure.Recordings;
 using EducationPlatform.Infrastructure.HealthChecks;
 using EducationPlatform.Infrastructure.Email;
 using EducationPlatform.Infrastructure.Identity;
@@ -16,6 +21,8 @@ using EducationPlatform.Infrastructure.LiveKit;
 using EducationPlatform.Infrastructure.Notifications;
 using EducationPlatform.Infrastructure.Persistence;
 using EducationPlatform.Infrastructure.Persistence.Repositories;
+using EducationPlatform.Infrastructure.Scanning;
+using EducationPlatform.Infrastructure.Storage;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -66,6 +73,10 @@ public static class DependencyInjection
         services.AddScoped<ICatalogReadRepository, CatalogReadRepository>();
         services.AddScoped<IClassroomMessageRepository, ClassroomMessageRepository>();
         services.AddScoped<ICourseInvitationRepository, CourseInvitationRepository>();
+        services.AddScoped<ICourseMaterialRepository, CourseMaterialRepository>();
+        services.AddScoped<ICourseFaqRepository, CourseFaqRepository>();
+        services.AddScoped<ISessionRecordingRepository, SessionRecordingRepository>();
+        services.AddScoped<CourseContentAccess>();
 
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<EducationPlatformDbContext>());
         services.AddScoped<IClassroomConnectionTokenProvider, LiveKitClassroomConnectionTokenProvider>();
@@ -88,12 +99,34 @@ public static class DependencyInjection
 
         services.AddHealthChecks()
             .AddCheck<PostgresHealthCheck>("postgres", tags: ["ready"])
-            .AddCheck<RedisHealthCheck>("redis", tags: ["ready"]);
+            .AddCheck<RedisHealthCheck>("redis", tags: ["ready"])
+            .AddCheck<StorageHealthCheck>("file-storage", tags: ["ready"])
+            .AddCheck<ClamAvHealthCheck>("clamav", tags: ["ready"]);
+
+        // 012: course materials storage and scanning.
+        services.AddFileStorage(configuration);
+        services.AddOptions<ClamAvOptions>()
+            .Bind(configuration.GetSection(ClamAvOptions.SectionName));
+        services.AddSingleton<ClamAvScanner>();
+        services.AddSingleton<IMalwareScanner>(provider => provider.GetRequiredService<ClamAvScanner>());
 
         services.AddBackgroundJobs(configuration);
         services.AddJob<DeleteClassroomRoomJob, DeleteClassroomRoomJobHandler>(maxAttempts: 5);
+
+        // 012 research R6: the scanner and storage may be down for a while, so ten attempts.
+        services.AddJob<ScanCourseMaterialJob, ScanCourseMaterialJobHandler>(maxAttempts: 10);
+        services.AddJob<DeleteStoredFileJob, DeleteStoredFileJobHandler>(maxAttempts: 10);
+        services.AddRecurringJob<RescanPendingMaterialsJob>(
+            RescanPendingMaterialsJob.RecurringJobId,
+            RescanPendingMaterialsJob.Cron);
         services.AddEmailDelivery(configuration);
         services.AddNotifications(configuration);
+
+        // 013: session recordings.
+        services.AddRecordings(configuration);
+
+        // 014: user profiles and avatars.
+        services.AddProfiles(configuration);
 
         return services;
     }
@@ -125,6 +158,8 @@ public static class DependencyInjection
             options.Password.RequireDigit = true;
             options.Password.RequireUppercase = true;
             options.Password.RequireLowercase = true;
+            // 005 FR-002 has no symbol rule; Identity requires one unless told otherwise.
+            options.Password.RequireNonAlphanumeric = false;
             options.Lockout.AllowedForNewUsers = true;
             options.Lockout.MaxFailedAccessAttempts = 5;
             options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);

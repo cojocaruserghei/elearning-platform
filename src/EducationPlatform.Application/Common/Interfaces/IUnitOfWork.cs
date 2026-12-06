@@ -9,4 +9,12 @@ public interface IUnitOfWork
     /// part fails (011 research R6).
     /// </summary>
     void DiscardChanges();
+
+    /// <summary>
+    /// Runs <paramref name="work"/> in one database transaction: committed when it returns, rolled back
+    /// when it throws (spec 012 research R5). Jobs scheduled inside are handed over after the commit.
+    /// </summary>
+    Task<T> ExecuteInTransactionAsync<T>(
+        Func<CancellationToken, Task<T>> work,
+        CancellationToken cancellationToken = default);
 }

@@ -13,8 +13,7 @@ public interface ICourseRepository
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// True when the course has any session or enrollment (FR-014a). Materials join this check once
-    /// 012 exists.
+    /// True when the course has any session, enrollment, material or FAQ entry (FR-014a, 012 FR-009).
     /// </summary>
     Task<bool> HasContentAsync(
         Guid courseId,

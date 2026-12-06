@@ -1,5 +1,6 @@
 using System.Text.Json;
 using EducationPlatform.Application.Common.Email;
+using EducationPlatform.Application.Common.Jobs;
 using EducationPlatform.Application.Notifications.Interfaces;
 using EducationPlatform.Application.Notifications.Payloads;
 using EducationPlatform.Domain.Entities;
@@ -16,6 +17,7 @@ public sealed class NotificationPublisher(
     IRecipientDirectory recipientDirectory,
     IEmailOutbox emailOutbox,
     IUnsubscribeLinks unsubscribeLinks,
+    IJobScheduler jobScheduler,
     TimeProvider timeProvider,
     ILogger<NotificationPublisher> logger) : INotificationPublisher
 {
@@ -37,6 +39,11 @@ public sealed class NotificationPublisher(
         if (request.CombineKey is not null && request.DedupKey is not null)
         {
             throw new ArgumentException("A request can't have both a combine key and a dedup key.", nameof(request));
+        }
+
+        if (request.AfterCombineWindow is not null && request.CombineKey is null)
+        {
+            throw new ArgumentException("A follow-up after the combine window needs a combine key.", nameof(request));
         }
 
         var userIds = request.RecipientIds
@@ -103,10 +110,14 @@ public sealed class NotificationPublisher(
             request.DedupKey?.Invoke(recipient));
 
         await notifications.AddAsync(notification, cancellationToken);
+        request.AfterCombineWindow?.ScheduleOn(jobScheduler, notification, now + CombineWindow);
     }
 
-    private void QueueEmail(NotificationEmail email, Recipient recipient)
+    public void QueueEmail(NotificationEmail email, Recipient recipient)
     {
+        ArgumentNullException.ThrowIfNull(email);
+        ArgumentNullException.ThrowIfNull(recipient);
+
         if (string.IsNullOrWhiteSpace(recipient.Email))
         {
             return;

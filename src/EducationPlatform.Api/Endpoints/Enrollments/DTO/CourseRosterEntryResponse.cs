@@ -1,5 +1,6 @@
 namespace EducationPlatform.Api.Endpoints.Enrollments.DTO;
 
+/// <summary>One roster row. <see cref="AvatarUrl"/> (014) is signed, or null for initials.</summary>
 public sealed record CourseRosterEntryResponse(
     Guid StudentId,
     string DisplayName,
@@ -7,4 +8,5 @@ public sealed record CourseRosterEntryResponse(
     string Status,
     DateTimeOffset EnrolledAt,
     DateTimeOffset? WithdrawnAt,
-    bool IsBlocked);
+    bool IsBlocked,
+    string? AvatarUrl);

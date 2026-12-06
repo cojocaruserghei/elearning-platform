@@ -34,6 +34,6 @@ public sealed class GetCurrentUserEndpoint(ISender sender) : EndpointWithoutRequ
             }
         }
 
-        await Send.OkAsync(CurrentUserResponse.From(result.User!), ct);
+        await Send.OkAsync(CurrentUserResponse.From(result.User!, result.AvatarUrl), ct);
     }
 }

@@ -5,6 +5,7 @@ using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Jobs.DeleteClassroomRoom;
+using EducationPlatform.Application.Recordings.Jobs.StopSessionRecording;
 using EducationPlatform.Domain.Enums;
 using MediatR;
 using Microsoft.Extensions.Logging;
@@ -103,6 +104,9 @@ public sealed class CompleteCourseSessionCommandHandler(
                 new DeleteClassroomRoomJob(classroom.Id),
                 now.Add(RoomDeletionDelay));
         }
+
+        // 013 research R2: stops the recording after the save; a session that never recorded is a no-op.
+        jobScheduler.Enqueue(new StopSessionRecordingJob(session.Id));
 
         try
         {

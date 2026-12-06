@@ -61,4 +61,20 @@ public sealed class ClassroomMessageRepository(
 
         return (items, totalCount);
     }
+
+    public async Task<IReadOnlyList<ClassroomMessage>> GetForReplayAsync(
+        Guid classroomId,
+        int max,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(max);
+
+        return await dbContext.ClassroomMessages
+            .AsNoTracking()
+            .Where(message => message.ClassroomId == classroomId)
+            .OrderBy(message => message.SentAt)
+            .ThenBy(message => message.Id)
+            .Take(max)
+            .ToListAsync(cancellationToken);
+    }
 }

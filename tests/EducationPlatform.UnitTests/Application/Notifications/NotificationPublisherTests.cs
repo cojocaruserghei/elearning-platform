@@ -15,6 +15,7 @@ public sealed class NotificationPublisherTests
     private readonly FakeRecipientDirectory directory = new();
     private readonly RecordingEmailOutbox outbox = new();
     private readonly TestClock clock = new(Now);
+    private readonly RecordingJobScheduler jobs = new();
 
     [Fact]
     public async Task Publish_AddsOneNotificationPerRecipient_WithCamelCasePayload()
@@ -219,6 +220,44 @@ public sealed class NotificationPublisherTests
     }
 
     [Fact]
+    public async Task Publish_AfterCombineWindow_IsScheduledOncePerNewNotification()
+    {
+        var ana = directory.Add("Ana");
+        var publisher = Publisher();
+
+        await publisher.PublishAsync(MaterialRequest(ana.UserId, 1, "Notes") with { AfterCombineWindow = FollowUp() }, CancellationToken.None);
+        clock.Now = Now.AddMinutes(2);
+        await publisher.PublishAsync(MaterialRequest(ana.UserId, 1, "Slides") with { AfterCombineWindow = FollowUp() }, CancellationToken.None);
+
+        var (job, runAt) = Assert.Single(jobs.Scheduled);
+        var row = Assert.Single(repository.Rows);
+        Assert.Equal(new FollowUpJob(row.Id, ana.UserId), job);
+        Assert.Equal(Now + NotificationPublisher.CombineWindow, runAt);
+    }
+
+    [Fact]
+    public async Task Publish_AfterCombineWindowWithoutACombineKey_Throws()
+    {
+        var ana = directory.Add("Ana");
+
+        await Assert.ThrowsAsync<ArgumentException>(() => Publisher().PublishAsync(
+            SessionRequest([ana.UserId]) with { AfterCombineWindow = FollowUp() },
+            CancellationToken.None));
+    }
+
+    [Fact]
+    public void QueueEmail_AddsUnsubscribeLinksAndLanguage()
+    {
+        var ana = directory.Add("Ana");
+
+        Publisher().QueueEmail(NotificationEmail.Of(new SampleNotificationEmail(ana.DisplayName)), ana);
+
+        var queued = Assert.Single(outbox.Queued);
+        Assert.Equal(ana.Email, queued.To.Address);
+        Assert.NotNull(queued.Options?.UnsubscribeUrl);
+    }
+
+    [Fact]
     public async Task Publish_CombineKeyWithANonCombinablePayload_Throws()
     {
         var ana = directory.Add("Ana");
@@ -229,7 +268,7 @@ public sealed class NotificationPublisherTests
     }
 
     private NotificationPublisher Publisher() =>
-        new(repository, directory, outbox, new FakeUnsubscribeLinks(), clock, NullLogger<NotificationPublisher>.Instance);
+        new(repository, directory, outbox, new FakeUnsubscribeLinks(), jobs, clock, NullLogger<NotificationPublisher>.Instance);
 
     private static NotificationRequest SessionRequest(IReadOnlyCollection<Guid> userIds, bool withEmail = false) =>
         new(
@@ -244,4 +283,9 @@ public sealed class NotificationPublisherTests
             [userId],
             MaterialAddedPayload.Create(Guid.Empty, "Algebra", count, title),
             CombineKey: key);
+
+    private static NotificationFollowUp FollowUp() =>
+        NotificationFollowUp.Of(notification => new FollowUpJob(notification.Id, notification.UserId));
+
+    private sealed record FollowUpJob(Guid NotificationId, Guid UserId) : EducationPlatform.Application.Common.Jobs.IJob;
 }

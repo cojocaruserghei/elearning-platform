@@ -127,7 +127,7 @@ public sealed class UserEndpointsTests
 
     // The frontend's CurrentUser type reads these fields (features/auth/types.ts).
     [Fact]
-    public async Task CurrentUser_ReturnsTheSameShapeAsBefore()
+    public async Task CurrentUser_ReturnsTheSameShapeAsBefore_PlusTheAvatarAndLanguage()
     {
         sender.Setup(x => x.Send(It.IsAny<GetCurrentUserQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(GetCurrentUserResult.Success(IdentityTestData.Account(UserId, roles: ["Student"])));
@@ -140,13 +140,16 @@ public sealed class UserEndpointsTests
         var names = document.RootElement.EnumerateObject()
             .Select(property => property.Name.ToLowerInvariant())
             .Order();
-        Assert.Equal(["displayname", "email", "emailconfirmed", "id", "roles", "username"], names);
+        // 014 adds avatarUrl and preferredLanguage.
+        Assert.Equal(
+            ["avatarurl", "displayname", "email", "emailconfirmed", "id", "preferredlanguage", "roles", "username"],
+            names);
     }
 
     private TEndpoint Create<TEndpoint>()
         where TEndpoint : class, IEndpoint
     {
-        var endpoint = Factory.Create<TEndpoint>(sender.Object);
+        var endpoint = EducationPlatform.UnitTests.Api.Endpoints.Profiles.TestAvatarUrls.Endpoint<TEndpoint>(sender.Object);
         ((BaseEndpoint)(object)endpoint).HttpContext.Response.Body = new MemoryStream();
         return endpoint;
     }

@@ -1,0 +1,5 @@
+Hello {{ recipientName }},
+
+{% if count == 1 %}A new material was added to {{ courseTitle }}: {{ latestTitle }}.{% else %}{{ count }} new materials were added to {{ courseTitle }}. The latest is {{ latestTitle }}.{% endif %}
+
+Open the course: {{ appUrl }}/courses/{{ courseId }}?tab=materials

@@ -1,16 +1,35 @@
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 
 import { MarkdownContent } from '../../../components/ui/MarkdownContent'
 import { StatusBadge } from '../../../components/ui/StatusBadge'
 import { formatSessionTime, formatTimeOfDay } from '../../../lib/date-time'
 import { useCourseSessions } from '../../course-sessions/hooks/use-course-sessions'
+import { useMyCourseEnrollment } from '../../enrollments/hooks/use-my-course-enrollment'
+import { FaqSection } from '../../faq/components/FaqSection'
+import { MaterialsSection } from '../../materials/components/MaterialsSection'
+import { RecordingsSection } from '../../recordings/components/RecordingsSection'
 import type { Course } from '../types'
 
-/** What everyone who isn't the owner or an Admin sees: the description and the sessions, no actions (007 US2). */
+/**
+ * What everyone who isn't the owner or an Admin sees: the description and the sessions, no actions
+ * (007 US2). Students with an Active enrollment also see the course content (012 US2, US4) and its
+ * recordings (013 US2); `?tab=materials`, `?tab=faq` and `?tab=recordings` scroll to them.
+ */
 export function CourseStudentView({ course }: { course: Course }) {
     const { t, i18n } = useTranslation()
     const { data: sessions, isLoading, isError } = useCourseSessions(course.id)
+    const { data: enrollment } = useMyCourseEnrollment(course.id, true)
+    const [searchParams] = useSearchParams()
+    const section = searchParams.get('tab')
+    const enrolled = enrollment?.status === 'Active'
+
+    useEffect(() => {
+        if (enrolled && section) {
+            document.getElementById(section)?.scrollIntoView({ block: 'start' })
+        }
+    }, [enrolled, section])
 
     return (
         <div className="space-y-6">
@@ -51,6 +70,10 @@ export function CourseStudentView({ course }: { course: Course }) {
                     </ul>
                 )}
             </section>
+
+            {enrolled && <MaterialsSection courseId={course.id} />}
+            {enrolled && <FaqSection courseId={course.id} />}
+            {enrolled && <RecordingsSection courseId={course.id} />}
         </div>
     )
 }

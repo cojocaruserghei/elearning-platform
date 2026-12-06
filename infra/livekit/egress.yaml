@@ -1,0 +1,13 @@
+# 013: LiveKit Egress for session recordings (docs/session-recordings.md).
+# The key pair is the local one from livekit.yaml.
+api_key: devkey
+api_secret: education-platform-livekit-local-secret-2026
+ws_url: ws://livekit:7880
+redis:
+  address: redis:6379
+log_level: info
+# Health endpoint, shown in the Aspire dashboard.
+health_port: 9091
+# A recording stops after 4 hours (research R5).
+session_limits:
+  segment_output_max_duration: 4h

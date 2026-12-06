@@ -1,4 +1,5 @@
 
+import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ProtectedRoute } from './features/auth/components/ProtectedRoute'
@@ -19,6 +20,11 @@ import { MyInvitationsPage } from './pages/MyInvitationsPage'
 
 import { RoleProtectedRoute } from './features/auth/components/RoleProtectedRoute'
 import { SchedulePage } from './pages/SchedulePage'
+import { UsersPage } from './pages/UsersPage'
+import { UserProfilePage } from './pages/UserProfilePage'
+
+// 013: hls.js loads only with the player page.
+const RecordingPage = lazy(() => import('./pages/RecordingPage'))
 
 function PlaceholderPage({ title }: { title: string }) {
     return (
@@ -87,6 +93,31 @@ function AppRoutes() {
                                     element={
                                         <RoleProtectedRoute allowedRoles={['Admin', 'Teacher']}>
                                             <PlaceholderPage title={t('navigation.students')} />
+                                        </RoleProtectedRoute>
+                                    }
+                                />
+                                <Route
+                                    path="/recordings/:recordingId"
+                                    element={(
+                                        <Suspense fallback={<div className="mx-auto h-96 max-w-6xl animate-pulse rounded-xl bg-slate-100" />}>
+                                            <RecordingPage />
+                                        </Suspense>
+                                    )}
+                                />
+                                {/* 014 US2, US3: the Admin's user list and a user's profile. */}
+                                <Route
+                                    path="/users"
+                                    element={
+                                        <RoleProtectedRoute allowedRoles={['Admin']}>
+                                            <UsersPage />
+                                        </RoleProtectedRoute>
+                                    }
+                                />
+                                <Route
+                                    path="/users/:id"
+                                    element={
+                                        <RoleProtectedRoute allowedRoles={['Admin', 'Teacher']}>
+                                            <UserProfilePage />
                                         </RoleProtectedRoute>
                                     }
                                 />

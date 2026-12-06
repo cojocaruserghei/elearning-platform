@@ -25,4 +25,9 @@ public interface IAuthTokenService
     Task RevokeAsync(
         string refreshToken,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Revokes every valid refresh token of the user (014 research R7).</summary>
+    Task RevokeAllAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default);
 }

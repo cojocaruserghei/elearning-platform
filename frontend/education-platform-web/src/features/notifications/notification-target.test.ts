@@ -11,13 +11,18 @@ describe('notificationTarget', () => {
         ['SessionScheduled', '/courses/c1?tab=sessions'],
         ['SessionRescheduled', '/courses/c1?tab=sessions'],
         ['SessionCancelled', '/courses/c1?tab=sessions'],
-        ['RecordingAvailable', '/courses/c1?tab=sessions'],
+        ['RecordingAvailable', '/courses/c1?tab=recordings'],
         ['MaterialAdded', '/courses/c1?tab=materials'],
-        ['FaqUpdated', '/courses/c1?tab=materials'],
+        ['FaqUpdated', '/courses/c1?tab=faq'],
         ['MaterialRejected', '/courses/c1?tab=materials'],
         ['InvitationReceived', '/invitations'],
     ])('%s goes to %s', (type, expected) => {
         expect(notificationTarget({ type, payload: withCourse })).toBe(expected)
+    })
+
+    it('opens the player for a RecordingAvailable notification with its recording ID (013)', () => {
+        expect(notificationTarget({ type: 'RecordingAvailable', payload: { courseId: 'c1', recordingId: 'r1' } }))
+            .toBe('/recordings/r1')
     })
 
     it('has no target for an unknown type', () => {

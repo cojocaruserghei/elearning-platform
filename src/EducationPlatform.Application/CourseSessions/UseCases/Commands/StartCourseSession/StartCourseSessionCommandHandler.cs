@@ -1,9 +1,11 @@
 using EducationPlatform.Application.Common.Exceptions;
 using EducationPlatform.Application.Common.Interfaces;
+using EducationPlatform.Application.Common.Jobs;
 using EducationPlatform.Application.CourseInvitations.Interfaces;
 using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
+using EducationPlatform.Application.Recordings.Jobs.StartSessionRecording;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Domain.Enums;
 using MediatR;
@@ -17,7 +19,8 @@ public sealed class StartCourseSessionCommandHandler(
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
     ILiveClassroomRepository liveClassroomRepository,
-    ICourseInvitationRepository invitationRepository)
+    ICourseInvitationRepository invitationRepository,
+    IJobScheduler jobScheduler)
     : IRequestHandler<StartCourseSessionCommand, StartCourseSessionResult>
 {
     public async Task<StartCourseSessionResult> Handle(
@@ -106,6 +109,9 @@ public sealed class StartCourseSessionCommandHandler(
         {
             invitation.Expire(now);
         }
+
+        // 013 FR-001: handed to the job storage only after the save below succeeds.
+        jobScheduler.Enqueue(new StartSessionRecordingJob(session.Id));
 
         try
         {

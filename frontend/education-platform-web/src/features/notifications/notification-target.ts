@@ -15,12 +15,17 @@ export function notificationTarget(notification: Pick<AppNotification, 'type' | 
         case 'SessionScheduled':
         case 'SessionRescheduled':
         case 'SessionCancelled':
-        case 'RecordingAvailable':
             return course('sessions')
+        case 'RecordingAvailable':
+            // 013: the player; older notifications without the ID open the course's recordings.
+            return typeof notification.payload.recordingId === 'string'
+                ? `/recordings/${notification.payload.recordingId}`
+                : course('recordings')
         case 'MaterialAdded':
-        case 'FaqUpdated':
         case 'MaterialRejected':
             return course('materials')
+        case 'FaqUpdated':
+            return course('faq')
         case 'InvitationReceived':
             return '/invitations'
         default:

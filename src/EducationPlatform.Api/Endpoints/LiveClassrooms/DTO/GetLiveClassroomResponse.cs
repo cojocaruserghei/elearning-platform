@@ -10,4 +10,5 @@ public sealed record GetLiveClassroomResponse(
     string ClassroomStatus,
     string SessionStatus,
     DateTimeOffset CreatedAt,
-    DateTimeOffset? ClosedAt);
+    DateTimeOffset? ClosedAt,
+    bool IsRecording = false);

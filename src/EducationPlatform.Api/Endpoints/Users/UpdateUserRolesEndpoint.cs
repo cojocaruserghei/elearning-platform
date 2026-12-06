@@ -1,6 +1,7 @@
 using EducationPlatform.Api.Endpoints.Identity;
 using EducationPlatform.Api.Endpoints.Users.DTO;
 using EducationPlatform.Application.Identity.UseCases.Commands.UpdateUserRoles;
+using EducationPlatform.Application.Profiles.Services;
 using FastEndpoints;
 using MediatR;
 
@@ -9,7 +10,7 @@ namespace EducationPlatform.Api.Endpoints.Users;
 /// <summary>
 /// <c>PUT</c>, like status: the body replaces the user's whole role list (005 Gap 9).
 /// </summary>
-public sealed class UpdateUserRolesEndpoint(ISender sender) : Endpoint<UpdateUserRolesRequest>
+public sealed class UpdateUserRolesEndpoint(ISender sender, AvatarUrls avatarUrls) : Endpoint<UpdateUserRolesRequest>
 {
     public override void Configure()
     {
@@ -57,6 +58,6 @@ public sealed class UpdateUserRolesEndpoint(ISender sender) : Endpoint<UpdateUse
             }
         }
 
-        await Send.OkAsync(UserResponse.From(result.User!), ct);
+        await Send.OkAsync(UserResponse.From(result.User!, avatarUrls.For(result.User!.AvatarKey)), ct);
     }
 }

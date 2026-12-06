@@ -7,6 +7,8 @@ export interface RegisterRequest {
     email: string
     password: string
     displayName?: string
+    /** 014 research R8: the UI language at sign-up. */
+    preferredLanguage?: 'en' | 'ro' | 'ru'
 }
 
 export interface TokenResponse {
@@ -28,4 +30,8 @@ export interface CurrentUser {
     displayName: string | null
     emailConfirmed: boolean
     roles: string[]
+    /** 014: signed, valid for an hour; null when the user has no avatar. */
+    avatarUrl?: string | null
+    /** 014: applied to the UI after sign-in when set. */
+    preferredLanguage?: 'en' | 'ro' | 'ru' | null
 }

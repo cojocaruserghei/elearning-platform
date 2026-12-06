@@ -19,4 +19,10 @@ public interface IClassroomMessageRepository
         int pageNumber,
         int pageSize,
         CancellationToken cancellationToken = default);
+
+    /// <summary>The classroom's first <paramref name="max"/> messages, oldest first (013 chat replay).</summary>
+    Task<IReadOnlyList<ClassroomMessage>> GetForReplayAsync(
+        Guid classroomId,
+        int max,
+        CancellationToken cancellationToken = default);
 }

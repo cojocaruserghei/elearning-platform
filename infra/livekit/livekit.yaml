@@ -11,3 +11,13 @@ keys:
 
 logging:
   level: info
+
+# 013: egress finds the server through Redis.
+redis:
+  address: redis:6379
+
+# 013: egress events for session recordings (docs/session-recordings.md).
+webhook:
+  api_key: devkey
+  urls:
+    - http://host.docker.internal:5253/api/webhooks/livekit

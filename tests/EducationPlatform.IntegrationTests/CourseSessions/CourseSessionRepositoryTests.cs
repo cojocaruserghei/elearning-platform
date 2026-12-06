@@ -202,7 +202,8 @@ public sealed class CourseSessionRepositoryTests(PostgresFixture fixture)
             context,
             TimeProvider.System,
             new LiveClassroomRepository(context),
-            new CourseInvitationRepository(context));
+            new CourseInvitationRepository(context),
+            new NoOpJobScheduler());
 
         // Act
         var result = await handler.Handle(new StartCourseSessionCommand(courseId, sessionId), CancellationToken.None);

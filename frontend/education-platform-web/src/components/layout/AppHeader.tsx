@@ -1,10 +1,14 @@
 
-import { Search, LogOut, UserRound } from 'lucide-react'
+import { Search, LogOut } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useLogout } from '../../features/auth/hooks/use-logout'
 import { useCurrentUser } from '../../features/auth/hooks/use-current-user'
 import { NotificationBell } from '../../features/notifications/components/NotificationBell'
+import { useSavePreferredLanguage } from '../../features/profiles/hooks/use-profile-mutations'
+import type { Language } from '../../features/profiles/types'
+import { useLanguageSync } from '../../i18n/language-sync'
+import { Avatar } from '../ui/Avatar'
 
 
 
@@ -37,6 +41,10 @@ const pageTranslations: Record<string, { title: string; subtitle: string }> = {
         title: 'navigation.settings',
         subtitle: 'pages.settings.subtitle',
     },
+    '/users': {
+        title: 'navigation.users',
+        subtitle: 'pages.users.subtitle',
+    },
     '/notifications': {
         title: 'notifications.page.title',
         subtitle: 'notifications.page.description',
@@ -49,8 +57,15 @@ export function AppHeader() {
     const { data: currentUser, isLoading, isError } = useCurrentUser()
 
     const currentPage = pageTranslations[location.pathname]
-        ?? (location.pathname.startsWith('/catalog/') ? pageTranslations['/catalog'] : pageTranslations['/'])
+        ?? (location.pathname.startsWith('/catalog/') ? pageTranslations['/catalog'] : undefined)
+        ?? (location.pathname.startsWith('/users/') ? pageTranslations['/users'] : pageTranslations['/'])
     const logout = useLogout()
+    const saveLanguage = useSavePreferredLanguage()
+    useLanguageSync()
+
+    const userName = currentUser
+        ? currentUser.displayName || currentUser.userName || currentUser.email
+        : t('common.user')
 
     return (
         <header className="flex h-18 items-center justify-between border-b border-slate-200 bg-white px-5 lg:px-8">
@@ -80,7 +95,12 @@ export function AppHeader() {
                     aria-label={t('common.language')}
                     value={i18n.resolvedLanguage ?? i18n.language}
                     onChange={(event) => {
-                        void i18n.changeLanguage(event.target.value)
+                        const language = event.target.value as Language
+                        void i18n.changeLanguage(language)
+                        // Signed-in users keep the choice on their account (014 research R8).
+                        if (currentUser) {
+                            saveLanguage.mutate(language)
+                        }
                     }}
                     className="rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm text-slate-700 outline-none transition hover:bg-slate-50 focus:border-indigo-500"
                 >
@@ -92,25 +112,11 @@ export function AppHeader() {
                 <NotificationBell />
 
                 <div className="flex items-center gap-2 border-l border-slate-200 pl-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 text-indigo-700">
-                        <UserRound size={18} />
-                    </div>
+                    <Avatar name={userName} avatarUrl={currentUser?.avatarUrl ?? null} size="sm" decorative />
 
                     <div className="hidden sm:block">
                         <p className="text-sm font-medium text-slate-800">
-                            {isLoading
-                                ? t('common.loading')
-                                : isError
-                                    ? t('common.user')
-                                    : t('common.user')}
-                        </p>
-
-                        <p className="text-sm font-medium text-slate-800">
-                            {isLoading
-                                ? t('common.loading')
-                                : isError || !currentUser
-                                    ? t('common.user')
-                                    : currentUser.displayName || currentUser.userName || currentUser.email}
+                            {isLoading ? t('common.loading') : isError ? t('common.user') : userName}
                         </p>
                     </div>
                 </div>

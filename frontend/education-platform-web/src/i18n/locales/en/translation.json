@@ -7,7 +7,8 @@
     "students": "Students",
     "settings": "Settings",
     "catalog": "Browse courses",
-    "invitations": "My invitations"
+    "invitations": "My invitations",
+    "users": "Users"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -63,6 +64,9 @@
     },
     "catalog": {
       "subtitle": "Courses open for enrollment."
+    },
+    "users": {
+      "subtitle": "Accounts, roles and enrollments."
     }
   },
   "courses": {
@@ -128,7 +132,10 @@
         "details": "Details",
         "sessions": "Sessions",
         "students": "Students",
-        "invitations": "Invitations"
+        "invitations": "Invitations",
+        "materials": "Materials",
+        "faq": "FAQ",
+        "recordings": "Recordings"
       },
       "readOnly": "This course is archived and can't be changed.",
       "saved": "Changes saved",
@@ -272,7 +279,76 @@
   },
   "users": {
     "errors": {
-      "conflict": "The request conflicts with the current state. Try again."
+      "conflict": "The request conflicts with the current state. Try again.",
+      "cannotChangeSelf": "You can't change your own roles or deactivate your own account. Ask another admin.",
+      "lastAdmin": "The platform needs at least one active admin. Make another user an active admin first.",
+      "concurrentChange": "Another admin changed this account at the same time. Reload and try again."
+    },
+    "title": "Users",
+    "description": "Every account on the platform.",
+    "search": "Search users",
+    "searchPlaceholder": "Search by name or email",
+    "roleFilter": "Role",
+    "statusFilter": "Status",
+    "allRoles": "All roles",
+    "allStatuses": "All statuses",
+    "active": "Active",
+    "inactive": "Inactive",
+    "loadError": "The users could not be loaded.",
+    "empty": "No users match these filters.",
+    "columns": {
+      "name": "Name",
+      "email": "Email",
+      "roles": "Roles",
+      "status": "Status",
+      "registered": "Registered"
+    },
+    "roles": {
+      "Admin": "Admin",
+      "Teacher": "Teacher",
+      "Student": "Student"
+    },
+    "profile": {
+      "noBio": "No bio yet.",
+      "loadError": "The profile could not be loaded."
+    },
+    "actions": {
+      "title": "Account",
+      "saveRoles": "Save roles",
+      "rolesSaved": "Roles saved",
+      "deactivate": "Deactivate",
+      "reactivate": "Reactivate",
+      "unlock": "Unlock sign-in",
+      "unlocked": "Sign-in unlocked",
+      "deactivateTitle": "Deactivate this account?",
+      "reactivateTitle": "Reactivate this account?",
+      "deactivateMessage": "{{name}} will be signed out and won't be able to sign in.",
+      "reactivateMessage": "{{name}} will be able to sign in again.",
+      "deactivated": "Account deactivated",
+      "reactivated": "Account reactivated"
+    },
+    "enrollments": {
+      "title": "Enrollments",
+      "loadError": "The enrollments could not be loaded.",
+      "empty": "No enrollments yet.",
+      "course": "Course",
+      "courseStatus": "Course status",
+      "status": "Enrollment",
+      "enrolled": "Enrolled",
+      "withdrawn": "Left",
+      "confirm": {
+        "remove": "{{name}} will lose access to {{course}} and can't enroll again until the block is lifted.",
+        "liftBlock": "{{name}} will be able to enroll in {{course}} again."
+      }
+    },
+    "invite": {
+      "title": "Invite to another course",
+      "noCourses": "You have no other published course to invite this student to.",
+      "course": "Course",
+      "choose": "Choose a course",
+      "submit": "Send invitation",
+      "sending": "Sending…",
+      "started": "This course has already started"
     }
   },
   "sessions": {
@@ -443,6 +519,15 @@
       "savedOn": "Saved. Email notifications are on.",
       "savedOff": "Saved. Email notifications are off.",
       "saveFailed": "Your choice wasn't saved. Try again."
+    },
+    "profile": {
+      "title": "Profile"
+    },
+    "avatar": {
+      "title": "Profile picture"
+    },
+    "password": {
+      "title": "Password"
     }
   },
   "unsubscribe": {
@@ -589,5 +674,190 @@
       "past": "Past sessions aren't shown."
     },
     "loadError": "We couldn't load your schedule."
+  },
+  "materials": {
+    "heading": "Materials",
+    "usageLabel": "Storage",
+    "usage": "{{used}} of {{quota}} used",
+    "dropZone": {
+      "label": "Drop files here or press to choose",
+      "hint": "PDF, Word, Excel, PowerPoint, PNG, JPEG, GIF or WebP, up to 25 MB each.",
+      "remaining": "{{remaining}} left.",
+      "archived": "This course is archived, so no files can be added."
+    },
+    "queue": {
+      "label": "Uploads",
+      "progress": "Uploading {{name}}",
+      "waiting": "Waiting",
+      "dismiss": "Dismiss"
+    },
+    "errors": {
+      "tooLarge": "This file is larger than 25 MB.",
+      "type": "This file type isn't allowed.",
+      "content": "This file is empty, or its content doesn't match its extension.",
+      "quota": "Not enough space in this course: {{remaining}} left.",
+      "archived": "This course is archived, so its materials can't change.",
+      "network": "The upload failed. Check your connection and try again.",
+      "generic": "The upload failed. Try again.",
+      "notAvailable": "This file isn't available for download."
+    },
+    "status": {
+      "pending": "Scanning",
+      "rejectedBadge": "Rejected",
+      "rejected": "Rejected: a threat was found in this file. It was deleted."
+    },
+    "archivedNotice": "This course is archived. Its materials can be downloaded but not changed.",
+    "empty": "No materials yet",
+    "loadError": "We couldn't load the materials.",
+    "uploadedOn": "Uploaded {{date}}",
+    "download": "Download",
+    "downloadError": "The download couldn't start.",
+    "delete": "Delete",
+    "confirmDelete": {
+      "title": "Delete this material?",
+      "message": "{{name}} will be removed for everyone in the course. This can't be undone."
+    },
+    "deleted": "{{name}} was deleted."
+  },
+  "faq": {
+    "heading": "FAQ",
+    "empty": "No questions yet",
+    "loadError": "We couldn't load the questions.",
+    "add": "Add question",
+    "question": "Question",
+    "answer": "Answer",
+    "edit": "Edit",
+    "editLabel": "Edit: {{question}}",
+    "delete": "Delete",
+    "deleteLabel": "Delete: {{question}}",
+    "moveUp": "Move up: {{question}}",
+    "moveDown": "Move down: {{question}}",
+    "form": {
+      "add": "New question",
+      "edit": "Edit question"
+    },
+    "limitHint": "A course can have at most {{limit}} questions.",
+    "archivedNotice": "This course is archived. Its FAQ can be read but not changed.",
+    "added": "Question added.",
+    "saved": "Question saved.",
+    "deleted": "Question deleted.",
+    "moveError": "The new order couldn't be saved.",
+    "confirmDelete": {
+      "title": "Delete this question?",
+      "message": "“{{question}}” will be removed for everyone in the course."
+    },
+    "validation": {
+      "questionRequired": "Enter a question.",
+      "answerRequired": "Enter an answer.",
+      "tooLong": "Shorten the text to {{limit}} characters."
+    },
+    "errors": {
+      "archived": "This course is archived, so its FAQ can't change.",
+      "limit": "This course already has {{limit}} questions.",
+      "orderMismatch": "The list changed in the meantime. It has been reloaded; try again."
+    }
+  },
+  "recordings": {
+    "heading": "Recordings",
+    "empty": "No recordings yet.",
+    "loadError": "We couldn't load the recordings.",
+    "watch": "Watch",
+    "duration": "Duration: {{duration}}",
+    "status": {
+      "recording": "Recording in progress",
+      "processing": "Processing. We'll notify you when it's ready.",
+      "failed": "Recording failed"
+    },
+    "badge": {
+      "recording": "Recording",
+      "processing": "Processing",
+      "ready": "Ready",
+      "failed": "Failed"
+    },
+    "player": {
+      "loadError": "We couldn't load this recording.",
+      "notFound": "This recording doesn't exist or you don't have access to it.",
+      "backToCourse": "Back to {{course}}",
+      "unsupported": "Your browser can't play this recording.",
+      "stopped": "Playback stopped. Reload the page to continue.",
+      "failed": "This recording failed and can't be played.",
+      "videoLabel": "Recording of {{session}}"
+    },
+    "chat": {
+      "heading": "Chat",
+      "empty": "No chat messages in this session."
+    },
+    "delete": {
+      "action": "Delete",
+      "title": "Delete this recording?",
+      "message": "The recording of {{session}} and its video files will be deleted for everyone. This can't be undone.",
+      "done": "Recording of {{session}} deleted.",
+      "errors": {
+        "notFound": "This recording was already deleted.",
+        "conflict": "This recording changed. Reload and try again.",
+        "generic": "We couldn't delete the recording. Try again."
+      }
+    }
+  },
+  "profile": {
+    "email": "Email",
+    "memberSince": "Member since",
+    "displayName": "Display name",
+    "displayNameRequired": "Enter a display name.",
+    "displayNameTooLong": "The display name can be at most {{limit}} characters.",
+    "bio": "About me",
+    "bioPlaceholder": "A few words about yourself",
+    "bioTooLong": "The bio can be at most {{limit}} characters.",
+    "preferredLanguage": "Preferred language",
+    "preferredLanguageHint": "Used for the interface and for emails.",
+    "languageNotSet": "Not set",
+    "languages": {
+      "en": "English",
+      "ro": "Română",
+      "ru": "Русский"
+    },
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Profile saved",
+    "notFound": "Profile not found",
+    "backToUsers": "Back",
+    "avatar": {
+      "upload": "Upload picture",
+      "uploading": "Uploading…",
+      "remove": "Remove",
+      "removed": "Picture removed",
+      "removeTitle": "Remove your picture?",
+      "removeMessage": "Your initials will be shown instead.",
+      "hint": "JPEG, PNG or WebP, up to 2 MB.",
+      "pending": "Checking your picture…",
+      "rejected": "This file was rejected",
+      "tooLarge": "The picture can be at most 2 MB",
+      "typeNotAllowed": "Choose a JPEG, PNG or WebP picture.",
+      "errors": {
+        "EmptyFile": "The file is empty.",
+        "TooLarge": "The picture can be at most 2 MB",
+        "PayloadTooLarge": "The picture can be at most 2 MB",
+        "TypeNotAllowed": "Choose a JPEG, PNG or WebP picture.",
+        "ContentMismatch": "The file isn't a picture of the type its name says.",
+        "unknown": "The picture could not be uploaded."
+      }
+    },
+    "password": {
+      "current": "Current password",
+      "new": "New password",
+      "confirm": "Confirm new password",
+      "submit": "Change password",
+      "changing": "Changing…",
+      "wrong": "The current password is wrong",
+      "same": "The new password must differ from the current one.",
+      "mismatch": "The passwords don't match.",
+      "changed": "Password changed. Your other sessions were signed out.",
+      "rules": {
+        "length": "Use at least {{count}} characters.",
+        "digit": "Add a digit.",
+        "upper": "Add an uppercase letter.",
+        "lower": "Add a lowercase letter."
+      }
+    }
   }
 }

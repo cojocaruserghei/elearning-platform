@@ -49,7 +49,8 @@ public sealed class CourseSessionArchiveRaceTests(PostgresFixture fixture)
             unitOfWork,
             TimeProvider.System,
             new LiveClassroomRepository(starting),
-            new CourseInvitationRepository(starting));
+            new CourseInvitationRepository(starting),
+            new NoOpJobScheduler());
 
         // Act
         var result = await handler.Handle(
@@ -117,6 +118,11 @@ public sealed class CourseSessionArchiveRaceTests(PostgresFixture fixture)
         }
 
         public void DiscardChanges() => context.DiscardChanges();
+
+        public Task<T> ExecuteInTransactionAsync<T>(
+            Func<CancellationToken, Task<T>> work,
+            CancellationToken cancellationToken = default) =>
+            context.ExecuteInTransactionAsync(work, cancellationToken);
     }
 
     private sealed class TeacherUser(Guid userId) : ICurrentUser

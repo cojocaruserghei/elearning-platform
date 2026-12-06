@@ -5,6 +5,7 @@ import {
     Library,
     Mail,
     Settings,
+    UserCog,
     Users,
     Video,
 } from 'lucide-react'
@@ -65,6 +66,13 @@ export const navigationItems: NavigationItem[] = [
         path: '/students',
         icon: Users,
         roles: ['Admin', 'Teacher'],
+    },
+    {
+        // 014 US2: every account, for Admins.
+        labelKey: 'navigation.users',
+        path: '/users',
+        icon: UserCog,
+        roles: ['Admin'],
     },
 ]
 

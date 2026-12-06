@@ -261,7 +261,7 @@ The tables live in `EducationPlatformDbContext`, which extends
 - **Refresh**: built into `lib/api-client.ts`. It runs once per batch of 401 responses and never for `/api/identity/*` paths.
 - **Guards**: `ProtectedRoute` (token present) and `RoleProtectedRoute` (roles from `useCurrentUser`, cached for 5 minutes).
 - **Logout**: `useLogout` clears tokens and the cache, then navigates to `/login`.
-- **Not built**: a registration page, an admin user-management page, a profile page (Gap 11).
+- **Built later**: the registration page in 006; the admin user list (`/users`), a user's profile (`/users/:id`) and the user's own profile on `/settings` in 014 (Gap 11).
 
 ## Success Criteria *(mandatory)*
 
@@ -283,7 +283,6 @@ The tables live in `EducationPlatformDbContext`, which extends
 
 ### Open
 
-11. **The frontend is missing pages.** There's no registration page, admin user management or profile page. Specified in [006](../006-public-course-catalog/spec.md) and [014](../014-user-profiles/spec.md) (T040).
 12. **The frontend still stores tokens in `localStorage`.** The backend side of FR-006b is done: the refresh token is only in the HttpOnly cookie, so today's frontend gets no refresh token and the user must log in again after 15 minutes or a page reload. The Frontend agent's changes are listed in [contracts/identity-api.md](./contracts/identity-api.md).
 16. **The rate limit sees the proxy, not the client, behind a reverse proxy.** Forwarded headers are not configured (Platform work). *(Found 2026-12-05.)*
 17. **The refresh cookie is `SameSite=Strict`,** so the SPA and the API must be on the same site (any port of `localhost`, or subdomains of one domain). A cross-site deployment would need `SameSite=None` plus a CSRF check on refresh and logout. *(Found 2026-12-05.)*
@@ -292,7 +291,7 @@ The tables live in `EducationPlatformDbContext`, which extends
 ### Resolved (2026-12-05)
 
 1. Last active admin: role removal now counts only active admins (T030).
-2. Seeded users get a display name (T031).
+2. Seeded users get a display name (T031). Since 014 every user can fix an empty or wrong display name on `/settings`.
 3. Refresh tokens are revoked by logout and rotated on refresh (T033).
 4. Use cases live in `Application/Identity` behind `IIdentityService` and `IAuthTokenService` (T034).
 5. Business-rule failures are 403 or 409 ProblemDetails; refresh failures are 401 ProblemDetails (T035).
@@ -300,9 +299,10 @@ The tables live in `EducationPlatformDbContext`, which extends
 7. One login failure message, and a dummy password hash for unknown users (T037).
 8. Tests: identity service, tokens, seeder, teacher validator and rate limiter against PostgreSQL; handlers, validators, endpoints and `CurrentUser` in unit tests (T032).
 9. `/api/identity/me` removed, `DTO/` types, `PUT` roles, stored role names (T038).
-10. Search, role and status filters, display names and roles in the list and detail, admin unlock (T039).
+10. Search, role and status filters, display names and roles in the list and detail, admin unlock (T039). 014 adds the avatar and registration date, and its unit tests pin that the display name is returned (014 T048).
 13. `AddApiEndpoints()` replaced with `AddSignInManager()` (T042).
 14. `DisplayName` limited to 256 characters (T043).
 15. Register returns the login result (T044).
+11. The frontend pages: registration in 006; the admin user list, user profile and own profile in 014 (2026-12-06).
 
-> The admin pages and the profile page (Gap 11) are specified in [014-user-profiles](../014-user-profiles/spec.md). The registration page is in [006-public-course-catalog](../006-public-course-catalog/spec.md).
+> The admin pages and the profile page (Gap 11) were built in [014-user-profiles](../014-user-profiles/spec.md). The registration page is in [006-public-course-catalog](../006-public-course-catalog/spec.md).

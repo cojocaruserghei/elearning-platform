@@ -19,7 +19,7 @@ public sealed class RegisterEndpoint(ISender sender) : Endpoint<RegisterRequest>
     public override async Task HandleAsync(RegisterRequest req, CancellationToken ct)
     {
         var result = await sender.Send(
-            new RegisterCommand(req.Email, req.Password, req.DisplayName),
+            new RegisterCommand(req.Email, req.Password, req.DisplayName, req.PreferredLanguage),
             ct);
 
         if (!result.Succeeded)

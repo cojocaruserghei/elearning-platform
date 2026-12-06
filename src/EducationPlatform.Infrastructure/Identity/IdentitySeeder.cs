@@ -8,7 +8,8 @@ public sealed class IdentitySeeder(
     UserManager<ApplicationUser> userManager,
     RoleManager<IdentityRole<Guid>> roleManager,
     IConfiguration configuration,
-    IHostEnvironment environment)
+    IHostEnvironment environment,
+    TimeProvider timeProvider)
 {
     private static readonly string[] Roles =
     [
@@ -73,7 +74,8 @@ public sealed class IdentitySeeder(
                     UserName = email,
                     Email = email,
                     EmailConfirmed = true,
-                    DisplayName = displayName!
+                    DisplayName = displayName!,
+                    CreatedAt = timeProvider.GetUtcNow()
                 };
 
                 var createResult = await userManager.CreateAsync(

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 
+import { Avatar } from '../../../components/ui/Avatar'
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog'
 import { StatusBadge } from '../../../components/ui/StatusBadge'
 import { useToast } from '../../../components/ui/Toast'
@@ -10,15 +12,6 @@ import type { CourseStatus } from '../../courses/types'
 import { useCourseRoster } from '../hooks/use-course-roster'
 import { useRosterCommand, type RosterCommand } from '../hooks/use-roster-mutations'
 import { rosterDisplayStatus, type RosterEntry } from '../types'
-
-function initials(name: string): string {
-    return name
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map(part => part[0]!.toUpperCase())
-        .join('')
-}
 
 interface StudentsTabProps {
     courseId: string
@@ -108,10 +101,11 @@ export function StudentsTab({ courseId, courseStatus }: StudentsTabProps) {
                                 <tr key={entry.studentId}>
                                     <td className="px-4 py-3">
                                         <div className="flex items-center gap-3">
-                                            <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-semibold text-blue-800">
-                                                {initials(entry.displayName)}
-                                            </span>
-                                            <span className="font-medium text-slate-900">{entry.displayName}</span>
+                                            <Avatar name={entry.displayName} avatarUrl={entry.avatarUrl} size="sm" decorative />
+                                            {/* 014 US3: the name opens the student's profile. */}
+                                            <Link to={`/users/${entry.studentId}`} className="font-medium text-slate-900 hover:underline">
+                                                {entry.displayName}
+                                            </Link>
                                         </div>
                                     </td>
                                     {showEmail && <td className="px-4 py-3 text-slate-600">{entry.email}</td>}

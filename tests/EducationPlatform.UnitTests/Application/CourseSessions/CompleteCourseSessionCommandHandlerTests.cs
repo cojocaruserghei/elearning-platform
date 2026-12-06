@@ -5,6 +5,7 @@ using EducationPlatform.Application.CourseSessions.UseCases.Commands.CompleteCou
 using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Jobs.DeleteClassroomRoom;
+using EducationPlatform.Application.Recordings.Jobs.StopSessionRecording;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Domain.Enums;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -69,6 +70,24 @@ public sealed class CompleteCourseSessionCommandHandlerTests
         Assert.Equal(TimeSpan.FromMinutes(5), CompleteCourseSessionCommandHandler.RoomDeletionDelay);
         handRaiseStore.Verify(store => store.ClearAsync(classroom.Id, It.IsAny<CancellationToken>()), Times.Once);
         classroomNotifier.Verify(notifier => notifier.ClassroomClosedAsync(classroom.Id, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Handle_LiveSession_EnqueuesTheStopRecordingJob(bool withClassroom)
+    {
+        // 013 research R2: a session that never recorded makes the job a no-op.
+        var (course, session) = ArrangeLiveSession();
+        if (withClassroom)
+        {
+            ArrangeOpenClassroom(session);
+        }
+
+        var result = await CreateHandler().Handle(new CompleteCourseSessionCommand(course.Id, session.Id), CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        jobScheduler.Verify(scheduler => scheduler.Enqueue(new StopSessionRecordingJob(session.Id)), Times.Once);
     }
 
     [Fact]

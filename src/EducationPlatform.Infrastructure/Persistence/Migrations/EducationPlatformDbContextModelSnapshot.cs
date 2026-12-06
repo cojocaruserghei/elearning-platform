@@ -16,7 +16,7 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205223232_AddCourseInvitations";
+    public override string LastMigrationId => "20261206103900_AddUserProfiles";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -93,6 +93,38 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Courses");
             });
 
+        modelBuilder.Entity("EducationPlatform.Domain.Entities.CourseFaqItem", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Answer")
+                    .IsRequired()
+                    .HasColumnType("varchar(4000)");
+
+                b.Property<Guid>("CourseId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Question")
+                    .IsRequired()
+                    .HasColumnType("varchar(300)");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CourseId", "SortOrder");
+
+                b.ToTable("CourseFaqItems");
+            });
+
         modelBuilder.Entity("EducationPlatform.Domain.Entities.CourseInvitation", b =>
             {
                 b.Property<Guid>("Id")
@@ -149,6 +181,66 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("CourseInvitations", t =>
                     {
                         t.HasCheckConstraint("CK_CourseInvitations_Target", "(\"StudentId\" IS NULL) <> (\"Email\" IS NULL)");
+                    });
+            });
+
+        modelBuilder.Entity("EducationPlatform.Domain.Entities.CourseMaterial", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("ContentType")
+                    .IsRequired()
+                    .HasColumnType("varchar(200)");
+
+                b.Property<Guid>("CourseId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Description")
+                    .HasColumnType("varchar(1000)");
+
+                b.Property<string>("FileName")
+                    .IsRequired()
+                    .HasColumnType("varchar(255)");
+
+                b.Property<int>("ScanStatus")
+                    .HasColumnType("integer");
+
+                b.Property<DateTimeOffset?>("ScannedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<long>("SizeBytes")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("StorageKey")
+                    .IsRequired()
+                    .HasColumnType("varchar(300)");
+
+                b.Property<string>("Title")
+                    .HasColumnType("varchar(200)");
+
+                b.Property<DateTimeOffset>("UploadedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("UploadedById")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("StorageKey")
+                    .IsUnique();
+
+                b.HasIndex("UploadedById");
+
+                b.HasIndex("CourseId", "UploadedAt");
+
+                b.HasIndex("ScanStatus", "UploadedAt")
+                    .HasDatabaseName("IX_CourseMaterials_ScanStatus_UploadedAt_Pending")
+                    .HasFilter("\"ScanStatus\" = 1");
+
+                b.ToTable("CourseMaterials", t =>
+                    {
+                        t.HasCheckConstraint("CK_CourseMaterials_SizeBytes", "\"SizeBytes\" > 0");
                     });
             });
 
@@ -329,6 +421,73 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("NotificationPreferences");
             });
 
+        modelBuilder.Entity("EducationPlatform.Domain.Entities.SessionRecording", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("CourseSessionId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int?>("DurationSeconds")
+                    .HasColumnType("integer");
+
+                b.Property<string>("EgressId")
+                    .HasColumnType("varchar(64)");
+
+                b.Property<DateTimeOffset?>("EndedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("FailureReason")
+                    .HasColumnType("varchar(500)");
+
+                b.Property<string>("PlaylistKey")
+                    .HasColumnType("varchar(300)");
+
+                b.Property<long?>("SizeBytes")
+                    .HasColumnType("bigint");
+
+                b.Property<DateTimeOffset>("StartedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Status")
+                    .HasColumnType("integer");
+
+                b.Property<string>("StorageKeyPrefix")
+                    .IsRequired()
+                    .HasColumnType("varchar(200)");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id");
+
+                b.HasIndex("EgressId")
+                    .IsUnique()
+                    .HasFilter("\"EgressId\" IS NOT NULL");
+
+                b.HasIndex("Status")
+                    .HasDatabaseName("IX_SessionRecordings_Status_Open")
+                    .HasFilter("\"Status\" IN (0, 1)");
+
+                b.HasIndex("CourseSessionId", "StartedAt");
+
+                b.ToTable("SessionRecordings", t =>
+                    {
+                        t.HasCheckConstraint("CK_SessionRecordings_DurationSeconds", "\"DurationSeconds\" IS NULL OR \"DurationSeconds\" >= 0");
+
+                        t.HasCheckConstraint("CK_SessionRecordings_Ready", "\"Status\" <> 2 OR (\"PlaylistKey\" IS NOT NULL AND \"DurationSeconds\" IS NOT NULL AND \"SizeBytes\" IS NOT NULL)");
+
+                        t.HasCheckConstraint("CK_SessionRecordings_SizeBytes", "\"SizeBytes\" IS NULL OR \"SizeBytes\" >= 0");
+                    });
+            });
+
         modelBuilder.Entity("EducationPlatform.Infrastructure.Email.OutgoingEmail", b =>
             {
                 b.Property<Guid>("Id")
@@ -410,9 +569,21 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("AccessFailedCount")
                     .HasColumnType("integer");
 
+                b.Property<string>("AvatarKey")
+                    .HasColumnType("varchar(200)");
+
+                b.Property<int?>("AvatarScanStatus")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Bio")
+                    .HasColumnType("varchar(500)");
+
                 b.Property<string>("ConcurrencyStamp")
                     .IsConcurrencyToken()
                     .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("DisplayName")
                     .IsRequired()
@@ -448,11 +619,17 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("PasswordHash")
                     .HasColumnType("text");
 
+                b.Property<string>("PendingAvatarKey")
+                    .HasColumnType("varchar(200)");
+
                 b.Property<string>("PhoneNumber")
                     .HasColumnType("text");
 
                 b.Property<bool>("PhoneNumberConfirmed")
                     .HasColumnType("boolean");
+
+                b.Property<string>("PreferredLanguage")
+                    .HasColumnType("varchar(2)");
 
                 b.Property<string>("SecurityStamp")
                     .HasColumnType("text");
@@ -473,7 +650,12 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                     .IsUnique()
                     .HasDatabaseName("UserNameIndex");
 
-                b.ToTable("AspNetUsers");
+                b.ToTable("AspNetUsers", t =>
+                    {
+                        t.HasCheckConstraint("CK_AspNetUsers_AvatarScanStatus", "\"AvatarScanStatus\" IS NULL OR \"AvatarScanStatus\" IN (1, 2, 3)");
+
+                        t.HasCheckConstraint("CK_AspNetUsers_PreferredLanguage", "\"PreferredLanguage\" IS NULL OR \"PreferredLanguage\" IN ('en', 'ro', 'ru')");
+                    });
             });
 
         modelBuilder.Entity("EducationPlatform.Infrastructure.Identity.RefreshToken", b =>
@@ -661,6 +843,15 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("EducationPlatform.Domain.Entities.CourseFaqItem", b =>
+            {
+                b.HasOne("EducationPlatform.Domain.Entities.Course", null)
+                    .WithMany()
+                    .HasForeignKey("CourseId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("EducationPlatform.Domain.Entities.CourseInvitation", b =>
             {
                 b.HasOne("EducationPlatform.Domain.Entities.Course", null)
@@ -679,6 +870,21 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("StudentId")
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("EducationPlatform.Domain.Entities.CourseMaterial", b =>
+            {
+                b.HasOne("EducationPlatform.Domain.Entities.Course", null)
+                    .WithMany()
+                    .HasForeignKey("CourseId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("EducationPlatform.Infrastructure.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UploadedById")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("EducationPlatform.Domain.Entities.CourseSession", b =>
@@ -731,6 +937,15 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                     .WithOne()
                     .HasForeignKey("EducationPlatform.Domain.Entities.NotificationPreferences", "UserId")
                     .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("EducationPlatform.Domain.Entities.SessionRecording", b =>
+            {
+                b.HasOne("EducationPlatform.Domain.Entities.CourseSession", null)
+                    .WithMany()
+                    .HasForeignKey("CourseSessionId")
+                    .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
 

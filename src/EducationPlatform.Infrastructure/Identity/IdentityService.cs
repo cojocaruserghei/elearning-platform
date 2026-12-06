@@ -14,7 +14,8 @@ public sealed class IdentityService(
     UserManager<ApplicationUser> userManager,
     RoleManager<IdentityRole<Guid>> roleManager,
     SignInManager<ApplicationUser> signInManager,
-    EducationPlatformDbContext dbContext)
+    EducationPlatformDbContext dbContext,
+    TimeProvider timeProvider)
     : IIdentityService
 {
     // A hash of a random password, so a login for an unknown email costs one password check too (Gap 7).
@@ -24,6 +25,7 @@ public sealed class IdentityService(
         string email,
         string password,
         string displayName,
+        string? preferredLanguage,
         CancellationToken cancellationToken = default)
     {
         await using var transaction =
@@ -33,7 +35,9 @@ public sealed class IdentityService(
         {
             UserName = email,
             Email = email,
-            DisplayName = displayName
+            DisplayName = displayName,
+            PreferredLanguage = preferredLanguage,
+            CreatedAt = timeProvider.GetUtcNow()
         };
 
         IdentityResult createResult;
@@ -417,6 +421,43 @@ public sealed class IdentityService(
         return true;
     }
 
+    public async Task<PasswordChangeOutcome> ChangePasswordAsync(
+        Guid userId,
+        string currentPassword,
+        string newPassword,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await userManager.FindByIdAsync(userId.ToString());
+
+        if (user is null || !user.IsActive)
+        {
+            return PasswordChangeOutcome.Of(PasswordChangeStatus.NotFound);
+        }
+
+        // ChangePasswordAsync checks the current password itself and updates the security stamp. A wrong
+        // current password isn't counted toward the lockout (research R7).
+        var result = await userManager.ChangePasswordAsync(user, currentPassword, newPassword);
+
+        if (result.Succeeded)
+        {
+            return PasswordChangeOutcome.Of(PasswordChangeStatus.Changed);
+        }
+
+        if (result.Errors.Any(error => error.Code == nameof(IdentityErrorDescriber.PasswordMismatch)))
+        {
+            return PasswordChangeOutcome.Of(PasswordChangeStatus.WrongPassword);
+        }
+
+        if (result.Errors.Any(error => error.Code.StartsWith("Password", StringComparison.Ordinal)))
+        {
+            return new PasswordChangeOutcome(
+                PasswordChangeStatus.Rejected,
+                [.. result.Errors.Select(error => error.Description)]);
+        }
+
+        throw Failed($"Changing the password of user {userId}", result);
+    }
+
     private async Task<bool> HasOtherActiveAdministratorAsync(Guid userId)
     {
         var administrators = await userManager.GetUsersInRoleAsync(IdentityRules.AdminRole);
@@ -468,7 +509,10 @@ public sealed class IdentityService(
             user.EmailConfirmed,
             user.IsActive,
             user.LockoutEnd,
-            roles);
+            roles,
+            user.AvatarKey,
+            user.CreatedAt,
+            user.PreferredLanguage);
 
     // A serializable transaction that lost to another one, or a stale concurrency stamp.
     private static bool IsConcurrentChange(Exception exception)

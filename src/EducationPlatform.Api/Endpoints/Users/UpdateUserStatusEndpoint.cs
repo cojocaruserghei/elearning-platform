@@ -1,12 +1,13 @@
 using EducationPlatform.Api.Endpoints.Identity;
 using EducationPlatform.Api.Endpoints.Users.DTO;
 using EducationPlatform.Application.Identity.UseCases.Commands.UpdateUserStatus;
+using EducationPlatform.Application.Profiles.Services;
 using FastEndpoints;
 using MediatR;
 
 namespace EducationPlatform.Api.Endpoints.Users;
 
-public sealed class UpdateUserStatusEndpoint(ISender sender) : Endpoint<UpdateUserStatusRequest>
+public sealed class UpdateUserStatusEndpoint(ISender sender, AvatarUrls avatarUrls) : Endpoint<UpdateUserStatusRequest>
 {
     public override void Configure()
     {
@@ -50,6 +51,6 @@ public sealed class UpdateUserStatusEndpoint(ISender sender) : Endpoint<UpdateUs
             }
         }
 
-        await Send.OkAsync(UserResponse.From(result.User!), ct);
+        await Send.OkAsync(UserResponse.From(result.User!, avatarUrls.For(result.User!.AvatarKey)), ct);
     }
 }
