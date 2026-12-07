@@ -1,3 +1,5 @@
+using EducationPlatform.Application.Identity;
+using EducationPlatform.Application.Identity.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Access;
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
 using EducationPlatform.Domain.Enums;
@@ -16,7 +18,8 @@ public sealed class RemoveClassroomParticipantCommandHandler(
     IClassroomBlockStore blockStore,
     IClassroomMediaGrantStore mediaGrantStore,
     IClassroomHandRaiseStore handRaiseStore,
-    ILiveKitRoomService liveKitRoomService)
+    ILiveKitRoomService liveKitRoomService,
+    IIdentityService identityService)
     : IRequestHandler<RemoveClassroomParticipantCommand, RemoveClassroomParticipantResult>
 {
     public async Task<RemoveClassroomParticipantResult> Handle(
@@ -56,6 +59,14 @@ public sealed class RemoveClassroomParticipantCommandHandler(
         if (participants.All(participant => participant.UserId != request.ParticipantId))
         {
             return RemoveClassroomParticipantResult.Failure(RemoveClassroomParticipantError.ParticipantNotFound);
+        }
+
+        // An Admin who joined is a moderator too, and moderators can't remove each other.
+        var participant = await identityService.FindByIdAsync(request.ParticipantId, cancellationToken);
+
+        if (participant?.Roles.Contains(IdentityRules.AdminRole) == true)
+        {
+            return RemoveClassroomParticipantResult.Failure(RemoveClassroomParticipantError.CannotRemoveModerator);
         }
 
         await blockStore.BlockAsync(classroomId, request.ParticipantId, cancellationToken);

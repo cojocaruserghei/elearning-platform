@@ -1,0 +1,27 @@
+# Local-network access (docs/local-network.md). Another computer on the network reaches the app, LiveKit and
+# file storage over HTTPS, so its browser allows the camera, the microphone and the Secure sign-in cookie.
+# Certificates come from Caddy's local CA; trust its root certificate on every computer that connects.
+{
+	local_certs
+	skip_install_trust
+	# Browsers send no SNI for an IP address, so tell Caddy which certificate to use.
+	default_sni {$LAN_IP}
+}
+
+# The web app (Vite dev server on the host). Vite forwards /api and /hubs to the API.
+https://{$LAN_IP}:8443 {
+	tls internal
+	reverse_proxy host.docker.internal:5173
+}
+
+# LiveKit signalling (wss). Media itself goes straight to LiveKit on 7881/tcp and 7882/udp.
+https://{$LAN_IP}:7443 {
+	tls internal
+	reverse_proxy livekit:7880
+}
+
+# RustFS S3 API for signed download and playback links. The Host header is kept, so signatures still match.
+https://{$LAN_IP}:9443 {
+	tls internal
+	reverse_proxy rustfs:9000
+}

@@ -2,7 +2,6 @@ import { apiClient } from '../../../lib/api-client'
 
 import type {
     LoginRequest,
-    RefreshTokenRequest,
     RegisterRequest,
     TokenResponse,
 } from '../types'
@@ -23,10 +22,8 @@ export const authApi = {
         )
     },
 
-    refresh(request: RefreshTokenRequest): Promise<TokenResponse> {
-        return apiClient.post<TokenResponse>(
-            '/api/identity/refresh',
-            request,
-        )
+    /** Revokes the refresh token in the cookie and clears the cookie (005 FR-007). */
+    logout(): Promise<void> {
+        return apiClient.post<void>('/api/identity/logout')
     },
 }

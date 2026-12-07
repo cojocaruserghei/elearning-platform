@@ -131,11 +131,16 @@ export function useUploadQueue(courseId: string) {
         drop(id)
     }, [drop])
 
-    // Leaving the tab cancels what is still running.
+    // Leaving the tab cancels what is still running and drops what is still waiting: without this, each
+    // aborted upload's finally would start the next waiting file after the tab is gone.
     useEffect(() => {
         const running = controllers.current
 
-        return () => running.forEach(controller => controller.abort())
+        return () => {
+            waiting.current = []
+            pumpRef.current = () => {}
+            running.forEach(controller => controller.abort())
+        }
     }, [])
 
     return { items, addFiles, cancel }

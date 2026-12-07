@@ -104,4 +104,15 @@ describe('useUploadQueue', () => {
         expect(calls).toHaveLength(2)
         await waitFor(() => expect(result.current.items).toHaveLength(0))
     })
+
+    it('leaving the tab aborts what runs and never starts what was waiting', async () => {
+        const { result, unmount } = setup()
+
+        act(() => result.current.addFiles([file('a.pdf'), file('b.pdf'), file('c.pdf'), file('d.pdf')]))
+        unmount()
+        await act(async () => {})
+
+        expect(calls.map(call => call.options.signal?.aborted)).toEqual([true, true])
+        expect(calls).toHaveLength(2)
+    })
 })

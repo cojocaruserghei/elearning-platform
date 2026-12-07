@@ -1,4 +1,7 @@
 using EducationPlatform.Application.Enrollments.Interfaces;
+using EducationPlatform.Application.Identity;
+using EducationPlatform.Application.Identity.DTO;
+using EducationPlatform.Application.Identity.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Access;
 using EducationPlatform.Application.LiveClassrooms.DTO;
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
@@ -19,6 +22,7 @@ public sealed class ClassroomModerationCommandHandlerTests
     private readonly Mock<IClassroomHandRaiseStore> hands = new();
     private readonly Mock<ILiveKitRoomService> liveKit = new();
     private readonly Mock<IEnrollmentRepository> enrollments = new();
+    private readonly Mock<IIdentityService> identity = new();
 
     public ClassroomModerationCommandHandlerTests()
     {
@@ -62,6 +66,21 @@ public sealed class ClassroomModerationCommandHandlerTests
     public async Task Remove_TheCoursesTeacher_IsRefused()
     {
         await AssertRemoveFailsWith(RemoveClassroomParticipantError.CannotRemoveModerator, fixture.TeacherId);
+    }
+
+    [Fact]
+    public async Task Remove_AnAdminWhoJoined_IsRefused()
+    {
+        var adminId = Guid.NewGuid();
+        presence
+            .Setup(s => s.GetParticipantsAsync(fixture.Classroom.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new ClassroomParticipant(fixture.StudentId, "Sam"), new ClassroomParticipant(adminId, "Ada")]);
+        identity
+            .Setup(s => s.FindByIdAsync(adminId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new UserAccount(
+                adminId, "ada@example.test", "ada@example.test", "Ada", true, true, null, [IdentityRules.AdminRole]));
+
+        await AssertRemoveFailsWith(RemoveClassroomParticipantError.CannotRemoveModerator, adminId);
     }
 
     [Fact]
@@ -175,7 +194,7 @@ public sealed class ClassroomModerationCommandHandlerTests
 
     private Task<RemoveClassroomParticipantResult> Remove(Guid participantId) =>
         new RemoveClassroomParticipantCommandHandler(
-                fixture.Service.Object, presence.Object, blocks.Object, mediaGrants.Object, hands.Object, liveKit.Object)
+                fixture.Service.Object, presence.Object, blocks.Object, mediaGrants.Object, hands.Object, liveKit.Object, identity.Object)
             .Handle(new RemoveClassroomParticipantCommand(fixture.Classroom.Id, participantId), CancellationToken.None);
 
     private async Task AssertRemoveFailsWith(RemoveClassroomParticipantError error, Guid participantId)

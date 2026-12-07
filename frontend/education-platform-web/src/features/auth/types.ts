@@ -15,12 +15,6 @@ export interface TokenResponse {
     tokenType: string
     accessToken: string
     expiresIn: number
-    /** No longer sent since 005 moved it to an HttpOnly cookie; kept optional until 005 T040's client change. */
-    refreshToken?: string
-}
-
-export interface RefreshTokenRequest {
-    refreshToken: string
 }
 
 export interface CurrentUser {

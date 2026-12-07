@@ -46,6 +46,10 @@ services:
       - "7880:7880/tcp"
       - "7881:7881/tcp"
       - "7882:7882/udp"
+    environment:
+      # Local-network access (docs/local-network.md): the address LiveKit gives browsers for media.
+      # Empty keeps LiveKit's own choice, which only this computer can reach.
+      NODE_IP: ${LAN_IP:-}
     volumes:
       - ./infra/livekit/livekit.yaml:/etc/livekit.yaml:ro
     # 013: LiveKit posts webhooks to the API on the host.
@@ -133,8 +137,33 @@ services:
     depends_on:
       - clamav
 
+  # Local-network access (docs/local-network.md): HTTPS for the web app (8443), LiveKit (7443) and file
+  # storage (9443), with certificates from Caddy's local CA. Starts only with `--profile lan`.
+  caddy:
+    image: caddy:2-alpine
+    container_name: education-platform-caddy
+    restart: unless-stopped
+    profiles: ["lan"]
+    environment:
+      LAN_IP: ${LAN_IP:-}
+    ports:
+      - "8443:8443"
+      - "7443:7443"
+      - "9443:9443"
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - livekit
+      - rustfs
+
 volumes:
   postgres_data:
   redis_data:
   rustfs_data:
   clamav_data:
+  caddy_data:
+  caddy_config:

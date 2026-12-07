@@ -13,6 +13,12 @@ export default defineConfig({
     // host's IPv4 loopback. Node binds "localhost" to ::1 only, so bind 127.0.0.1 explicitly.
     host: '127.0.0.1',
     allowedHosts: ['host.docker.internal'],
+    // The API on the same origin as the page, so the refresh cookie and SignalR need no CORS and work the
+    // same on localhost and through the local-network HTTPS proxy (docs/local-network.md).
+    proxy: {
+      '/api': { target: 'http://127.0.0.1:5253' },
+      '/hubs': { target: 'http://127.0.0.1:5253', ws: true },
+    },
   },
   build: {
     rollupOptions: {

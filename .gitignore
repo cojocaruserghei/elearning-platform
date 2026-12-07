@@ -485,3 +485,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Caddy local CA root for local-network access (docs/local-network.md): per machine, not committed.
+infra/caddy/caddy-local-root.crt

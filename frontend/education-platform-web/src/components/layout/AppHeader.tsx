@@ -139,7 +139,7 @@ export function AppHeader() {
                 </div>
                 <button
                     type="button"
-                    onClick={logout}
+                    onClick={() => void logout()}
                     aria-label={t('common.logout')}
                     title={t('common.logout')}
                     className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-red-600"

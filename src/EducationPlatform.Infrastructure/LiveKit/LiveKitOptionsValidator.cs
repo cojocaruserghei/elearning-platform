@@ -17,6 +17,13 @@ public sealed class LiveKitOptionsValidator
             errors.Add("LiveKit Url must be a valid absolute URL.");
         }
 
+        if (!string.IsNullOrWhiteSpace(options.PublicUrl) &&
+            (!Uri.TryCreate(options.PublicUrl, UriKind.Absolute, out var publicUri) ||
+             publicUri.Scheme is not ("http" or "https" or "ws" or "wss")))
+        {
+            errors.Add("LiveKit PublicUrl must be a valid absolute URL when it is set.");
+        }
+
         if (string.IsNullOrWhiteSpace(options.ApiKey))
         {
             errors.Add("LiveKit ApiKey is required.");

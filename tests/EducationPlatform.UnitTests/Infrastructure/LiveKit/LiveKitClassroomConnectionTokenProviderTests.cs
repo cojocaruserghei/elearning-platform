@@ -42,6 +42,17 @@ public sealed class LiveKitClassroomConnectionTokenProviderTests
             video.GetProperty("canPublishSources").EnumerateArray().Select(source => source.GetString()));
     }
 
+    [Theory]
+    [InlineData("https://192.168.0.10:7443", "wss://192.168.0.10:7443")]
+    [InlineData("wss://classes.example.test", "wss://classes.example.test")]
+    public async Task GenerateAsync_PublicUrlSet_ReturnsIt(string publicUrl, string expected)
+    {
+        var token = await CreateProvider(publicUrl).GenerateAsync(
+            Guid.NewGuid(), Guid.NewGuid(), "Sam", isModerator: false, canPublishMedia: false);
+
+        Assert.Equal(expected, token.ServerUrl);
+    }
+
     [Fact]
     public async Task GenerateAsync_SetsIdentityNameAndExpiry()
     {
@@ -136,7 +147,7 @@ public sealed class LiveKitClassroomConnectionTokenProviderTests
         return (token, ReadClaims(token.AccessToken));
     }
 
-    private static LiveKitClassroomConnectionTokenProvider CreateProvider()
+    private static LiveKitClassroomConnectionTokenProvider CreateProvider(string? publicUrl = null)
     {
         var timeProvider = new Mock<TimeProvider>();
         timeProvider.Setup(provider => provider.GetUtcNow()).Returns(Now);
@@ -145,6 +156,7 @@ public sealed class LiveKitClassroomConnectionTokenProviderTests
             Options.Create(new LiveKitOptions
             {
                 Url = "http://localhost:7880",
+                PublicUrl = publicUrl,
                 ApiKey = "test-key",
                 ApiSecret = "test-secret-that-is-long-enough-for-hmac-sha256",
                 TokenLifetimeMinutes = 30

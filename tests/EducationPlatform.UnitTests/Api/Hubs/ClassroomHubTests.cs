@@ -238,6 +238,19 @@ public sealed class ClassroomHubTests
     }
 
     [Fact]
+    public async Task LowerParticipantHand_NoLongerModerator_ThrowsAndKeepsTheHand()
+    {
+        var student = await ConnectAsync(studentId, "Student");
+        await NewHub(student, studentId).RaiseHand();
+        var teacher = await ConnectAsync(teacherId, "Teacher");
+        classroomQueryOverride = GetLiveClassroomResult.Success(classroom, session, "Algebra", isModerator: false);
+
+        await Assert.ThrowsAsync<HubException>(() => NewHub(teacher, teacherId).LowerParticipantHand(studentId));
+
+        Assert.Single(hands.Hands(classroom.Id));
+    }
+
+    [Fact]
     public async Task LowerParticipantHand_Student_Throws()
     {
         var student = await ConnectAsync(studentId, "Student");

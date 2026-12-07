@@ -107,7 +107,7 @@ public sealed class LiveKitClassroomConnectionTokenProvider(
         var expiresAt = timeProvider.GetUtcNow().Add(lifetime);
 
         return new ClassroomConnectionToken(
-            NormalizeWebSocketUrl(_options.Url),
+            NormalizeWebSocketUrl(string.IsNullOrWhiteSpace(_options.PublicUrl) ? _options.Url : _options.PublicUrl),
             token,
             expiresAt);
     }

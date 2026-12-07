@@ -12,6 +12,7 @@ using EducationPlatform.Api.Endpoints.Dev;
 using FastEndpoints;
 using FastEndpoints.Swagger;
 using FluentValidation;
+using Microsoft.AspNetCore.HttpOverrides;
 using NSwag;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -31,6 +32,14 @@ builder.Services.AddCors(options =>
             .AllowAnyMethod()
             .AllowCredentials();
     });
+});
+
+// Local-network access (docs/local-network.md): Caddy terminates HTTPS and the Vite dev server forwards to the
+// API, so the request's scheme comes from X-Forwarded-Proto. Only proxies on this computer (the default known
+// proxies are loopback) are trusted. Absolute links such as recording playlists then keep https.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
 });
 
 builder.AddServiceDefaults();
@@ -100,6 +109,8 @@ builder.Services.AddSignalR()
                                "Redis connection string is missing."));
 
 var app = builder.Build();
+
+app.UseForwardedHeaders();
 
 app.UseExceptionHandler();
 

@@ -114,6 +114,37 @@ public sealed class StartSessionRecordingJobHandlerTests
     }
 
     [Fact]
+    public async Task SaveFails_StopsTheEgressAndRethrows()
+    {
+        kit.UnitOfWork
+            .Setup(work => work.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("database down"));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => CreateHandler().HandleAsync(new StartSessionRecordingJob(kit.SessionId), CancellationToken.None));
+
+        kit.Recorder.Verify(recorder => recorder.StopAsync("EG_1", It.IsAny<CancellationToken>()), Times.Once);
+        kit.ClassroomNotifier.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task SaveFailsAfterTheSessionEnded_StopsTheEgressOnlyOnce()
+    {
+        kit.Recordings
+            .SetupSequence(repository => repository.GetSessionInfoAsync(kit.SessionId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RecordingSessionInfo(kit.SessionId, kit.Course.Id, CourseSessionStatus.Live, kit.ClassroomId))
+            .ReturnsAsync(new RecordingSessionInfo(kit.SessionId, kit.Course.Id, CourseSessionStatus.Completed, kit.ClassroomId));
+        kit.UnitOfWork
+            .Setup(work => work.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("database down"));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => CreateHandler().HandleAsync(new StartSessionRecordingJob(kit.SessionId), CancellationToken.None));
+
+        kit.Recorder.Verify(recorder => recorder.StopAsync("EG_1", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
     public async Task NotifierThrows_StillSucceeds()
     {
         kit.ClassroomNotifier

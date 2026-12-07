@@ -2,8 +2,9 @@
 import { tokenStorage } from '../features/auth/token-storage'
 import type { TokenResponse } from '../features/auth/types'
 
-const API_BASE_URL =
-    import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5000'
+// Empty means the page's own origin: the Vite dev server forwards /api and /hubs to the API, so the same
+// build works on localhost and through the local-network HTTPS proxy (docs/local-network.md).
+const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? ''
 
 /** The API origin, for clients that don't go through `request` (the classroom hub, 017). */
 export const apiBaseUrl: string = API_BASE_URL
@@ -32,13 +33,9 @@ export class ApiError extends Error {
 // Share one refresh operation between concurrent failed requests.
 let refreshPromise: Promise<string | null> | null = null
 
+// The refresh token is an HttpOnly cookie sent only to /api/identity (005 FR-006b), so scripts never see it:
+// a refresh is attempted whenever a request that carried an access token gets 401.
 async function refreshAccessToken(): Promise<string | null> {
-    const refreshToken = tokenStorage.getRefreshToken()
-
-    if (!refreshToken) {
-        return null
-    }
-
     if (!refreshPromise) {
         refreshPromise = (async () => {
             try {
@@ -46,10 +43,7 @@ async function refreshAccessToken(): Promise<string | null> {
                     `${API_BASE_URL}/api/identity/refresh`,
                     {
                         method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                        },
-                        body: JSON.stringify({ refreshToken }),
+                        credentials: 'include',
                     },
                 )
 
@@ -99,6 +93,8 @@ async function sendRequest(
 
     return fetch(`${API_BASE_URL}${path}`, {
         ...options,
+        // Sign-in, refresh and logout set or read the refresh cookie, also when the API is on another origin.
+        credentials: 'include',
         headers,
         body:
             options.body === undefined
@@ -124,7 +120,7 @@ async function request<T>(
     if (
         response.status === 401 &&
         !isIdentityEndpoint &&
-        tokenStorage.getRefreshToken()
+        accessToken
     ) {
         accessToken = await refreshAccessToken()
 
@@ -240,7 +236,7 @@ async function upload<T>(
     let accessToken = tokenStorage.getAccessToken()
     let response = await sendUpload(path, formData, options, accessToken)
 
-    if (response.status === 401 && tokenStorage.getRefreshToken()) {
+    if (response.status === 401 && accessToken) {
         accessToken = await refreshAccessToken()
 
         if (accessToken) {

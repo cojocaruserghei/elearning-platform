@@ -230,8 +230,8 @@ public sealed class ClassroomHub(
 
     public async Task LowerParticipantHand(Guid participantId)
     {
-        var connection = await RequireOpenClassroomAsync();
-        RequireModerator(connection, "Only teachers and admins can lower another participant's hand.");
+        var connection = await RequireCurrentModeratorAsync(
+            "Only teachers and admins can lower another participant's hand.");
 
         if (participantId == Guid.Empty)
         {
@@ -393,6 +393,32 @@ public sealed class ClassroomHub(
         {
             throw new HubException(message);
         }
+    }
+
+    /// <summary>
+    /// For moderator actions that no command checks: moderator status can change during a connection (the
+    /// course's teacher replaced, an Admin demoted), so it is read again instead of trusted from connect time.
+    /// </summary>
+    private async Task<ClassroomConnection> RequireCurrentModeratorAsync(string message)
+    {
+        var connection = RequireConnection();
+        RequireModerator(connection, message);
+
+        var result = await sender.Send(
+            new GetLiveClassroomQuery(connection.ClassroomId),
+            Context.ConnectionAborted);
+
+        if (!result.Succeeded || result.Classroom!.Status != LiveClassroomStatus.Open)
+        {
+            throw new HubException("The classroom is not available.");
+        }
+
+        if (!result.IsModerator)
+        {
+            throw new HubException(message);
+        }
+
+        return connection;
     }
 
     private async Task<ClassroomConnection> RequireOpenClassroomAsync()

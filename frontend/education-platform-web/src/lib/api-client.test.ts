@@ -53,7 +53,7 @@ describe('apiClient.upload', () => {
     beforeEach(() => {
         FakeXhr.instances = []
         vi.stubGlobal('XMLHttpRequest', FakeXhr)
-        tokenStorage.save({ accessToken: 'access-1', refreshToken: 'refresh-1' } as never)
+        tokenStorage.save({ accessToken: 'access-1' } as never)
     })
 
     afterEach(() => {
@@ -93,7 +93,7 @@ describe('apiClient.upload', () => {
 
     it('refreshes the token once after a 401 and sends again', async () => {
         const fetchMock = vi.fn().mockResolvedValue(new Response(
-            JSON.stringify({ accessToken: 'access-2', refreshToken: 'refresh-2' }),
+            JSON.stringify({ accessToken: 'access-2' }),
             { status: 200 },
         ))
         vi.stubGlobal('fetch', fetchMock)
@@ -109,6 +109,10 @@ describe('apiClient.upload', () => {
 
         await expect(pending).resolves.toEqual({ ok: true })
         expect(fetchMock).toHaveBeenCalledTimes(1)
+        const [url, init] = fetchMock.mock.calls[0]! as [string, RequestInit]
+        expect(url).toMatch(/\/api\/identity\/refresh$/)
+        expect(init.credentials).toBe('include')
+        expect(init.body).toBeUndefined()
     })
 
     it('rejects with an AbortError when cancelled', async () => {
@@ -125,5 +129,60 @@ describe('apiClient.upload', () => {
         FakeXhr.instances[0]!.onerror?.()
 
         await expect(pending).rejects.toBeInstanceOf(TypeError)
+    })
+})
+
+// The refresh token is an HttpOnly cookie (005 FR-006b): refresh sends no body and relies on credentials.
+describe('apiClient.get refresh', () => {
+    const json = (status: number, body?: unknown) =>
+        new Response(body === undefined ? null : JSON.stringify(body), { status })
+
+    beforeEach(() => {
+        tokenStorage.save({ accessToken: 'access-1' } as never)
+    })
+
+    afterEach(() => {
+        vi.unstubAllGlobals()
+        tokenStorage.clear()
+    })
+
+    it('refreshes through the cookie after a 401 and retries with the new token', async () => {
+        const fetchMock = vi.fn()
+            .mockResolvedValueOnce(json(401))
+            .mockResolvedValueOnce(json(200, { accessToken: 'access-2' }))
+            .mockResolvedValueOnce(json(200, { ok: true }))
+        vi.stubGlobal('fetch', fetchMock)
+
+        await expect(apiClient.get('/api/x')).resolves.toEqual({ ok: true })
+
+        const [, refreshInit] = fetchMock.mock.calls[1]! as [string, RequestInit]
+        expect(refreshInit.credentials).toBe('include')
+        expect(refreshInit.body).toBeUndefined()
+        const [, retryInit] = fetchMock.mock.calls[2]! as [string, RequestInit]
+        expect(new Headers(retryInit.headers).get('Authorization')).toBe('Bearer access-2')
+        expect(tokenStorage.getAccessToken()).toBe('access-2')
+    })
+
+    it('signs out locally when the refresh is refused', async () => {
+        const fetchMock = vi.fn()
+            .mockResolvedValueOnce(json(401))
+            .mockResolvedValueOnce(json(401))
+        vi.stubGlobal('fetch', fetchMock)
+
+        await expect(apiClient.get('/api/x')).rejects.toBeInstanceOf(ApiError)
+
+        expect(fetchMock).toHaveBeenCalledTimes(2)
+        expect(tokenStorage.getAccessToken()).toBeNull()
+    })
+
+    it('does not refresh without an access token or for identity endpoints', async () => {
+        const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(json(401)))
+        vi.stubGlobal('fetch', fetchMock)
+
+        await expect(apiClient.post('/api/identity/login', {})).rejects.toBeInstanceOf(ApiError)
+        tokenStorage.clear()
+        await expect(apiClient.get('/api/x')).rejects.toBeInstanceOf(ApiError)
+
+        expect(fetchMock).toHaveBeenCalledTimes(2)
     })
 })

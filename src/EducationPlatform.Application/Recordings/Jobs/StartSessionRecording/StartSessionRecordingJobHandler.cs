@@ -81,7 +81,21 @@ public sealed class StartSessionRecordingJobHandler(
         }
 
         await recordings.AddAsync(recording, cancellationToken);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        catch
+        {
+            // Nothing tracks the running egress without its row, and the retry would start a second one.
+            // Stop it even when the job was cancelled, then let the job fail and retry.
+            if (stillLive)
+            {
+                await StopAsync(recording, egressId, CancellationToken.None);
+            }
+
+            throw;
+        }
 
         RecordingLog.RecordingStarted(logger, recordingId, session.SessionId, session.CourseId);
 
