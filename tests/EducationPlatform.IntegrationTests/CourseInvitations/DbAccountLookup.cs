@@ -50,4 +50,19 @@ public sealed class DbAccountLookup(EducationPlatformDbContext context) : IIdent
 
     public Task<PasswordChangeOutcome> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException();
+
+    public Task<ExternalAccount?> FindByLoginAsync(string provider, string providerKey, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
+    public Task<ExternalAccount?> FindByEmailAsync(string email, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
+    public Task<Guid?> CreateStudentWithLoginAsync(string email, string displayName, string preferredLanguage, string provider, string providerKey, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
+    public Task<ExternalLoginOutcome> AddLoginAsync(Guid userId, string provider, string providerKey, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
+    public Task<bool> HasLoginAsync(Guid userId, string provider, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
 }

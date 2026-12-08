@@ -11,6 +11,7 @@ using EducationPlatform.Infrastructure;
 using EducationPlatform.Infrastructure.Identity;
 using EducationPlatform.Infrastructure.Persistence;
 using EducationPlatform.Api.Endpoints.Dev;
+using EducationPlatform.Api.Endpoints.Identity;
 using FastEndpoints;
 using FastEndpoints.Swagger;
 using FluentValidation;
@@ -47,6 +48,8 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 builder.AddServiceDefaults();
 
 builder.Services.AddInfrastructure(builder.Configuration);
+// 023: Google sign-in, on only when its client id and secret are configured.
+builder.Services.AddGoogleSignIn(builder.Configuration, GoogleSignInRedirects.ConfigureEvents);
 // 009 research R11: the test email endpoint exists only in Development.
 builder.Services.AddFastEndpoints(options =>
     options.Filter = type =>

@@ -5,6 +5,8 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../lib/api-client'
 import { safeReturnTo, withReturnTo } from '../lib/return-to'
 import { useRegister } from '../features/auth/hooks/use-register'
+import { GoogleSignInButton } from '../features/auth/components/GoogleSignInButton'
+import { GoogleSignInError } from '../features/auth/components/GoogleSignInError'
 import { tokenStorage } from '../features/auth/token-storage'
 import type { RegisterRequest } from '../features/auth/types'
 
@@ -81,6 +83,10 @@ export function RegisterPage() {
                     </h1>
                     <p className="mt-2 text-sm text-slate-500">{t('auth.registerDescription')}</p>
                 </div>
+
+                {/* 023: Google sign-up above the unchanged form. */}
+                <GoogleSignInError />
+                <GoogleSignInButton from="register" returnTo={returnTo} />
 
                 <form onSubmit={handleSubmit} className="space-y-5">
                     <div>

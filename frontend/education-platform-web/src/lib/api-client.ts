@@ -35,7 +35,8 @@ let refreshPromise: Promise<string | null> | null = null
 
 // The refresh token is an HttpOnly cookie sent only to /api/identity (005 FR-006b), so scripts never see it:
 // a refresh is attempted whenever a request that carried an access token gets 401.
-async function refreshAccessToken(): Promise<string | null> {
+// 023: also called once by the Google completion page, right after the API set the cookie.
+export async function refreshAccessToken(): Promise<string | null> {
     if (!refreshPromise) {
         refreshPromise = (async () => {
             try {

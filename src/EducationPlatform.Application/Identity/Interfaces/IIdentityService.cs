@@ -90,4 +90,44 @@ public interface IIdentityService
         string currentPassword,
         string newPassword,
         CancellationToken cancellationToken = default);
+
+    /// <summary>The account connected to this external login, or null (023 FR-006).</summary>
+    Task<ExternalAccount?> FindByLoginAsync(
+        string provider,
+        string providerKey,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>The account with this e-mail address (compared as Identity normalizes it), or null (023 FR-004).</summary>
+    Task<ExternalAccount?> FindByEmailAsync(
+        string email,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Creates an active Student with no password, a confirmed e-mail address and this external login,
+    /// in one transaction (023 FR-002, BR-001, BR-003). Returns <c>null</c> when the e-mail address or
+    /// the login is already taken.
+    /// </summary>
+    Task<Guid?> CreateStudentWithLoginAsync(
+        string email,
+        string displayName,
+        string preferredLanguage,
+        string provider,
+        string providerKey,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Connects the external login to the account (023 FR-004). Anything else the caller added to the
+    /// unit of work, such as a queued e-mail, is stored by the same save; on a duplicate none of it is.
+    /// </summary>
+    Task<ExternalLoginOutcome> AddLoginAsync(
+        Guid userId,
+        string provider,
+        string providerKey,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Whether the account already has a login from this provider (023 BR-004).</summary>
+    Task<bool> HasLoginAsync(
+        Guid userId,
+        string provider,
+        CancellationToken cancellationToken = default);
 }

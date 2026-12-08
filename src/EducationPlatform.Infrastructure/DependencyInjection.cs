@@ -25,6 +25,9 @@ using EducationPlatform.Infrastructure.Persistence;
 using EducationPlatform.Infrastructure.Persistence.Repositories;
 using EducationPlatform.Infrastructure.Scanning;
 using EducationPlatform.Infrastructure.Storage;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Google;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -146,7 +149,9 @@ public static class DependencyInjection
     /// </summary>
     public static IServiceCollection AddPlatformIdentity(this IServiceCollection services)
     {
-        services.AddAuthentication()
+        // 023 research R2: named, because ASP.NET Core picks the only scheme as the default only while
+        // there is just one, and Google sign-in adds two more.
+        services.AddAuthentication(IdentityConstants.BearerScheme)
             .AddBearerToken(IdentityConstants.BearerScheme, options =>
             {
                 // 005 FR-004. The bearer scheme only validates access tokens; AuthTokenService issues
@@ -183,6 +188,60 @@ public static class DependencyInjection
         services.AddScoped<ITeacherValidator, IdentityTeacherValidator>();
         services.AddScoped<DatabaseMigrator>();
         services.AddScoped<IdentitySeeder>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Google sign-in (023 research R1, R2, R8, R9). Always registers <see cref="IExternalSignInProviders"/>;
+    /// the external cookie and the Google scheme only when the client id and secret are configured.
+    /// <paramref name="configureGoogle"/> lets the API add its redirects for failures (research R7).
+    /// </summary>
+    public static IServiceCollection AddGoogleSignIn(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        Action<GoogleOptions>? configureGoogle = null)
+    {
+        var googleOptions = configuration.GetSection(GoogleSignInOptions.SectionName).Get<GoogleSignInOptions>()
+                            ?? new GoogleSignInOptions();
+
+        services.AddSingleton(googleOptions);
+        services.AddSingleton<IExternalSignInProviders, ExternalSignInProviders>();
+
+        if (!googleOptions.IsConfigured)
+        {
+            return services;
+        }
+
+        services.AddAuthentication()
+            .AddCookie(IdentityConstants.ExternalScheme, options =>
+            {
+                // Holds the Google identity between the callback and the complete step only.
+                options.Cookie.Name = "ep_external";
+                options.Cookie.HttpOnly = true;
+                options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                // Lax: the return from Google is a cross-site navigation (research R2).
+                options.Cookie.SameSite = SameSiteMode.Lax;
+                options.Cookie.Path = "/api/identity/google";
+                options.ExpireTimeSpan = TimeSpan.FromMinutes(5);
+                options.SlidingExpiration = false;
+            })
+            .AddGoogle(options =>
+            {
+                options.ClientId = googleOptions.ClientId!;
+                options.ClientSecret = googleOptions.ClientSecret!;
+                options.SignInScheme = IdentityConstants.ExternalScheme;
+                options.CallbackPath = "/api/identity/google/callback";
+                // FR-011: Google's tokens are never kept.
+                options.SaveTokens = false;
+                options.Scope.Clear();
+                options.Scope.Add("openid");
+                options.Scope.Add("email");
+                options.Scope.Add("profile");
+                // Research R9: the default claim actions do not map the verified flag.
+                options.ClaimActions.MapJsonKey("email_verified", "email_verified");
+                configureGoogle?.Invoke(options);
+            });
 
         return services;
     }

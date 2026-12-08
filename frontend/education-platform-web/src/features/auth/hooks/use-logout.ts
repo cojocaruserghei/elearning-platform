@@ -17,6 +17,7 @@ export function useLogout() {
 
         tokenStorage.clear()
         queryClient.removeQueries()
-        navigate('/login', { replace: true })
+        // 024: signed out, the main address shows the landing page.
+        navigate('/', { replace: true })
     }, [navigate])
 }

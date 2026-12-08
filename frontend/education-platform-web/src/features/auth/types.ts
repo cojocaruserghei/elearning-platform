@@ -11,6 +11,13 @@ export interface RegisterRequest {
     preferredLanguage?: 'en' | 'ro' | 'ru'
 }
 
+/** 023 contracts/google-sign-in-api.md: the closed set of external sign-in providers. */
+export type ExternalProvider = 'Google'
+
+export interface ExternalProvidersResponse {
+    providers: ExternalProvider[]
+}
+
 export interface TokenResponse {
     tokenType: string
     accessToken: string

@@ -1,6 +1,7 @@
 import { apiClient } from '../../../lib/api-client'
 
 import type {
+    ExternalProvidersResponse,
     LoginRequest,
     RegisterRequest,
     TokenResponse,
@@ -20,6 +21,11 @@ export const authApi = {
             '/api/identity/register',
             request,
         )
+    },
+
+    /** 023: the configured external sign-in providers; anonymous. */
+    getExternalProviders(): Promise<ExternalProvidersResponse> {
+        return apiClient.get<ExternalProvidersResponse>('/api/identity/external-providers')
     },
 
     /** Revokes the refresh token in the cookie and clears the cookie (005 FR-007). */

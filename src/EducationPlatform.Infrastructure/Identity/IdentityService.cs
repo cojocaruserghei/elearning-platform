@@ -458,6 +458,159 @@ public sealed class IdentityService(
         throw Failed($"Changing the password of user {userId}", result);
     }
 
+    public async Task<ExternalAccount?> FindByLoginAsync(
+        string provider,
+        string providerKey,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await userManager.FindByLoginAsync(provider, providerKey);
+
+        return user is null ? null : ToExternalAccount(user);
+    }
+
+    public async Task<ExternalAccount?> FindByEmailAsync(
+        string email,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await userManager.FindByEmailAsync(email.Trim());
+
+        return user is null ? null : ToExternalAccount(user);
+    }
+
+    public async Task<Guid?> CreateStudentWithLoginAsync(
+        string email,
+        string displayName,
+        string preferredLanguage,
+        string provider,
+        string providerKey,
+        CancellationToken cancellationToken = default)
+    {
+        await using var transaction =
+            await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        // 023 BR-003: no password. Google has verified the address (research R5 step 4).
+        var user = new ApplicationUser
+        {
+            UserName = email,
+            Email = email,
+            EmailConfirmed = true,
+            DisplayName = displayName,
+            PreferredLanguage = preferredLanguage,
+            CreatedAt = timeProvider.GetUtcNow()
+        };
+
+        try
+        {
+            var createResult = await userManager.CreateAsync(user);
+
+            if (!createResult.Succeeded)
+            {
+                if (createResult.Errors.Any(error =>
+                        error.Code is nameof(IdentityErrorDescriber.DuplicateEmail)
+                            or nameof(IdentityErrorDescriber.DuplicateUserName)))
+                {
+                    return DiscardDuplicate();
+                }
+
+                throw Failed("Creating an account with an external login", createResult);
+            }
+
+            EnsureSucceeded(
+                await userManager.AddToRoleAsync(user, IdentityRules.StudentRole),
+                $"Assigning role '{IdentityRules.StudentRole}' to a new external account");
+
+            var loginResult = await userManager.AddLoginAsync(
+                user,
+                new UserLoginInfo(provider, providerKey, provider));
+
+            if (!loginResult.Succeeded)
+            {
+                if (IsDuplicateLogin(loginResult))
+                {
+                    return DiscardDuplicate();
+                }
+
+                throw Failed("Adding the external login to a new account", loginResult);
+            }
+        }
+        catch (Exception exception) when (exception is UniqueConstraintViolationException ||
+                                          IsConcurrentChange(exception))
+        {
+            // Another first sign-in for the same address or login won the race.
+            return DiscardDuplicate();
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+
+        return user.Id;
+    }
+
+    public async Task<ExternalLoginOutcome> AddLoginAsync(
+        Guid userId,
+        string provider,
+        string providerKey,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await userManager.FindByIdAsync(userId.ToString())
+                   ?? throw new InvalidOperationException($"User {userId} was not found.");
+
+        try
+        {
+            // Saves through the scoped context, so whatever the caller queued (023 research R6) is
+            // stored with the login.
+            var result = await userManager.AddLoginAsync(user, new UserLoginInfo(provider, providerKey, provider));
+
+            if (result.Succeeded)
+            {
+                return ExternalLoginOutcome.Added;
+            }
+
+            if (IsDuplicateLogin(result) ||
+                result.Errors.Any(error => error.Code == nameof(IdentityErrorDescriber.ConcurrencyFailure)))
+            {
+                DiscardDuplicate();
+                return ExternalLoginOutcome.Duplicate;
+            }
+
+            throw Failed($"Adding an external login to user {userId}", result);
+        }
+        catch (Exception exception) when (exception is UniqueConstraintViolationException ||
+                                          IsConcurrentChange(exception))
+        {
+            DiscardDuplicate();
+            return ExternalLoginOutcome.Duplicate;
+        }
+    }
+
+    public Task<bool> HasLoginAsync(
+        Guid userId,
+        string provider,
+        CancellationToken cancellationToken = default) =>
+        dbContext.UserLogins.AnyAsync(
+            login => login.UserId == userId && login.LoginProvider == provider,
+            cancellationToken);
+
+    private static ExternalAccount ToExternalAccount(ApplicationUser user) =>
+        new(
+            user.Id,
+            user.Email ?? string.Empty,
+            user.DisplayName,
+            user.IsActive,
+            user.PreferredLanguage);
+
+    private static bool IsDuplicateLogin(IdentityResult result) =>
+        result.Errors.Any(error => error.Code == nameof(IdentityErrorDescriber.LoginAlreadyAssociated));
+
+    /// <summary>
+    /// Forgets the unsaved work of a write that lost a race, including anything the caller queued for
+    /// the same save (023 research R6), so a later save cannot store it.
+    /// </summary>
+    private Guid? DiscardDuplicate()
+    {
+        dbContext.ChangeTracker.Clear();
+        return null;
+    }
+
     private async Task<bool> HasOtherActiveAdministratorAsync(Guid userId)
     {
         var administrators = await userManager.GetUsersInRoleAsync(IdentityRules.AdminRole);

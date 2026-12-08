@@ -5,13 +5,14 @@ import { ProtectedRoute } from './features/auth/components/ProtectedRoute'
 import { CoursePage } from './pages/CoursePage'
 import { CreateCoursePage } from './pages/CreateCoursePage'
 import { AppLayout } from './components/layout/AppLayout'
-import { DashboardPage } from './pages/DashboardPage'
 import { CoursesPage } from './pages/CoursesPage'
 import { LoginPage } from './pages/LoginPage'
+import { GoogleSignInCompletePage } from './pages/GoogleSignInCompletePage'
 import { RegisterPage } from './pages/RegisterPage'
 import { CatalogPage } from './pages/CatalogPage'
 import { CatalogCoursePage } from './pages/CatalogCoursePage'
 import { CatalogLayoutSwitch } from './components/layout/CatalogLayoutSwitch'
+import { HomeRoute } from './components/layout/HomeRoute'
 import { NotificationsPage } from './pages/NotificationsPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { UnsubscribePage } from './pages/UnsubscribePage'
@@ -41,6 +42,9 @@ function AppRoutes() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
 
+            {/* 023: finishes Google sign-in; public, because the user is not signed in yet. */}
+            <Route path="/auth/google/complete" element={<GoogleSignInCompletePage />} />
+
             {/* 011: unsubscribe links work without signing in. */}
             <Route path="/unsubscribe" element={<UnsubscribePage />} />
 
@@ -54,13 +58,15 @@ function AppRoutes() {
                 element={<CatalogLayoutSwitch><CatalogCoursePage /></CatalogLayoutSwitch>}
             />
 
+            {/* 024: the landing page for visitors, the dashboard for signed-in users. */}
+            <Route path="/" element={<HomeRoute />} />
+
             <Route
                 path="/*"
                 element={
                     <ProtectedRoute>
                         <AppLayout>
                             <Routes>
-                                <Route path="/" element={<DashboardPage />} />
                                 <Route path="/courses" element={<CoursesPage />} />
                                 {/* 007: before /courses/:id, so "new" isn't read as an ID. */}
                                 <Route

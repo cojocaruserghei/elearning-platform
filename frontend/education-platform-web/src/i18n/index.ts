@@ -30,8 +30,12 @@ i18n
         },
     })
 
+// 024 FR-012: screen readers pick the voice from <html lang>, so it follows the chosen language.
+document.documentElement.lang = i18n.resolvedLanguage ?? initialLanguage
+
 i18n.on('languageChanged', (language) => {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, language)
+    document.documentElement.lang = i18n.resolvedLanguage ?? language
 })
 
 export default i18n

@@ -314,7 +314,21 @@
     "displayName": "Nume afișat",
     "displayNameHint": "Vizibil pentru profesori și colegi. Lasă gol pentru a folosi emailul.",
     "emailTaken": "Acest email este deja înregistrat.",
-    "passwordRules": "Cel puțin {{count}} caractere, cu o literă mare, o literă mică și o cifră."
+    "passwordRules": "Cel puțin {{count}} caractere, cu o literă mare, o literă mică și o cifră.",
+    "google": {
+      "continue": "Continuați cu Google",
+      "connecting": "Se conectează la Google…",
+      "completing": "Vă autentificăm…",
+      "or": "sau",
+      "errors": {
+        "cancelled": "Autentificarea cu Google a fost anulată. Încercați din nou.",
+        "unverified": "Adresa de e-mail Google nu este verificată, deci nu poate fi folosită aici.",
+        "deactivated": "Acest cont este dezactivat. Contactați un administrator.",
+        "conflict": "Acest cont este deja conectat la alt cont Google.",
+        "unavailable": "Autentificarea cu Google nu este disponibilă acum. Folosiți e-mailul și parola.",
+        "rateLimited": "Prea multe încercări. Așteptați un minut și încercați din nou."
+      }
+    }
   },
   "errors": {
     "validation": "Unele valori nu sunt valide. Verifică formularul și încearcă din nou.",
@@ -1194,6 +1208,53 @@
       "UnsupportedType": "Folosește o imagine JPEG, PNG sau WebP.",
       "InvalidCrop": "Cadrul nu se potrivește imaginii. Încadreaz-o din nou.",
       "PayloadTooLarge": "Imaginea depășește 5 MB."
+    }
+  },
+  "landing": {
+    "hero": {
+      "title": "Cursuri online live cu profesori reali",
+      "description": "Participă la cursuri live, pune întrebări în timp ce înveți și recuperează mai târziu din înregistrări. Găsește un curs și începe să înveți de azi.",
+      "signUp": "Creează un cont gratuit",
+      "browse": "Vezi toate cursurile"
+    },
+    "search": {
+      "label": "Caută cursuri",
+      "placeholder": "Titlul cursului sau numele profesorului",
+      "submit": "Caută"
+    },
+    "courses": {
+      "title": "Cursuri deschise",
+      "loading": "Se încarcă cursurile",
+      "empty": "Cursuri noi vor apărea în curând.",
+      "error": "Nu am putut încărca cursurile acum.",
+      "retry": "Încearcă din nou",
+      "browseAll": "Vezi toate cursurile"
+    },
+    "steps": {
+      "title": "Cum funcționează",
+      "account": {
+        "title": "Creează-ți contul",
+        "description": "Înregistrează-te într-un minut. Este gratuit."
+      },
+      "enroll": {
+        "title": "Înscrie-te la un curs",
+        "description": "Alege un curs, vezi programul și profesorul, apoi înscrie-te."
+      },
+      "learn": {
+        "title": "Învață live",
+        "description": "Participă la cursurile live cu profesorul și urmărește înregistrările oricând dorești."
+      }
+    },
+    "cta": {
+      "title": "Gata să începi să înveți?",
+      "description": "Creează-ți contul gratuit și alege primul curs."
+    },
+    "footer": {
+      "copyright": "© {{year}} {{brand}}"
+    },
+    "meta": {
+      "title": "Platforma educațională: cursuri online live",
+      "description": "Cursuri online live cu profesori reali. Explorează cursurile deschise, creează un cont gratuit și înscrie-te în câteva minute."
     }
   }
 }

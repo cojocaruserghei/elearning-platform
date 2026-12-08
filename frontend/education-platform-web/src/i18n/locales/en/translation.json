@@ -250,7 +250,21 @@
     "displayName": "Display name",
     "displayNameHint": "Shown to teachers and classmates. Leave it empty to use your email.",
     "emailTaken": "This email is already registered.",
-    "passwordRules": "At least {{count}} characters, with an uppercase letter, a lowercase letter and a digit."
+    "passwordRules": "At least {{count}} characters, with an uppercase letter, a lowercase letter and a digit.",
+    "google": {
+      "continue": "Continue with Google",
+      "connecting": "Connecting to Google…",
+      "completing": "Signing you in…",
+      "or": "or",
+      "errors": {
+        "cancelled": "Google sign-in was cancelled. Please try again.",
+        "unverified": "Your Google e-mail address is not verified, so it cannot be used here.",
+        "deactivated": "This account is deactivated. Contact an administrator.",
+        "conflict": "This account is already connected to a different Google account.",
+        "unavailable": "Google sign-in is not available right now. Use your e-mail and password instead.",
+        "rateLimited": "Too many attempts. Wait a minute and try again."
+      }
+    }
   },
   "catalog": {
     "brand": "Education Platform",
@@ -1185,6 +1199,53 @@
       "UnsupportedType": "Use a JPEG, PNG or WebP image.",
       "InvalidCrop": "The frame doesn't fit the image. Frame it again.",
       "PayloadTooLarge": "The image is larger than 5 MB."
+    }
+  },
+  "landing": {
+    "hero": {
+      "title": "Live online courses with real teachers",
+      "description": "Join live classes, ask your questions as you learn and catch up later with recordings. Find a course and start learning today.",
+      "signUp": "Create a free account",
+      "browse": "Browse all courses"
+    },
+    "search": {
+      "label": "Search courses",
+      "placeholder": "Course title or teacher's name",
+      "submit": "Search"
+    },
+    "courses": {
+      "title": "Open courses",
+      "loading": "Loading courses",
+      "empty": "New courses are coming soon.",
+      "error": "We couldn't load the courses right now.",
+      "retry": "Try again",
+      "browseAll": "Browse all courses"
+    },
+    "steps": {
+      "title": "How it works",
+      "account": {
+        "title": "Create your account",
+        "description": "Sign up in a minute. It's free."
+      },
+      "enroll": {
+        "title": "Enroll in a course",
+        "description": "Pick a course, check its schedule and teacher, and enroll."
+      },
+      "learn": {
+        "title": "Learn live",
+        "description": "Join live classes with your teacher and watch the recordings whenever you like."
+      }
+    },
+    "cta": {
+      "title": "Ready to start learning?",
+      "description": "Create your free account and choose your first course."
+    },
+    "footer": {
+      "copyright": "© {{year}} {{brand}}"
+    },
+    "meta": {
+      "title": "Education Platform: live online courses",
+      "description": "Live online courses with real teachers. Browse open courses, create a free account and enroll in minutes."
     }
   }
 }

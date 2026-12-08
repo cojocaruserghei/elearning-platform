@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next'
 
 import { ApiError } from '../lib/api-client'
 import { useLogin } from '../features/auth/hooks/use-login'
+import { GoogleSignInButton } from '../features/auth/components/GoogleSignInButton'
+import { GoogleSignInError } from '../features/auth/components/GoogleSignInError'
 import { tokenStorage } from '../features/auth/token-storage'
 import { safeReturnTo, withReturnTo } from '../lib/return-to'
 
@@ -57,6 +59,10 @@ export function LoginPage() {
                         {t('auth.description')}
                     </p>
                 </div>
+
+                {/* 023: Google sign-in above the unchanged form. */}
+                <GoogleSignInError />
+                <GoogleSignInButton from="login" returnTo={returnTo} />
 
                 <form onSubmit={handleSubmit} className="space-y-5">
                     <div>
