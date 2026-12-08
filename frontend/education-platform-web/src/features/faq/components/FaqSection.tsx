@@ -3,14 +3,19 @@ import { useTranslation } from 'react-i18next'
 import { useFaq } from '../hooks/use-faq'
 import { FaqAccordion } from './FaqAccordion'
 
-/** The student's FAQ section (012 US4), below Materials; `?tab=faq` scrolls here. */
-export function FaqSection({ courseId }: { courseId: string }) {
+/**
+ * The student's FAQ section (012 US4). In a tab (021) the heading is for screen readers only and the `#faq`
+ * scroll target is dropped.
+ */
+export function FaqSection({ courseId, asTab = false }: { courseId: string; asTab?: boolean }) {
     const { t } = useTranslation()
     const { data, isLoading, isError, refetch } = useFaq(courseId)
 
     return (
-        <section id="faq" aria-labelledby="faq-heading" className="scroll-mt-20 space-y-3">
-            <h3 id="faq-heading" className="text-lg font-semibold text-slate-900">{t('faq.heading')}</h3>
+        <section id={asTab ? undefined : 'faq'} aria-labelledby="faq-heading" className="scroll-mt-20 space-y-3">
+            <h3 id="faq-heading" className={asTab ? 'sr-only' : 'text-lg font-semibold text-slate-900'}>
+                {t('faq.heading')}
+            </h3>
 
             {isLoading && (
                 <div className="space-y-2" aria-busy="true" aria-label={t('common.loading')}>

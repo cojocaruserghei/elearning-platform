@@ -200,7 +200,38 @@
     },
     "noMatches": "No course matches these filters",
     "clearFilters": "Clear filters",
-    "unknownTeacher": "Unknown teacher"
+    "unknownTeacher": "Unknown teacher",
+    "enrolled": {
+      "badge": "Enrolled",
+      "about": "About this course",
+      "tabsLabel": "Course content",
+      "tabs": {
+        "overview": "Overview",
+        "materials": "Materials",
+        "recordings": "Recordings",
+        "faq": "FAQ"
+      },
+      "counts": {
+        "sessions_one": "{{count}} session",
+        "sessions_other": "{{count}} sessions",
+        "materials_one": "{{count}} material",
+        "materials_other": "{{count}} materials",
+        "recordings_one": "{{count}} recording",
+        "recordings_other": "{{count}} recordings"
+      },
+      "courseStatus": "Course status",
+      "activeEnrollment": "Active enrollment",
+      "upNext": {
+        "label": "Up next",
+        "joinWhenStarted": "You can join once the teacher starts the session.",
+        "none": "No session is planned yet."
+      },
+      "quickAccess": {
+        "title": "Quick access",
+        "latestRecording": "Watch latest recording",
+        "downloadMaterial": "Download {{name}}"
+      }
+    }
   },
   "auth": {
     "title": "Welcome back",

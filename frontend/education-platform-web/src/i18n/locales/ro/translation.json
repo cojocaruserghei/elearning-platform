@@ -195,7 +195,41 @@
     },
     "noMatches": "Niciun curs nu corespunde acestor filtre",
     "clearFilters": "Șterge filtrele",
-    "unknownTeacher": "Profesor necunoscut"
+    "unknownTeacher": "Profesor necunoscut",
+    "enrolled": {
+      "badge": "Înscris",
+      "about": "Despre acest curs",
+      "tabsLabel": "Conținutul cursului",
+      "tabs": {
+        "overview": "Prezentare",
+        "materials": "Materiale",
+        "recordings": "Înregistrări",
+        "faq": "Întrebări frecvente"
+      },
+      "counts": {
+        "sessions_one": "{{count}} sesiune",
+        "sessions_few": "{{count}} sesiuni",
+        "sessions_other": "{{count}} de sesiuni",
+        "materials_one": "{{count}} material",
+        "materials_few": "{{count}} materiale",
+        "materials_other": "{{count}} de materiale",
+        "recordings_one": "{{count}} înregistrare",
+        "recordings_few": "{{count}} înregistrări",
+        "recordings_other": "{{count}} de înregistrări"
+      },
+      "courseStatus": "Starea cursului",
+      "activeEnrollment": "Înscriere activă",
+      "upNext": {
+        "label": "Urmează",
+        "joinWhenStarted": "Vă puteți alătura după ce profesorul pornește sesiunea.",
+        "none": "Nu este planificată nicio sesiune."
+      },
+      "quickAccess": {
+        "title": "Acces rapid",
+        "latestRecording": "Vizionați ultima înregistrare",
+        "downloadMaterial": "Descărcați {{name}}"
+      }
+    }
   },
   "catalog": {
     "brand": "Platforma educațională",

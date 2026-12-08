@@ -52,8 +52,8 @@ export function MaterialRow({ material, staff, canDelete, downloading, downloadF
         <li className="flex flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap">
             <FileIcon fileName={material.fileName} />
             <div className="min-w-0 flex-1">
-                <p className="truncate font-medium text-slate-900">{name}</p>
-                {material.title && <p className="truncate text-xs text-slate-500">{material.fileName}</p>}
+                <p className="truncate font-medium text-slate-900" title={name}>{name}</p>
+                {material.title && <p className="truncate text-xs text-slate-500" title={material.fileName}>{material.fileName}</p>}
                 {material.description && <p className="mt-0.5 text-sm break-words text-slate-600">{material.description}</p>}
                 <p className="mt-0.5 text-xs text-slate-500">
                     {formatBytes(material.sizeBytes, i18n.language)} · {t('materials.uploadedOn', { date: formatDate(material.uploadedAt, i18n.language) })}

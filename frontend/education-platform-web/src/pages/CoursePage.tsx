@@ -12,7 +12,9 @@ import { ApiError } from '../lib/api-client'
 
 /**
  * `/courses/:id`: the management view for the owner or an Admin, the student view for everyone else
- * (007 research R9, R10). The backend still decides who may read and change the course.
+ * (007 research R9, R10). The student view draws its own cover: the banner, or the side-column cover for a
+ * Student with an Active enrollment (021 research R6). The backend still decides who may read and change
+ * the course.
  */
 export function CoursePage() {
     const { t } = useTranslation()
@@ -63,6 +65,14 @@ export function CoursePage() {
         )
     }
 
+    if (!canManageCourse(course, viewerState.viewer)) {
+        return (
+            <PageContainer>
+                <CourseStudentView course={course} />
+            </PageContainer>
+        )
+    }
+
     return (
         <PageContainer>
             {/* 019 FR-009: the banner above the header. */}
@@ -72,9 +82,7 @@ export function CoursePage() {
                 size="banner"
                 className="mb-6 max-h-72 rounded-xl"
             />
-            {canManageCourse(course, viewerState.viewer)
-                ? <CourseManagementView course={course} viewer={viewerState.viewer} />
-                : <CourseStudentView course={course} />}
+            <CourseManagementView course={course} viewer={viewerState.viewer} />
         </PageContainer>
     )
 }

@@ -8,8 +8,9 @@ import type { CourseViewer } from '../features/courses/course-actions'
 import type { Course } from '../features/courses/types'
 import { CoursePage } from './CoursePage'
 
-// 019 FR-002, FR-009, T052: everyone sees the banner; only the owner or an Admin gets the management view,
-// where the cover editor lives (CourseDetailsTab).
+// 019 FR-002, FR-009, T052: only the owner or an Admin gets the management view, where the cover editor
+// lives (CourseDetailsTab), with the banner above it. 021 research R6: the student view draws its own cover
+// (the banner, or the side-column cover for an Active enrollment; CourseStudentView.test.tsx).
 
 const state = vi.hoisted(() => ({ course: null as Course | null, viewer: null as CourseViewer | null }))
 
@@ -54,19 +55,20 @@ describe('CoursePage cover', () => {
         await i18n.changeLanguage('en')
     })
 
-    it('shows a Student the banner and the student view', () => {
+    it('leaves the cover to the student view for a Student', () => {
         state.viewer = { id: 'student', isAdmin: false }
         const { container } = renderPage()
 
-        expect(container.querySelector('img')?.getAttribute('src')).toMatch(/\/v1\/banner$/)
+        expect(container.querySelector('img')).toBeNull()
         expect(screen.getByText('student view')).toBeInTheDocument()
         expect(screen.queryByText('management view')).not.toBeInTheDocument()
     })
 
-    it('shows an Admin who does not own the course the management view', () => {
+    it('shows an Admin who does not own the course the banner and the management view', () => {
         state.viewer = { id: 'admin', isAdmin: true }
-        renderPage()
+        const { container } = renderPage()
 
+        expect(container.querySelector('img')?.getAttribute('src')).toMatch(/\/v1\/banner$/)
         expect(screen.getByText('management view')).toBeInTheDocument()
     })
 

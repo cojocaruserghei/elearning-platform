@@ -195,7 +195,44 @@
     },
     "noMatches": "Нет курсов, соответствующих этим фильтрам",
     "clearFilters": "Сбросить фильтры",
-    "unknownTeacher": "Неизвестный преподаватель"
+    "unknownTeacher": "Неизвестный преподаватель",
+    "enrolled": {
+      "badge": "Вы записаны",
+      "about": "О курсе",
+      "tabsLabel": "Материалы курса",
+      "tabs": {
+        "overview": "Обзор",
+        "materials": "Материалы",
+        "recordings": "Записи",
+        "faq": "Вопросы и ответы"
+      },
+      "counts": {
+        "sessions_one": "{{count}} занятие",
+        "sessions_few": "{{count}} занятия",
+        "sessions_many": "{{count}} занятий",
+        "sessions_other": "{{count}} занятия",
+        "materials_one": "{{count}} материал",
+        "materials_few": "{{count}} материала",
+        "materials_many": "{{count}} материалов",
+        "materials_other": "{{count}} материала",
+        "recordings_one": "{{count}} запись",
+        "recordings_few": "{{count}} записи",
+        "recordings_many": "{{count}} записей",
+        "recordings_other": "{{count}} записи"
+      },
+      "courseStatus": "Статус курса",
+      "activeEnrollment": "Вы записаны на курс",
+      "upNext": {
+        "label": "Далее",
+        "joinWhenStarted": "Вы сможете присоединиться, когда преподаватель начнёт занятие.",
+        "none": "Занятий пока не запланировано."
+      },
+      "quickAccess": {
+        "title": "Быстрый доступ",
+        "latestRecording": "Смотреть последнюю запись",
+        "downloadMaterial": "Скачать {{name}}"
+      }
+    }
   },
   "catalog": {
     "brand": "Образовательная платформа",
