@@ -1,4 +1,5 @@
 using EducationPlatform.Application.Common.Interfaces;
+using EducationPlatform.Application.Notifications.Interfaces;
 using EducationPlatform.Application.Notifications.UseCases.Commands.MarkAllNotificationsRead;
 using EducationPlatform.Application.Notifications.UseCases.Commands.MarkNotificationRead;
 using EducationPlatform.Application.Notifications.UseCases.Queries.GetMyNotifications;
@@ -18,6 +19,7 @@ public sealed class NotificationInboxHandlerTests
     private readonly Guid otherUserId = Guid.NewGuid();
     private readonly Mock<ICurrentUser> currentUser = new();
     private readonly Mock<IUnitOfWork> unitOfWork = new();
+    private readonly Mock<INotificationRealtime> realtime = new();
     private readonly FakeNotificationRepository repository = new();
     private readonly TestClock clock = new(Now);
 
@@ -83,6 +85,24 @@ public sealed class NotificationInboxHandlerTests
         Assert.True(result.Succeeded);
         Assert.Equal(Now, notification.ReadAt);
         unitOfWork.Verify(work => work.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        realtime.Verify(push => push.ReadStateChangedAsync(userId, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task MarkRead_SignalsOnlyAfterTheSave()
+    {
+        var notification = Add(userId, Now.AddDays(-1));
+        var calls = new List<string>();
+        unitOfWork.Setup(work => work.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => calls.Add("save"))
+            .ReturnsAsync(1);
+        realtime.Setup(push => push.ReadStateChangedAsync(userId, It.IsAny<CancellationToken>()))
+            .Callback(() => calls.Add("signal"))
+            .Returns(Task.CompletedTask);
+
+        await MarkRead(notification.Id);
+
+        Assert.Equal(["save", "signal"], calls);
     }
 
     [Fact]
@@ -96,6 +116,7 @@ public sealed class NotificationInboxHandlerTests
         Assert.True(result.Succeeded);
         Assert.Equal(Now.AddHours(-1), notification.ReadAt);
         unitOfWork.Verify(work => work.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        VerifyNoSignal();
     }
 
     [Fact]
@@ -107,12 +128,23 @@ public sealed class NotificationInboxHandlerTests
 
         Assert.Equal(MarkNotificationReadError.NotFound, result.Error);
         Assert.Null(notification.ReadAt);
+        VerifyNoSignal();
     }
 
     [Fact]
     public async Task MarkRead_UnknownId_IsNotFound()
     {
         Assert.Equal(MarkNotificationReadError.NotFound, (await MarkRead(Guid.NewGuid())).Error);
+        VerifyNoSignal();
+    }
+
+    [Fact]
+    public async Task MarkRead_Unauthenticated_IsForbidden_AndSignalsNothing()
+    {
+        currentUser.SetupGet(user => user.IsAuthenticated).Returns(false);
+
+        Assert.Equal(MarkNotificationReadError.Forbidden, (await MarkRead(Guid.NewGuid())).Error);
+        VerifyNoSignal();
     }
 
     [Fact]
@@ -123,7 +155,7 @@ public sealed class NotificationInboxHandlerTests
         alreadyRead.MarkRead(Now.AddHours(-2));
         var others = Add(otherUserId, Now.AddDays(-1));
 
-        var result = await new MarkAllNotificationsReadCommandHandler(currentUser.Object, repository, clock)
+        var result = await new MarkAllNotificationsReadCommandHandler(currentUser.Object, repository, realtime.Object, clock)
             .Handle(new MarkAllNotificationsReadCommand(), CancellationToken.None);
 
         Assert.True(result.Succeeded);
@@ -131,6 +163,20 @@ public sealed class NotificationInboxHandlerTests
         Assert.Equal(Now, own.ReadAt);
         Assert.Equal(Now.AddHours(-2), alreadyRead.ReadAt);
         Assert.Null(others.ReadAt);
+        realtime.Verify(push => push.ReadStateChangedAsync(userId, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task MarkAllRead_NothingUnread_SignalsNothing()
+    {
+        Add(userId, Now.AddDays(-1)).MarkRead(Now.AddHours(-2));
+
+        var result = await new MarkAllNotificationsReadCommandHandler(currentUser.Object, repository, realtime.Object, clock)
+            .Handle(new MarkAllNotificationsReadCommand(), CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(0, result.Marked);
+        VerifyNoSignal();
     }
 
     [Fact]
@@ -138,14 +184,20 @@ public sealed class NotificationInboxHandlerTests
     {
         currentUser.SetupGet(user => user.UserId).Returns((Guid?)null);
 
-        var result = await new MarkAllNotificationsReadCommandHandler(currentUser.Object, repository, clock)
+        var result = await new MarkAllNotificationsReadCommandHandler(currentUser.Object, repository, realtime.Object, clock)
             .Handle(new MarkAllNotificationsReadCommand(), CancellationToken.None);
 
         Assert.Equal(MarkAllNotificationsReadError.Forbidden, result.Error);
+        VerifyNoSignal();
     }
 
+    private void VerifyNoSignal() =>
+        realtime.Verify(
+            push => push.ReadStateChangedAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+
     private Task<MarkNotificationReadResult> MarkRead(Guid id) =>
-        new MarkNotificationReadCommandHandler(currentUser.Object, repository, unitOfWork.Object, clock)
+        new MarkNotificationReadCommandHandler(currentUser.Object, repository, unitOfWork.Object, realtime.Object, clock)
             .Handle(new MarkNotificationReadCommand(id), CancellationToken.None);
 
     private Notification Add(Guid owner, DateTimeOffset createdAt, string payload = "{}")

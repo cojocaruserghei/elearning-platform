@@ -72,7 +72,6 @@ The backend is split into four layers. Dependencies point inward only:
 - Architecture tests MUST keep passing.
 - Current gaps, recorded here rather than hidden:
   - `tests/EducationPlatform.IntegrationTests` holds only a placeholder.
-  - The frontend has no test framework.
   - There is no coverage threshold.
   - Adding any of these is a deliberate decision, not a requirement of this document.
 
@@ -88,6 +87,7 @@ The backend is split into four layers. Dependencies point inward only:
 ### VIII. Realtime and External Services
 
 - Live classroom chat uses SignalR (`Api/Hubs/ClassroomHub.cs`) with a Redis backplane.
+- In-app notifications are pushed over a second, send-only hub, `Api/Hubs/NotificationsHub.cs`, to `Clients.User` on the same backplane. It has no client methods; `NotificationPushInterceptor` sends only after the save commits (022).
 - Video uses LiveKit through `Livekit.Server.Sdk.Dotnet`, wrapped in `Infrastructure/LiveKit`.
 - Email goes out over SMTP through the outbox in `Infrastructure/Email` (MailKit). Use cases queue it with `IEmailOutbox` and never call SMTP directly.
 - Local services (PostgreSQL, Redis, LiveKit, and the Mailpit mail catcher) run from `compose.yaml`. The Aspire AppHost (`src/EducationPlatform.AppHost`) connects them to the API. Observability and resilience defaults live in `src/EducationPlatform.ServiceDefaults`.
@@ -122,4 +122,4 @@ There is no CI pipeline. The hooks are the only automated gate.
   - PATCH for clarifications
 - Gaps listed as "current gaps" are known facts, not violations. Closing one is a feature in its own right.
 
-**Version**: 1.0.2 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-05
+**Version**: 1.0.3 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-08

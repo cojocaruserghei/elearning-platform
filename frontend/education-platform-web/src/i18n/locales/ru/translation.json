@@ -597,6 +597,15 @@
       "SessionStarted": {
         "title": "{{session}} в курсе {{course}} идёт сейчас"
       }
+    },
+    "realtime": {
+      "region": "Уведомления",
+      "join": "Войти",
+      "joinSession": "Войти в занятие {{title}}",
+      "close": "Закрыть уведомление",
+      "cannotJoin": "Войти в это занятие уже нельзя",
+      "sound": "Звук уведомлений",
+      "generic": "У вас новое уведомление"
     }
   },
   "settings": {

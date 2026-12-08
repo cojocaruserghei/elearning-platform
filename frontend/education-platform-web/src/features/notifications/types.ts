@@ -114,3 +114,9 @@ export interface NotificationPreferences {
 export interface UpdateNotificationPreferencesRequest {
     emailNotificationsEnabled: boolean
 }
+
+/**
+ * 022 contracts/notifications-hub.md: the body of `NotificationReceived` and `NotificationUpdated`, the
+ * same shape as one item of the list.
+ */
+export type NotificationMessage = AppNotification

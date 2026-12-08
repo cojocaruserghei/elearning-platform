@@ -10,6 +10,7 @@ import { ObserverStage } from '../features/live-classes/components/ObserverStage
 import { useClassroomChat } from '../features/live-classes/hooks/use-classroom-chat'
 import { useWatchClassroom } from '../features/live-classes/hooks/use-watch-classroom'
 import { runningTimeLabel, useNow } from '../features/live-classes/running-time'
+import { useClassroomPresence } from '../features/notifications/realtime/classroom-presence'
 
 const LIVE_CLASSES_PATH = '/live-classes'
 
@@ -47,6 +48,9 @@ function WatchClassroom({ classroomId }: { classroomId: string }) {
     const watching = watch.session !== null
         && (watch.status === 'connecting' || watch.status === 'connected' || watch.status === 'lost')
     const chat = useClassroomChat(classroomId, watching)
+
+    // 022 FR-012: the watch page counts as a classroom.
+    useClassroomPresence(watching)
 
     // The chat sees an ended session or a removed Admin role first (research R4, R5).
     let state: ScreenState = watch.status

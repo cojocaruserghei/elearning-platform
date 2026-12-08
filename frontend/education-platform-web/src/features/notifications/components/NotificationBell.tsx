@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 
 import { formatUnreadCount } from '../notification-text'
 import { useMarkAllNotificationsRead } from '../hooks/use-notification-mutations'
+import { useNotificationSoundSetting } from '../hooks/use-notification-sound-setting'
 import { useNotifications } from '../hooks/use-notifications'
 import { useOpenNotification } from '../hooks/use-open-notification'
 import { useUnreadCount } from '../hooks/use-unread-count'
@@ -27,6 +28,7 @@ export function NotificationBell() {
     const { data: count = 0 } = useUnreadCount()
     const list = useNotifications(1, DROPDOWN_PAGE_SIZE, open)
     const markAll = useMarkAllNotificationsRead()
+    const [soundOn, setSoundOn] = useNotificationSoundSetting()
 
     const close = useCallback((returnFocus = true) => {
         setOpen(false)
@@ -140,7 +142,24 @@ export function NotificationBell() {
                         )}
                     </div>
 
-                    <div className="border-t border-slate-100 px-4 py-3 text-center">
+                    <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-3">
+                        {/* 022 clarification 2: the sound can be turned off, per browser. */}
+                        <button
+                            type="button"
+                            role="menuitemcheckbox"
+                            aria-checked={soundOn}
+                            onClick={() => setSoundOn(!soundOn)}
+                            className="flex items-center gap-2 rounded-lg text-sm text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                        >
+                            <span
+                                aria-hidden="true"
+                                className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition ${soundOn ? 'bg-indigo-600' : 'bg-slate-300'}`}
+                            >
+                                <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition ${soundOn ? 'left-4.5' : 'left-0.5'}`} />
+                            </span>
+                            {t('notifications.realtime.sound')}
+                        </button>
+
                         <Link
                             to="/notifications"
                             role="menuitem"

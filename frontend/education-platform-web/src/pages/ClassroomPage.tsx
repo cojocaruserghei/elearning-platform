@@ -24,6 +24,7 @@ import { hubErrorMessage } from '../features/classroom/hub/classroom-hub'
 import { joinFailureOf, type JoinFailure } from '../features/classroom/join-errors'
 import type { ClassroomChatMessage, ClassroomDetails, JoinClassroomResponse } from '../features/classroom/types'
 import { FinishSessionDialog, type FinishSessionDialogTarget } from '../features/live-classes/components/FinishSessionDialog'
+import { useClassroomPresence } from '../features/notifications/realtime/classroom-presence'
 import { runningTimeLabel, useNow } from '../features/live-classes/running-time'
 
 interface RoomProps {
@@ -307,6 +308,9 @@ function Classroom({ classroomId }: { classroomId: string }) {
         retry: false,
         staleTime: Infinity,
     })
+
+    // 022 FR-012: while in the room, notifications make no toast or sound in any tab.
+    useClassroomPresence(phase.kind === 'room')
 
     // Every attempt asks for a fresh pass; an old one is never reused (research R8).
     const enter = useCallback(async (devices: DeviceChoice) => {

@@ -588,6 +588,15 @@
       "SessionStarted": {
         "title": "{{session}} din {{course}} este în direct"
       }
+    },
+    "realtime": {
+      "region": "Notificări",
+      "join": "Intrați",
+      "joinSession": "Intrați în {{title}}",
+      "close": "Închideți notificarea",
+      "cannotJoin": "Nu mai puteți intra în această sesiune",
+      "sound": "Sunet pentru notificări",
+      "generic": "Aveți o notificare nouă"
     }
   },
   "settings": {

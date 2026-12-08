@@ -8,6 +8,7 @@ namespace EducationPlatform.Application.Notifications.UseCases.Commands.MarkAllN
 public sealed class MarkAllNotificationsReadCommandHandler(
     ICurrentUser currentUser,
     INotificationRepository notifications,
+    INotificationRealtime realtime,
     TimeProvider timeProvider)
     : IRequestHandler<MarkAllNotificationsReadCommand, MarkAllNotificationsReadResult>
 {
@@ -24,6 +25,12 @@ public sealed class MarkAllNotificationsReadCommandHandler(
             currentUser.UserId.Value,
             timeProvider.GetUtcNow(),
             cancellationToken);
+
+        if (marked > 0)
+        {
+            // 022: the user's other tabs and devices refresh their count.
+            await realtime.ReadStateChangedAsync(currentUser.UserId.Value, cancellationToken);
+        }
 
         return MarkAllNotificationsReadResult.Success(marked);
     }

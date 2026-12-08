@@ -62,10 +62,14 @@ public static class DependencyInjection
             .Bind(configuration.GetSection(LiveKitOptions.SectionName))
             .ValidateOnStart();
 
-        // The interceptor hands background jobs to Hangfire after the save or transaction commits.
+        // The interceptors act after the save or transaction commits: one hands background jobs to
+        // Hangfire, the other pushes new and combined notifications to their recipients (022).
+        services.AddScoped<NotificationPushInterceptor>();
         services.AddDbContext<EducationPlatformDbContext>((provider, options) =>
             options.UseNpgsql(postgresConnectionString)
-                .AddInterceptors(provider.GetRequiredService<PendingJobsInterceptor>()));
+                .AddInterceptors(
+                    provider.GetRequiredService<PendingJobsInterceptor>(),
+                    provider.GetRequiredService<NotificationPushInterceptor>()));
 
         services.AddScoped<ICourseRepository, CourseRepository>();
         services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();

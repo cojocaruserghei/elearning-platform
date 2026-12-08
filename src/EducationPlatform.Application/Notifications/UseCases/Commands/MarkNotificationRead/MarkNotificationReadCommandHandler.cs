@@ -6,12 +6,14 @@ namespace EducationPlatform.Application.Notifications.UseCases.Commands.MarkNoti
 
 /// <summary>
 /// US1: marks one of the caller's notifications read. Already read is a success; another user's
-/// notification is <see cref="MarkNotificationReadError.NotFound"/> (research R11).
+/// notification is <see cref="MarkNotificationReadError.NotFound"/> (research R11). A change is signalled
+/// to the user's open pages after the save (022).
 /// </summary>
 public sealed class MarkNotificationReadCommandHandler(
     ICurrentUser currentUser,
     INotificationRepository notifications,
     IUnitOfWork unitOfWork,
+    INotificationRealtime realtime,
     TimeProvider timeProvider)
     : IRequestHandler<MarkNotificationReadCommand, MarkNotificationReadResult>
 {
@@ -38,6 +40,9 @@ public sealed class MarkNotificationReadCommandHandler(
         {
             notification.MarkRead(timeProvider.GetUtcNow());
             await unitOfWork.SaveChangesAsync(cancellationToken);
+
+            // 022: the user's other tabs and devices refresh their count.
+            await realtime.ReadStateChangedAsync(currentUser.UserId.Value, cancellationToken);
         }
 
         return MarkNotificationReadResult.Success();

@@ -584,6 +584,15 @@
       "SessionStarted": {
         "title": "{{session}} in {{course}} is live"
       }
+    },
+    "realtime": {
+      "region": "Notifications",
+      "join": "Join",
+      "joinSession": "Join {{title}}",
+      "close": "Close notification",
+      "cannotJoin": "You can no longer join this session",
+      "sound": "Notification sound",
+      "generic": "You have a new notification"
     }
   },
   "settings": {

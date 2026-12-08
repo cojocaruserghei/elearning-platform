@@ -6,6 +6,7 @@ using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.Courses.UseCases.Commands.CreateCourse;
 using EducationPlatform.Application.LiveClassrooms.Access;
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
+using EducationPlatform.Application.Notifications.Interfaces;
 using EducationPlatform.Infrastructure;
 using EducationPlatform.Infrastructure.Identity;
 using EducationPlatform.Infrastructure.Persistence;
@@ -72,6 +73,7 @@ builder.Services.SwaggerDocument(options =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddScoped<IClassroomNotifier, SignalRClassroomNotifier>();
+builder.Services.AddScoped<INotificationRealtime, SignalRNotificationRealtime>();
 builder.Services.AddScoped<IClassroomAccessService, ClassroomAccessService>();
 builder.Services.AddSingleton<ClassroomConnectionRegistry>();
 builder.Services.AddHostedService<ClassroomEvictionListener>();
@@ -137,7 +139,8 @@ await using (var scope = app.Services.CreateAsyncScope())
 
 app.Use(async (context, next) =>
 {
-    if (context.Request.Path.StartsWithSegments("/hubs/classrooms") &&
+    if ((context.Request.Path.StartsWithSegments("/hubs/classrooms") ||
+         context.Request.Path.StartsWithSegments("/hubs/notifications")) &&
         context.Request.Query.TryGetValue("access_token", out var accessToken) &&
         !string.IsNullOrWhiteSpace(accessToken.ToString()) &&
         !context.Request.Headers.ContainsKey("Authorization"))
@@ -158,5 +161,6 @@ app.UseFastEndpoints();
 app.MapDefaultEndpoints();
 
 app.MapHub<ClassroomHub>("/hubs/classrooms/{classroomId:guid}");
+app.MapHub<NotificationsHub>("/hubs/notifications");
 
 app.Run();
