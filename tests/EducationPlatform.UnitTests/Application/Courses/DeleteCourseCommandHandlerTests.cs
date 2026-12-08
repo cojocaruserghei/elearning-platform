@@ -1,5 +1,8 @@
 using EducationPlatform.Application.Common.Interfaces;
+using EducationPlatform.Application.Common.Jobs;
+using EducationPlatform.Application.Common.Storage;
 using EducationPlatform.Application.Courses.Interfaces;
+using EducationPlatform.Application.Courses.Materials.Jobs;
 using EducationPlatform.Application.Courses.UseCases.Commands.DeleteCourse;
 using EducationPlatform.Domain.Entities;
 using Moq;
@@ -14,6 +17,7 @@ public sealed class DeleteCourseCommandHandlerTests
     private readonly Mock<IUnitOfWork> _unitOfWork = new();
     private readonly Mock<ICourseRepository> _courseRepository = new();
     private readonly Mock<ICurrentUser> _currentUser = new();
+    private readonly Mock<IJobScheduler> _jobScheduler = new();
 
     private readonly DeleteCourseCommandHandler _handler;
 
@@ -22,7 +26,8 @@ public sealed class DeleteCourseCommandHandlerTests
         _handler = new DeleteCourseCommandHandler(
             _unitOfWork.Object,
             _courseRepository.Object,
-            _currentUser.Object);
+            _currentUser.Object,
+            _jobScheduler.Object);
     }
 
     [Fact]
@@ -46,6 +51,9 @@ public sealed class DeleteCourseCommandHandlerTests
 
         _courseRepository.Verify(x => x.Remove(course), Times.Once());
         VerifySaveChanges(Times.Once());
+        _jobScheduler.Verify(
+            x => x.Enqueue(new DeleteStoredFolderJob(StorageKeys.CourseCoversPrefix(course.Id))),
+            Times.Once());
     }
 
     [Fact]

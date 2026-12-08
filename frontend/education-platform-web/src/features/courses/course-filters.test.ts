@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+    clearCourseFilters,
     EMPTY_COURSE_FILTERS,
     hasCourseFilters,
     readCourseFilters,
@@ -13,11 +14,11 @@ const teacherId = '5d9e3c2a-1b2c-4d5e-8f90-123456789abc'
 describe('readCourseFilters', () => {
     it('reads every filter and the page', () => {
         const result = readCourseFilters(
-            new URLSearchParams(`search=alg&status=Draft&teacherId=${teacherId}&page=2`),
+            new URLSearchParams(`search=alg&status=Draft&teacherId=${teacherId}&sort=oldest&page=2`),
         )
 
         expect(result).toEqual({
-            filters: { search: 'alg', status: 'Draft', teacherId },
+            filters: { search: 'alg', status: 'Draft', teacherId, sort: 'oldest' },
             page: 2,
         })
     })
@@ -31,7 +32,7 @@ describe('readCourseFilters', () => {
 
     it('drops values the API would refuse', () => {
         const result = readCourseFilters(
-            new URLSearchParams('status=Bogus&teacherId=not-a-guid&page=-3'),
+            new URLSearchParams('status=Bogus&teacherId=not-a-guid&sort=popular&page=-3'),
         )
 
         expect(result).toEqual({ filters: EMPTY_COURSE_FILTERS, page: 1 })
@@ -54,9 +55,17 @@ describe('readCourseFilters', () => {
 
 describe('writeCourseFilters', () => {
     it('writes the filters and drops the page when it is 1', () => {
-        const params = writeCourseFilters({ search: ' alg ', status: 'Published', teacherId })
+        const params = writeCourseFilters({ search: ' alg ', status: 'Published', teacherId, sort: 'oldest' })
 
-        expect(params.toString()).toBe(`search=alg&status=Published&teacherId=${teacherId}`)
+        expect(params.toString()).toBe(`search=alg&status=Published&teacherId=${teacherId}&sort=oldest`)
+    })
+
+    it('leaves out the default order', () => {
+        expect(writeCourseFilters({ ...EMPTY_COURSE_FILTERS, sort: 'newest' }, 2).toString()).toBe('page=2')
+    })
+
+    it('drops the page when only the order changes', () => {
+        expect(writeCourseFilters({ ...EMPTY_COURSE_FILTERS, sort: 'oldest' }).toString()).toBe('sort=oldest')
     })
 
     it('keeps a later page', () => {
@@ -64,7 +73,7 @@ describe('writeCourseFilters', () => {
     })
 
     it('round-trips through readCourseFilters', () => {
-        const filters = { search: '100% _sure', status: 'Archived' as const, teacherId }
+        const filters = { search: '100% _sure', status: 'Archived' as const, teacherId, sort: 'oldest' as const }
 
         expect(readCourseFilters(writeCourseFilters(filters, 2))).toEqual({ filters, page: 2 })
     })
@@ -73,19 +82,39 @@ describe('writeCourseFilters', () => {
 describe('hasCourseFilters and toCourseListParams', () => {
     it('treats a blank search as no filter', () => {
         expect(hasCourseFilters({ ...EMPTY_COURSE_FILTERS, search: '   ' })).toBe(false)
-        expect(toCourseListParams({ ...EMPTY_COURSE_FILTERS, search: '   ' })).toEqual({
+        expect(toCourseListParams({ ...EMPTY_COURSE_FILTERS, search: '   ' }, true)).toEqual({
             search: undefined,
             status: undefined,
             teacherId: undefined,
+            sort: undefined,
         })
     })
 
-    it('sends the given filters', () => {
+    it('sends the given filters to an Admin', () => {
         expect(hasCourseFilters({ ...EMPTY_COURSE_FILTERS, status: 'Draft' })).toBe(true)
-        expect(toCourseListParams({ search: ' alg', status: 'Draft', teacherId })).toEqual({
+        expect(toCourseListParams({ search: ' alg', status: 'Draft', teacherId, sort: 'oldest' }, true)).toEqual({
             search: 'alg',
             status: 'Draft',
             teacherId,
+            sort: 'oldest',
         })
+    })
+
+    it('leaves out status and teacher for other roles', () => {
+        expect(toCourseListParams({ search: 'alg', status: 'Draft', teacherId, sort: 'newest' }, false)).toEqual({
+            search: 'alg',
+            status: undefined,
+            teacherId: undefined,
+            sort: undefined,
+        })
+    })
+
+    it('does not count the order as a filter', () => {
+        expect(hasCourseFilters({ ...EMPTY_COURSE_FILTERS, sort: 'oldest' })).toBe(false)
+    })
+
+    it('clears the filters but keeps the order', () => {
+        expect(clearCourseFilters({ search: 'alg', status: 'Draft', teacherId, sort: 'oldest' }))
+            .toEqual({ ...EMPTY_COURSE_FILTERS, sort: 'oldest' })
     })
 })

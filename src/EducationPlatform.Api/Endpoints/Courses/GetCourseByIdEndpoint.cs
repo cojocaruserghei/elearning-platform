@@ -1,11 +1,15 @@
 using EducationPlatform.Api.Endpoints.Courses.DTO;
+using EducationPlatform.Application.Common.Interfaces;
+using EducationPlatform.Application.Common.Storage;
+using EducationPlatform.Application.Courses.Covers;
+using EducationPlatform.Domain.Entities;
 using EducationPlatform.Application.Courses.UseCases.Queries.GetCourseById;
 using FastEndpoints;
 using MediatR;
 
 namespace EducationPlatform.Api.Endpoints.Courses;
 
-public sealed class GetCourseByIdEndpoint(ISender sender)
+public sealed class GetCourseByIdEndpoint(ISender sender, CourseCoverUrls coverUrls, ICurrentUser currentUser)
 : Endpoint<GetCourseByIdRequest, GetCourseByIdResponse>
 {
     public override async Task HandleAsync(GetCourseByIdRequest req, CancellationToken ct)
@@ -27,11 +31,19 @@ public sealed class GetCourseByIdEndpoint(ISender sender)
             course.TeacherId,
             course.Status.ToString(),
             course.CreatedAt,
-            course.UpdatedAt);
+            course.UpdatedAt,
+            coverUrls.For(course.Id, course.CoverId, course.Status, CourseCoverSize.Card),
+            coverUrls.For(course.Id, course.CoverId, course.Status, CourseCoverSize.Banner),
+            CanManage(course) ? course.CoverUploadStatus?.ToString() : null);
 
         await Send.OkAsync(response, ct);
 
     }
+
+    // 019 contracts: the upload status is for the owner and Admins only (Teachers see only their own courses).
+    private bool CanManage(Course course) =>
+        currentUser.IsInRole("Admin") ||
+        (currentUser.IsInRole("Teacher") && course.TeacherId == currentUser.UserId);
 
     public override void Configure()
     {

@@ -1,3 +1,4 @@
+using EducationPlatform.Infrastructure.Courses;
 using EducationPlatform.Application.Recordings.Interfaces;
 using EducationPlatform.Application.Catalog.Interfaces;
 using EducationPlatform.Application.Common.Interfaces;
@@ -118,6 +119,7 @@ public static class DependencyInjection
         // 012 research R6: the scanner and storage may be down for a while, so ten attempts.
         services.AddJob<ScanCourseMaterialJob, ScanCourseMaterialJobHandler>(maxAttempts: 10);
         services.AddJob<DeleteStoredFileJob, DeleteStoredFileJobHandler>(maxAttempts: 10);
+        services.AddJob<DeleteStoredFolderJob, DeleteStoredFolderJobHandler>(maxAttempts: 10);
         services.AddRecurringJob<RescanPendingMaterialsJob>(
             RescanPendingMaterialsJob.RecurringJobId,
             RescanPendingMaterialsJob.Cron);
@@ -129,6 +131,7 @@ public static class DependencyInjection
 
         // 014: user profiles and avatars.
         services.AddProfiles(configuration);
+        services.AddCourseCovers(configuration);
 
         return services;
     }
@@ -174,6 +177,7 @@ public static class DependencyInjection
         services.AddScoped<IIdentityService, IdentityService>();
         services.AddScoped<IAuthTokenService, AuthTokenService>();
         services.AddScoped<ITeacherValidator, IdentityTeacherValidator>();
+        services.AddScoped<DatabaseMigrator>();
         services.AddScoped<IdentitySeeder>();
 
         return services;

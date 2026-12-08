@@ -8,6 +8,7 @@ using EducationPlatform.Application.LiveClassrooms.Access;
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
 using EducationPlatform.Infrastructure;
 using EducationPlatform.Infrastructure.Identity;
+using EducationPlatform.Infrastructure.Persistence;
 using EducationPlatform.Api.Endpoints.Dev;
 using FastEndpoints;
 using FastEndpoints.Swagger;
@@ -99,6 +100,7 @@ builder.Services.AddAuthorizationBuilder()
 builder.Services.AddProblemDetails();
 builder.Services.AddIdentityRateLimiting();
 builder.Services.AddCatalogRateLimiting();
+builder.Services.AddCourseCoverRateLimiting();
 builder.Services.AddInvitationRateLimiting();
 builder.Services.AddUnsubscribeRateLimiting();
 builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
@@ -126,6 +128,9 @@ if (app.Environment.IsDevelopment())
 
 await using (var scope = app.Services.CreateAsyncScope())
 {
+    // Bring the schema up to date before anything reads it; the seeder below needs the Identity tables.
+    await scope.ServiceProvider.GetRequiredService<DatabaseMigrator>().MigrateAsync();
+
     var seeder = scope.ServiceProvider.GetRequiredService<IdentitySeeder>();
     await seeder.SeedAsync();
 }

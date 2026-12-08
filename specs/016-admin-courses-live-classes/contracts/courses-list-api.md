@@ -18,6 +18,9 @@ in. Only the Admin UI offers them.
 
 All given parameters combine (AND). Paging applies after filtering; `totalCount` counts the filtered set.
 
+> Since 020, `search` also matches the teacher's display name and ignores accents, and a `sort` parameter
+> was added (see specs/020-course-list-search-sort/contracts/courses-list-api.md).
+
 ### 200 OK
 
 Unchanged shape, with one new field per item:

@@ -38,6 +38,34 @@ public sealed class CourseConfiguration : IEntityTypeConfiguration<Course>
             .IsRequired()
             .HasColumnType("timestamp with time zone");
 
+        // 019 data-model.md: the cover. The pending crop area is four columns behind private fields.
+        builder.Property(course => course.CoverId);
+
+        builder.Property(course => course.PendingCoverUploadId);
+
+        builder.Property(course => course.CoverUploadStatus)
+            .HasConversion<int?>();
+
+        builder.Ignore(course => course.PendingCoverCrop);
+
+        builder.Property<int?>("_pendingCoverCropX").HasColumnName("PendingCoverCropX");
+        builder.Property<int?>("_pendingCoverCropY").HasColumnName("PendingCoverCropY");
+        builder.Property<int?>("_pendingCoverCropWidth").HasColumnName("PendingCoverCropWidth");
+        builder.Property<int?>("_pendingCoverCropHeight").HasColumnName("PendingCoverCropHeight");
+
+        builder.ToTable(table => table.HasCheckConstraint(
+            "CK_Courses_CoverUploadStatus",
+            "\"CoverUploadStatus\" IS NULL OR \"CoverUploadStatus\" IN (1, 2)"));
+
+        // For the rescan sweep of uploads stuck in Scanning.
+        builder.HasIndex(course => course.PendingCoverUploadId)
+            .HasFilter("\"PendingCoverUploadId\" IS NOT NULL");
+
+        // Optimistic concurrency on PostgreSQL's xmin system column (019 research R7): a finishing cover
+        // job and a newer upload or remove can't overwrite each other.
+        builder.Property<uint>("Version")
+            .IsRowVersion();
+
         builder.HasOne<ApplicationUser>()
             .WithMany()
             .HasForeignKey(course => course.TeacherId)

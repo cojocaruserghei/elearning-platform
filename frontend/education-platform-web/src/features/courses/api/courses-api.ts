@@ -34,6 +34,10 @@ export const coursesApi = {
             searchParams.set('teacherId', params.teacherId)
         }
 
+        if (params.sort && params.sort !== 'newest') {
+            searchParams.set('sort', params.sort)
+        }
+
         const query = searchParams.toString()
 
         return apiClient.get<GetCoursesResponse>(

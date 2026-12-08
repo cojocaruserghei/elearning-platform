@@ -34,6 +34,9 @@ public sealed class EducationPlatformDbContext(
     {
         base.OnModelCreating(builder);
 
+        // 020 research R1: search ignores accents through unaccent(); it ships with PostgreSQL's contrib modules.
+        builder.HasPostgresExtension("unaccent");
+
         builder.ApplyConfigurationsFromAssembly(
             typeof(EducationPlatformDbContext).Assembly);
     }

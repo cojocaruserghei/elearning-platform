@@ -6,7 +6,7 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { CourseCard } from '../features/courses/components/CourseCard'
 import { CourseFilters } from '../features/courses/components/CourseFilters'
 import {
-    EMPTY_COURSE_FILTERS,
+    clearCourseFilters,
     hasCourseFilters,
     readCourseFilters,
     toCourseListParams,
@@ -24,16 +24,16 @@ export function CoursesPage() {
     const { viewer } = useCourseViewer()
     // 007 US1 scenario 1: Students don't see "New course".
     const canCreate = Boolean(viewer && (viewer.isAdmin || viewer.isTeacher))
-    // 016 US1: only Admins get the filters; the page number lives in the address for everyone.
+    // 020 US1: every role searches and orders the list; status and teacher stay Admin-only (016 US1).
     const isAdmin = Boolean(viewer?.isAdmin)
     const { filters: addressFilters, page: pageNumber } = readCourseFilters(searchParams)
-    const filters = isAdmin ? addressFilters : EMPTY_COURSE_FILTERS
+    const filters = isAdmin ? addressFilters : { ...addressFilters, status: null, teacherId: null }
     const filtered = hasCourseFilters(filters)
 
-    const { data, isLoading, isError, refetch } = useCourses({
+    const { data, isLoading, isError, isPlaceholderData, refetch } = useCourses({
         pageNumber,
         pageSize: PAGE_SIZE,
-        ...toCourseListParams(filters),
+        ...toCourseListParams(filters, isAdmin),
     })
 
     const totalPages = data?.totalPages ?? 0
@@ -42,7 +42,7 @@ export function CoursesPage() {
         setSearchParams(writeCourseFilters(filters, page))
     }
 
-    // Changing a filter starts again at page 1 (contracts/admin-ui.md).
+    // Changing a filter or the order starts again at page 1 (016 contracts/admin-ui.md, 020 FR-011).
     const changeFilters = (next: CourseFilterValues) => {
         setSearchParams(writeCourseFilters(next), { replace: next.search !== filters.search })
     }
@@ -71,11 +71,9 @@ export function CoursesPage() {
                 )}
             />
 
-            {isAdmin && (
-                <div className="mb-5">
-                    <CourseFilters filters={filters} onChange={changeFilters} />
-                </div>
-            )}
+            <div className="mb-5">
+                <CourseFilters filters={filters} onChange={changeFilters} showAdminFilters={isAdmin} />
+            </div>
 
             {isLoading && (
                 <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
@@ -106,9 +104,9 @@ export function CoursesPage() {
             )}
 
             {data && (
-                <div className="space-y-4">
+                <div className={`space-y-4 ${isPlaceholderData ? 'opacity-70' : ''}`} aria-busy={isPlaceholderData}>
                     <div className="flex items-center justify-between">
-                        <p className="text-sm text-slate-500">
+                        <p className="text-sm text-slate-500" role="status">
                             {t('courses.totalCourses', {
                                 count: data.totalCount,
                             })}
@@ -123,7 +121,7 @@ export function CoursesPage() {
 
                             <button
                                 type="button"
-                                onClick={() => changeFilters(EMPTY_COURSE_FILTERS)}
+                                onClick={() => changeFilters(clearCourseFilters(filters))}
                                 className="mt-4 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
                             >
                                 {t('courses.clearFilters')}

@@ -7,4 +7,5 @@ public sealed record CatalogCourseDetails(
     string? Description,
     string TeacherDisplayName,
     DateTimeOffset? NextSessionStartsAt,
-    IReadOnlyList<CatalogSession> Sessions);
+    IReadOnlyList<CatalogSession> Sessions,
+    Guid? CoverId = null);

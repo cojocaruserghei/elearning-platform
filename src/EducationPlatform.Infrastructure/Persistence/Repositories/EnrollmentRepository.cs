@@ -88,6 +88,130 @@ public sealed class EnrollmentRepository(
         return (items, totalCount);
     }
 
+    public async Task<(IReadOnlyList<TeacherStudent> Items, int TotalCount, IReadOnlyList<TeacherCourseOption> CourseOptions)>
+        GetTeacherStudentsPageAsync(
+            Guid teacherId,
+            TeacherStudentFilter filter,
+            CancellationToken cancellationToken = default)
+    {
+        // 018 research R4-R6. Step 1 pages over students, not enrollments, so each student appears once.
+        var teacherEnrollments = dbContext.Enrollments
+            .AsNoTracking()
+            .Where(enrollment => enrollment.Course.TeacherId == teacherId);
+
+        // A course the teacher doesn't own matches nothing, so the list is empty rather than an error.
+        var matchingEnrollments = filter.CourseId is { } courseId
+            ? teacherEnrollments.Where(enrollment => enrollment.CourseId == courseId)
+            : teacherEnrollments;
+
+        var students = dbContext.Users
+            .AsNoTracking()
+            .Where(user => matchingEnrollments.Any(enrollment => enrollment.StudentId == user.Id));
+
+        if (filter.Search is { Length: > 0 } search)
+        {
+            var pattern = "%" + LikePatterns.Escape(search) + "%";
+
+            students = filter.SearchEmail
+                ? students.Where(user =>
+                    EF.Functions.ILike(user.DisplayName, pattern, LikePatterns.EscapeCharacter) ||
+                    (user.Email != null &&
+                     EF.Functions.ILike(user.Email, pattern, LikePatterns.EscapeCharacter)))
+                : students.Where(user =>
+                    EF.Functions.ILike(user.DisplayName, pattern, LikePatterns.EscapeCharacter));
+        }
+
+        students = filter.Status switch
+        {
+            TeacherStudentStatusFilter.Enrolled => students.Where(user =>
+                matchingEnrollments.Any(enrollment =>
+                    enrollment.StudentId == user.Id &&
+                    enrollment.Status == EnrollmentStatus.Active)),
+            TeacherStudentStatusFilter.Left => students.Where(user =>
+                !matchingEnrollments.Any(enrollment =>
+                    enrollment.StudentId == user.Id &&
+                    enrollment.Status == EnrollmentStatus.Active)),
+            _ => students
+        };
+
+        var totalCount = await students.CountAsync(cancellationToken);
+
+        var page = await students
+            .OrderBy(user => user.DisplayName)
+            .ThenBy(user => user.Id)
+            .Skip((filter.Page - 1) * filter.PageSize)
+            .Take(filter.PageSize)
+            .Select(user => new
+            {
+                user.Id,
+                user.DisplayName,
+                user.Email,
+                user.AvatarKey,
+                user.IsActive
+            })
+            .ToListAsync(cancellationToken);
+
+        var courseOptions = await dbContext.Courses
+            .AsNoTracking()
+            .Where(course =>
+                course.TeacherId == teacherId &&
+                dbContext.Enrollments.Any(enrollment => enrollment.CourseId == course.Id))
+            .OrderBy(course => course.Title)
+            .ThenBy(course => course.Id)
+            .Select(course => new TeacherCourseOption(course.Id, course.Title, course.Status))
+            .ToListAsync(cancellationToken);
+
+        if (page.Count == 0)
+        {
+            return ([], totalCount, courseOptions);
+        }
+
+        // Step 2: every enrollment of these students in the teacher's courses, whatever the filters.
+        var studentIds = page.Select(student => student.Id).ToList();
+
+        var enrollments = await teacherEnrollments
+            .Where(enrollment => studentIds.Contains(enrollment.StudentId))
+            .OrderBy(enrollment => enrollment.Course.Title)
+            .ThenBy(enrollment => enrollment.CourseId)
+            .Select(enrollment => new
+            {
+                enrollment.StudentId,
+                Course = new TeacherStudentCourse(
+                    enrollment.CourseId,
+                    enrollment.Course.Title,
+                    enrollment.Course.Status,
+                    enrollment.Status,
+                    enrollment.EnrolledAt,
+                    enrollment.WithdrawnAt,
+                    enrollment.RemovedBy != null)
+            })
+            .ToListAsync(cancellationToken);
+
+        var coursesByStudent = enrollments
+            .GroupBy(row => row.StudentId)
+            .ToDictionary(
+                group => group.Key,
+                group => (IReadOnlyList<TeacherStudentCourse>)group.Select(row => row.Course).ToList());
+
+        var items = page
+            .Select(student =>
+            {
+                var courses = coursesByStudent[student.Id];
+
+                return new TeacherStudent(
+                    student.Id,
+                    student.DisplayName,
+                    student.Email,
+                    student.AvatarKey,
+                    student.IsActive,
+                    courses.Min(course => course.EnrolledAt),
+                    courses);
+            })
+            .ToList();
+
+        return (items, totalCount, courseOptions);
+    }
+
     public async Task<IReadOnlyList<Guid>> GetActiveStudentIdsAsync(
         Guid courseId,
         CancellationToken cancellationToken = default)

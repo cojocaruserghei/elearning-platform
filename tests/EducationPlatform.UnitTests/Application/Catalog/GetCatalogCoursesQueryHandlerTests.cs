@@ -1,5 +1,6 @@
 using EducationPlatform.Application.Catalog.DTO;
 using EducationPlatform.Application.Catalog.Interfaces;
+using EducationPlatform.Application.Catalog.Models;
 using EducationPlatform.Application.Catalog.UseCases.Queries.GetCatalogCourses;
 using Moq;
 
@@ -19,7 +20,7 @@ public sealed class GetCatalogCoursesQueryHandlerTests
         var undated = new CatalogCourseRow(Guid.NewGuid(), "Art", null, "Ion", null, 0);
 
         repository
-            .Setup(x => x.GetPageAsync(Now, 2, 5, It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetPageAsync(Now, CatalogListFilter.None, 2, 5, It.IsAny<CancellationToken>()))
             .ReturnsAsync(([dated, undated], 7));
 
         var result = await CreateHandler().Handle(new GetCatalogCoursesQuery(2, 5), CancellationToken.None);
@@ -39,7 +40,7 @@ public sealed class GetCatalogCoursesQueryHandlerTests
     public async Task Handle_EmptyCatalog_ReturnsAnEmptyPage()
     {
         repository
-            .Setup(x => x.GetPageAsync(Now, 1, 20, It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetPageAsync(Now, CatalogListFilter.None, 1, 20, It.IsAny<CancellationToken>()))
             .ReturnsAsync(([], 0));
 
         var result = await CreateHandler().Handle(new GetCatalogCoursesQuery(), CancellationToken.None);
@@ -47,6 +48,32 @@ public sealed class GetCatalogCoursesQueryHandlerTests
         Assert.Empty(result.Page.Items);
         Assert.Equal(0, result.Page.TotalCount);
         Assert.Equal(0, result.Page.TotalPages);
+    }
+
+    [Theory]
+    [InlineData("  alg  ", "alg", CatalogSort.Oldest)]
+    [InlineData("Popescu", "Popescu", CatalogSort.Newest)]
+    [InlineData("   ", null, CatalogSort.NextSession)]
+    [InlineData(null, null, CatalogSort.NextSession)]
+    public async Task Handle_BuildsTheFilterWithATrimmedSearch(string? search, string? expected, CatalogSort sort)
+    {
+        repository
+            .Setup(x => x.GetPageAsync(
+                Now,
+                It.IsAny<CatalogListFilter>(),
+                1,
+                20,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(([], 0));
+
+        await CreateHandler().Handle(new GetCatalogCoursesQuery(1, 20, search, sort), CancellationToken.None);
+
+        repository.Verify(x => x.GetPageAsync(
+            Now,
+            new CatalogListFilter(expected, sort),
+            1,
+            20,
+            It.IsAny<CancellationToken>()));
     }
 
     private GetCatalogCoursesQueryHandler CreateHandler() =>

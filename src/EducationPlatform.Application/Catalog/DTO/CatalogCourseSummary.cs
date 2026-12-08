@@ -7,4 +7,5 @@ public sealed record CatalogCourseSummary(
     string? Excerpt,
     string TeacherDisplayName,
     DateTimeOffset? NextSessionStartsAt,
-    int UpcomingSessionCount);
+    int UpcomingSessionCount,
+    Guid? CoverId = null);

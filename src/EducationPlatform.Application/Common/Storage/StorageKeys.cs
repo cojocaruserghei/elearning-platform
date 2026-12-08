@@ -21,6 +21,36 @@ public static class StorageKeys
     public static string Avatar(Guid userId, Guid uploadId) =>
         $"{AvatarFolder(userId, uploadId)}.webp";
 
+    /// <summary>The uploaded original of a course cover, waiting for its scan (019 data-model.md).</summary>
+    public static string CourseCoverOriginal(Guid courseId, Guid uploadId) =>
+        $"{CourseCoverPrefix(courseId, uploadId)}original";
+
+    /// <summary>One processed size of a course cover: <c>card.webp</c> or <c>banner.webp</c>.</summary>
+    public static string CourseCover(Guid courseId, Guid coverId, CourseCoverSize size) =>
+        $"{CourseCoverPrefix(courseId, coverId)}{(size == CourseCoverSize.Banner ? "banner" : "card")}.webp";
+
+    /// <summary>Every cover file of a course. Ends with '/'.</summary>
+    public static string CourseCoversPrefix(Guid courseId)
+    {
+        if (courseId == Guid.Empty)
+        {
+            throw new ArgumentException("A course ID is required.", nameof(courseId));
+        }
+
+        return $"courses/{courseId:D}/covers/";
+    }
+
+    /// <summary>The files of one cover upload. Ends with '/', so a prefix delete never reaches another.</summary>
+    public static string CourseCoverPrefix(Guid courseId, Guid coverId)
+    {
+        if (coverId == Guid.Empty)
+        {
+            throw new ArgumentException("A cover ID is required.", nameof(coverId));
+        }
+
+        return $"{CourseCoversPrefix(courseId)}{coverId:D}/";
+    }
+
     private static string AvatarFolder(Guid userId, Guid uploadId)
     {
         if (userId == Guid.Empty || uploadId == Guid.Empty)
@@ -30,4 +60,11 @@ public static class StorageKeys
 
         return $"users/{userId:D}/avatars/{uploadId:D}";
     }
+}
+
+/// <summary>The two stored sizes of a course cover (019 data-model.md).</summary>
+public enum CourseCoverSize
+{
+    Card,
+    Banner
 }

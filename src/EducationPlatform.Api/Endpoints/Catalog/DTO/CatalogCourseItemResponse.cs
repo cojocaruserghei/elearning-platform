@@ -1,4 +1,6 @@
 using EducationPlatform.Application.Catalog.DTO;
+using EducationPlatform.Application.Common.Storage;
+using EducationPlatform.Application.Courses.Covers;
 
 namespace EducationPlatform.Api.Endpoints.Catalog.DTO;
 
@@ -11,7 +13,8 @@ public sealed record CatalogCourseItemResponse(
     string? Excerpt,
     string TeacherDisplayName,
     DateTimeOffset? NextSessionStartsAt,
-    int UpcomingSessionCount)
+    int UpcomingSessionCount,
+    string? CoverUrl)
 {
     public static CatalogCourseItemResponse From(CatalogCourseSummary course) =>
         new(
@@ -20,5 +23,6 @@ public sealed record CatalogCourseItemResponse(
             course.Excerpt,
             course.TeacherDisplayName,
             course.NextSessionStartsAt,
-            course.UpcomingSessionCount);
+            course.UpcomingSessionCount,
+            CourseCoverUrls.PublicPath(course.Id, course.CoverId, CourseCoverSize.Card));
 }

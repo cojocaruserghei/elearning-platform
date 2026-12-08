@@ -6,10 +6,14 @@ public sealed class GetCoursesRequest
 
     public int PageSize { get; set; } = 10;
 
-    // 016 contracts/courses-list-api.md: optional filters, combined with AND.
+    // 016 contracts/courses-list-api.md: optional filters, combined with AND. 020: the search matches the
+    // title or the teacher's display name.
     public string? Search { get; set; }
 
     public string? Status { get; set; }
 
     public Guid? TeacherId { get; set; }
+
+    // 020 contracts/courses-list-api.md: "newest" (the default) or "oldest", case ignored.
+    public string? Sort { get; set; }
 }

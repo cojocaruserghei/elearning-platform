@@ -3,6 +3,7 @@
     "dashboard": "Dashboard",
     "courses": "My Courses",
     "liveClasses": "Live Classes",
+    "liveNow": "Live Now",
     "schedule": "Schedule",
     "students": "Students",
     "settings": "Settings",
@@ -54,11 +55,14 @@
     "liveClasses": {
       "subtitle": "Join your virtual classrooms and interactive lessons."
     },
+    "liveNow": {
+      "subtitle": "Your live classes and what comes next."
+    },
     "schedule": {
       "subtitle": "Keep track of your upcoming classes and events."
     },
     "students": {
-      "subtitle": "View and manage student information."
+      "subtitle": "Everyone who is or was enrolled in your courses."
     },
     "settings": {
       "subtitle": "Manage your account and application preferences."
@@ -182,12 +186,17 @@
     },
     "filters": {
       "search": "Search",
-      "searchPlaceholder": "Search by title",
+      "searchPlaceholder": "Search by title or teacher",
       "status": "Status",
       "allStatuses": "All statuses",
       "teacher": "Teacher",
       "allTeachers": "All teachers",
       "teacherSearch": "Search teachers"
+    },
+    "sort": {
+      "label": "Order",
+      "newest": "Newest first",
+      "oldest": "Oldest first"
     },
     "noMatches": "No course matches these filters",
     "clearFilters": "Clear filters",
@@ -225,6 +234,20 @@
     "totalCourses_one": "{{count}} course",
     "totalCourses_other": "{{count}} courses",
     "sortNote": "Sorted by next session, soonest first",
+    "sortNoteNewest": "Newest courses first",
+    "sortNoteOldest": "Oldest courses first",
+    "filters": {
+      "search": "Search",
+      "searchPlaceholder": "Search by title or teacher",
+      "noMatchTitle": "No courses match your search",
+      "clear": "Clear search"
+    },
+    "sort": {
+      "label": "Order",
+      "next": "Next session",
+      "newest": "Newest first",
+      "oldest": "Oldest first"
+    },
     "pagination": "Catalog pages",
     "pageOf": "Page {{page}} of {{totalPages}}",
     "teacher": "Teacher",
@@ -921,6 +944,58 @@
       "screenOf": "{{name}} (screen)"
     }
   },
+  "liveNow": {
+    "title": "Live Now",
+    "subtitle": "Join a class that is live, and see your sessions for the next 7 days.",
+    "error": "Your sessions couldn't be loaded.",
+    "teaching": "Teaching",
+    "live": {
+      "title": "Live now",
+      "empty": "No session is live right now",
+      "startedAt": "Started at {{time}}",
+      "join": "Join"
+    },
+    "upcoming": {
+      "title": "Next 7 days",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "durationHours": "{{hours}} h",
+      "durationMinutes": "{{minutes}} min",
+      "durationHoursMinutes": "{{hours}} h {{minutes}} min",
+      "start": "Start",
+      "starting": "Starting…",
+      "seeLater": "See later sessions in the Schedule",
+      "empty": "No sessions in the next 7 days",
+      "openSchedule": "Open the Schedule",
+      "openCourses": "My courses"
+    }
+  },
+  "students": {
+    "title": "Students",
+    "subtitle": "Everyone who is or was enrolled in your courses.",
+    "search": "Search students",
+    "searchPlaceholder": "Search by name",
+    "courseFilter": "Course",
+    "allCourses": "All courses",
+    "archivedOption": "{{title}} (archived)",
+    "statusFilter": "Status",
+    "statuses": {
+      "all": "All statuses",
+      "enrolled": "Enrolled",
+      "left": "Left"
+    },
+    "clearFilters": "Clear filters",
+    "inactive": "Inactive",
+    "archived": "Archived",
+    "since": "Since {{date}}",
+    "removedByYou": "removed by you",
+    "coursesLabel": "Courses",
+    "loadError": "Your students couldn't be loaded.",
+    "empty": "No students yet",
+    "emptyHint": "Students appear here once they enroll in one of your courses.",
+    "openCourses": "My courses",
+    "noMatch": "No student matches these filters"
+  },
   "classroom": {
     "states": {
       "connecting": "Connecting to the classroom…",
@@ -1039,6 +1114,37 @@
       "removeTitle": "Remove participant?",
       "removeMessage": "{{name}} will leave the session and can come back only if you let them.",
       "failed": "That didn't work. Try again."
+    }
+  },
+  "courseCover": {
+    "heading": "Cover image",
+    "choose": "Choose an image",
+    "change": "Change image",
+    "remove": "Remove cover",
+    "removeConfirmTitle": "Remove the cover?",
+    "removeConfirmBody": "The course will show its placeholder until you add a new cover.",
+    "removed": "Cover removed.",
+    "frameTitle": "Frame the cover",
+    "frameHelp": "Drag the image and zoom so the part you want fills the frame.",
+    "zoom": "Zoom",
+    "preview": "Card preview",
+    "save": "Save cover",
+    "cancel": "Cancel",
+    "uploading": "Uploading… {{percent}}%",
+    "checking": "Checking the new cover. It will appear in a moment.",
+    "rejected": "The new cover couldn't be used. Choose another image.",
+    "dismiss": "Dismiss",
+    "rules": "JPEG, PNG or WebP, up to 5 MB and at least 640 × 360 pixels.",
+    "tooSmall": "The image is too small. Use one at least 640 × 360 pixels.",
+    "tooLarge": "The image is larger than 5 MB.",
+    "wrongType": "Use a JPEG, PNG or WebP image.",
+    "uploadFailed": "The cover couldn't be saved. Try again.",
+    "placeholderLabel": "No cover yet",
+    "errors": {
+      "EmptyFile": "The file is empty.",
+      "UnsupportedType": "Use a JPEG, PNG or WebP image.",
+      "InvalidCrop": "The frame doesn't fit the image. Frame it again.",
+      "PayloadTooLarge": "The image is larger than 5 MB."
     }
   }
 }

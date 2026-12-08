@@ -9,7 +9,7 @@ namespace EducationPlatform.IntegrationTests.Courses;
 
 /// <summary>
 /// 001 FR-009 and FR-010 against PostgreSQL: ordering, paging, the teacher filter, and student
-/// visibility (Published, or an Active enrollment).
+/// visibility (Published, or an Active enrollment). 020: search by title or teacher, and the order.
 /// </summary>
 [Collection(PostgresCollection.Name)]
 public sealed class CourseRepositoryTests(PostgresFixture fixture)
@@ -213,14 +213,182 @@ public sealed class CourseRepositoryTests(PostgresFixture fixture)
         Assert.Null(Assert.Single(orphans).TeacherDisplayName);
     }
 
-    private static ApplicationUser AddUser(EducationPlatformDbContext context)
+    [Fact]
+    public async Task GetPage_Search_MatchesTitleOrTeacherName_IgnoringCaseAndAccents()
+    {
+        var connectionString = await fixture.CreateDatabaseAsync();
+
+        await using var context = PostgresFixture.CreateDbContext(connectionString);
+
+        var stefan = AddUser(context, "Ștefan Popescu");
+        var plainStefan = AddUser(context, "Stefan Rusu");
+        var other = AddUser(context, "Maria Ionescu");
+        var unnamed = AddUser(context, string.Empty);
+
+        var byStefan = AddCourse(context, stefan.Id, Now, title: "Geometry");
+        var byPlainStefan = AddCourse(context, plainStefan.Id, Now.AddMinutes(1), title: "Physics");
+        var health = AddCourse(context, other.Id, Now.AddMinutes(2), title: "Sănătate publică");
+        var unnamedCourse = AddCourse(context, unnamed.Id, Now.AddMinutes(3), title: "Chemistry");
+        await context.SaveChangesAsync();
+
+        var repository = new CourseRepository(context);
+
+        async Task<Guid[]> Search(string search)
+        {
+            var (items, total) = await repository.GetPageAsync(
+                null, null, new CourseListFilter(search, null, null), 1, 10);
+
+            Assert.Equal(items.Count, total);
+            return [.. items.Select(item => item.Course.Id).Order()];
+        }
+
+        // A plain search finds the accented name, and an accented search finds the plain one.
+        Assert.Equal(new[] { byStefan.Id, byPlainStefan.Id }.Order(), await Search("stefan"));
+        Assert.Equal(new[] { byStefan.Id, byPlainStefan.Id }.Order(), await Search("ȘTEFAN"));
+        Assert.Equal([byStefan.Id], await Search("popescu"));
+
+        // Title, ignoring case and accents.
+        Assert.Equal([health.Id], await Search("SANATATE"));
+
+        // A teacher without a display name is found by title only.
+        Assert.Equal([unnamedCourse.Id], await Search("chem"));
+
+        // Email addresses are never searched.
+        Assert.Empty(await Search("example.test"));
+    }
+
+    [Fact]
+    public async Task GetPage_Search_NeverWidensWhatTheRoleSees()
+    {
+        var connectionString = await fixture.CreateDatabaseAsync();
+
+        await using var context = PostgresFixture.CreateDbContext(connectionString);
+
+        var ana = AddUser(context, "Ana Popescu");
+        var ion = AddUser(context, "Ion Rusu");
+        var student = AddUser(context, "Student");
+
+        var anaDraft = AddCourse(context, ana.Id, Now, title: "Secret Algebra");
+        var anaPublished = AddCourse(context, ana.Id, Now.AddMinutes(1), CourseStatus.Published, "Open Algebra");
+        var ionPublished = AddCourse(context, ion.Id, Now.AddMinutes(2), CourseStatus.Published, "Rusu's Geometry");
+        await context.SaveChangesAsync();
+
+        var repository = new CourseRepository(context);
+
+        // A Student never gets a Draft they aren't enrolled in, even by its exact title.
+        var (studentItems, studentTotal) = await repository.GetPageAsync(
+            null, student.Id, new CourseListFilter("Secret Algebra", null, null), 1, 10);
+
+        Assert.Empty(studentItems);
+        Assert.Equal(0, studentTotal);
+
+        var (studentByTeacher, _) = await repository.GetPageAsync(
+            null, student.Id, new CourseListFilter("popescu", null, null), 1, 10);
+
+        Assert.Equal(anaPublished.Id, Assert.Single(studentByTeacher).Course.Id);
+
+        // A Teacher never gets another teacher's course by that teacher's name.
+        var (teacherItems, teacherTotal) = await repository.GetPageAsync(
+            ana.Id, null, new CourseListFilter("rusu", null, null), 1, 10);
+
+        Assert.Empty(teacherItems);
+        Assert.Equal(0, teacherTotal);
+
+        // A Teacher's own name lists all of their courses.
+        var (ownItems, _) = await repository.GetPageAsync(
+            ana.Id, null, new CourseListFilter("ana", null, null), 1, 10);
+
+        Assert.Equal(
+            new[] { anaDraft.Id, anaPublished.Id }.Order(),
+            ownItems.Select(item => item.Course.Id).Order());
+
+        // An Admin search combines with Status and TeacherId, and the total counts matches only.
+        var (adminItems, adminTotal) = await repository.GetPageAsync(
+            null, null, new CourseListFilter("algebra", CourseStatus.Published, ana.Id), 1, 10);
+
+        Assert.Equal(1, adminTotal);
+        Assert.Equal(anaPublished.Id, Assert.Single(adminItems).Course.Id);
+
+        var (allAlgebra, allAlgebraTotal) = await repository.GetPageAsync(
+            null, null, new CourseListFilter("algebra", null, null), 1, 1);
+
+        Assert.Equal(2, allAlgebraTotal);
+        Assert.Single(allAlgebra);
+        Assert.DoesNotContain(ionPublished.Id, allAlgebra.Select(item => item.Course.Id));
+    }
+
+    [Fact]
+    public async Task GetPage_Oldest_OrdersOldestFirstAndKeepsTiesStableAcrossPages()
+    {
+        var connectionString = await fixture.CreateDatabaseAsync();
+
+        await using var context = PostgresFixture.CreateDbContext(connectionString);
+        var teacher = AddUser(context);
+
+        var newest = AddCourse(context, teacher.Id, Now.AddHours(2));
+        var tiedA = AddCourse(context, teacher.Id, Now);
+        var tiedB = AddCourse(context, teacher.Id, Now);
+        var tiedC = AddCourse(context, teacher.Id, Now);
+        await context.SaveChangesAsync();
+
+        var repository = new CourseRepository(context);
+        var oldest = new CourseListFilter(null, null, null, CourseListSort.Oldest);
+
+        var (items, totalCount) = await repository.GetPageAsync(null, null, oldest, 1, 10);
+
+        Assert.Equal(4, totalCount);
+        Assert.Equal(newest.Id, items[^1].Course.Id);
+
+        // Paging one at a time returns every course exactly once, in the same order as the full page.
+        var paged = new List<Guid>();
+
+        for (var page = 1; page <= 4; page++)
+        {
+            var (slice, _) = await repository.GetPageAsync(null, null, oldest, page, 1);
+            paged.Add(Assert.Single(slice).Course.Id);
+        }
+
+        Assert.Equal(items.Select(item => item.Course.Id), paged);
+        Assert.Equal(
+            new[] { tiedA.Id, tiedB.Id, tiedC.Id }.Order(),
+            paged.Take(3).Order());
+
+        // Newest is the reverse by date, with the same Id tiebreaker.
+        var (newestFirst, _) = await repository.GetPageAsync(
+            null, null, oldest with { Sort = CourseListSort.Newest }, 1, 10);
+
+        Assert.Equal(newest.Id, newestFirst[0].Course.Id);
+        Assert.Equal(paged.Take(3), newestFirst.Skip(1).Select(item => item.Course.Id));
+    }
+
+    [Fact]
+    public async Task GetPage_Oldest_CombinesWithSearch()
+    {
+        var connectionString = await fixture.CreateDatabaseAsync();
+
+        await using var context = PostgresFixture.CreateDbContext(connectionString);
+        var teacher = AddUser(context);
+
+        var first = AddCourse(context, teacher.Id, Now, title: "Algebra I");
+        AddCourse(context, teacher.Id, Now.AddMinutes(1), title: "History");
+        var second = AddCourse(context, teacher.Id, Now.AddMinutes(2), title: "Algebra II");
+        await context.SaveChangesAsync();
+
+        var (items, totalCount) = await new CourseRepository(context).GetPageAsync(
+            null, null, new CourseListFilter("algebra", null, null, CourseListSort.Oldest), 1, 10);
+
+        Assert.Equal(2, totalCount);
+        Assert.Equal(new[] { first.Id, second.Id }, items.Select(item => item.Course.Id));
+    }
+
+    private static ApplicationUser AddUser(EducationPlatformDbContext context, string displayName = "User")
     {
         var user = new ApplicationUser
         {
             Id = Guid.NewGuid(),
             UserName = $"user-{Guid.NewGuid():N}@example.test",
             Email = $"user-{Guid.NewGuid():N}@example.test",
-            DisplayName = "User"
+            DisplayName = displayName
         };
 
         context.Users.Add(user);
@@ -232,9 +400,10 @@ public sealed class CourseRepositoryTests(PostgresFixture fixture)
         EducationPlatformDbContext context,
         Guid teacherId,
         DateTimeOffset createdAt,
-        CourseStatus status = CourseStatus.Draft)
+        CourseStatus status = CourseStatus.Draft,
+        string? title = null)
     {
-        var course = Course.Create($"Course {createdAt:HHmmss}", null, teacherId, createdAt);
+        var course = Course.Create(title ?? $"Course {createdAt:HHmmss}", null, teacherId, createdAt);
 
         if (status == CourseStatus.Published)
         {

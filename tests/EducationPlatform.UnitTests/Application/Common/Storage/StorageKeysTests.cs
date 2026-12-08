@@ -64,4 +64,30 @@ public sealed class StorageKeysTests
         Assert.Throws<ArgumentException>(() => StorageKeys.Avatar(Guid.Empty, Guid.NewGuid()));
         Assert.Throws<ArgumentException>(() => StorageKeys.AvatarOriginal(Guid.NewGuid(), Guid.Empty));
     }
+
+    [Fact]
+    public void CourseCoverKeys_HaveTheFolderFormat()
+    {
+        var courseId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+        var coverId = Guid.Parse("22222222-2222-2222-2222-222222222222");
+        const string folder =
+            "courses/11111111-1111-1111-1111-111111111111/covers/22222222-2222-2222-2222-222222222222/";
+
+        Assert.Equal(folder + "original", StorageKeys.CourseCoverOriginal(courseId, coverId));
+        Assert.Equal(folder + "card.webp", StorageKeys.CourseCover(courseId, coverId, CourseCoverSize.Card));
+        Assert.Equal(folder + "banner.webp", StorageKeys.CourseCover(courseId, coverId, CourseCoverSize.Banner));
+        Assert.Equal(folder, StorageKeys.CourseCoverPrefix(courseId, coverId));
+        Assert.Equal(
+            "courses/11111111-1111-1111-1111-111111111111/covers/",
+            StorageKeys.CourseCoversPrefix(courseId));
+    }
+
+    [Fact]
+    public void CourseCoverKeys_RefuseEmptyIds()
+    {
+        Assert.Throws<ArgumentException>(() => StorageKeys.CourseCoversPrefix(Guid.Empty));
+        Assert.Throws<ArgumentException>(() => StorageKeys.CourseCoverOriginal(Guid.NewGuid(), Guid.Empty));
+        Assert.Throws<ArgumentException>(
+            () => StorageKeys.CourseCover(Guid.Empty, Guid.NewGuid(), CourseCoverSize.Card));
+    }
 }

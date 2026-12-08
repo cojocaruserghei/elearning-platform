@@ -7,4 +7,7 @@ public sealed record GetCourseByIdResponse(
     Guid TeacherId,
     string Status,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    string? CoverUrl = null,
+    string? CoverBannerUrl = null,
+    string? CoverUploadStatus = null);

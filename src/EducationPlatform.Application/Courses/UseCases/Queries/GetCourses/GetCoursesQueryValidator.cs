@@ -28,5 +28,8 @@ public sealed class GetCoursesQueryValidator
             .NotEqual(Guid.Empty)
             .When(query => query.TeacherId.HasValue)
             .WithMessage("Teacher ID must not be empty.");
+
+        RuleFor(query => query.Sort)
+            .IsInEnum();
     }
 }

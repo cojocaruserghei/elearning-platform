@@ -4,21 +4,29 @@ import { ChevronDown, Search } from 'lucide-react'
 
 import { useTeachers } from '../../users/hooks/use-teachers'
 import type { TeacherOption } from '../../users/types'
-import { COURSE_SEARCH_MAX_LENGTH, COURSE_STATUSES, type CourseFilters as CourseFilterValues } from '../course-filters'
-import type { CourseStatus } from '../types'
+import {
+    COURSE_SEARCH_MAX_LENGTH,
+    COURSE_SORTS,
+    COURSE_STATUSES,
+    type CourseFilters as CourseFilterValues,
+} from '../course-filters'
+import type { CourseListSort, CourseStatus } from '../types'
 
 const SEARCH_DELAY_MS = 300
 
 interface CourseFiltersProps {
     filters: CourseFilterValues
     onChange: (filters: CourseFilterValues) => void
+    /** The status select and the teacher combobox, for Admins only (016). */
+    showAdminFilters: boolean
 }
 
 /**
- * The Admin's filter bar on /courses (016 contracts/admin-ui.md "Courses page", research R7): title search
- * applied 300 ms after the last keystroke, a status select and a teacher combobox.
+ * The filter bar on /courses (020 contracts/ui.md "Courses page"): a search by title or teacher applied 300 ms
+ * after the last keystroke and the order, for every role; Admins also get a status select and a teacher
+ * combobox (016 contracts/admin-ui.md, research R7).
  */
-export function CourseFilters({ filters, onChange }: CourseFiltersProps) {
+export function CourseFilters({ filters, onChange, showAdminFilters }: CourseFiltersProps) {
     const { t } = useTranslation()
     const [search, setSearch] = useState(filters.search)
     const latest = useRef({ filters, onChange })
@@ -64,27 +72,44 @@ export function CourseFilters({ filters, onChange }: CourseFiltersProps) {
                 </span>
             </label>
 
-            <label className="space-y-1 md:w-48">
-                <span className="text-sm font-medium text-slate-700">{t('courses.filters.status')}</span>
+            {showAdminFilters && (
+                <>
+                    <label className="space-y-1 md:w-48">
+                        <span className="text-sm font-medium text-slate-700">{t('courses.filters.status')}</span>
+                        <select
+                            value={filters.status ?? ''}
+                            onChange={event => onChange({
+                                ...filters,
+                                status: (event.target.value || null) as CourseStatus | null,
+                            })}
+                            className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 focus:outline-none"
+                        >
+                            <option value="">{t('courses.filters.allStatuses')}</option>
+                            {COURSE_STATUSES.map(status => (
+                                <option key={status} value={status}>{t(`status.${status.toLowerCase()}`)}</option>
+                            ))}
+                        </select>
+                    </label>
+
+                    <TeacherFilter
+                        teacherId={filters.teacherId}
+                        onChange={teacherId => onChange({ ...filters, teacherId })}
+                    />
+                </>
+            )}
+
+            <label className="space-y-1 md:w-44">
+                <span className="text-sm font-medium text-slate-700">{t('courses.sort.label')}</span>
                 <select
-                    value={filters.status ?? ''}
-                    onChange={event => onChange({
-                        ...filters,
-                        status: (event.target.value || null) as CourseStatus | null,
-                    })}
+                    value={filters.sort}
+                    onChange={event => onChange({ ...filters, sort: event.target.value as CourseListSort })}
                     className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 focus:outline-none"
                 >
-                    <option value="">{t('courses.filters.allStatuses')}</option>
-                    {COURSE_STATUSES.map(status => (
-                        <option key={status} value={status}>{t(`status.${status.toLowerCase()}`)}</option>
+                    {COURSE_SORTS.map(sort => (
+                        <option key={sort} value={sort}>{t(`courses.sort.${sort}`)}</option>
                     ))}
                 </select>
             </label>
-
-            <TeacherFilter
-                teacherId={filters.teacherId}
-                onChange={teacherId => onChange({ ...filters, teacherId })}
-            />
         </div>
     )
 }

@@ -1,3 +1,4 @@
+using EducationPlatform.Application.Courses.Models;
 using EducationPlatform.Application.Courses.UseCases.Queries.GetCourses;
 using EducationPlatform.Domain.Enums;
 
@@ -63,6 +64,27 @@ public sealed class GetCoursesQueryValidatorTests
 
         Assert.Contains(result.Errors, error =>
             error.PropertyName == nameof(GetCoursesQuery.Status));
+    }
+
+    [Fact]
+    public void Validate_WhenSortIsNotACourseListSort_ShouldFail()
+    {
+        var query = new GetCoursesQuery(1, 10, Sort: (CourseListSort)99);
+
+        var result = _validator.Validate(query);
+
+        Assert.Contains(result.Errors, error =>
+            error.PropertyName == nameof(GetCoursesQuery.Sort));
+    }
+
+    [Theory]
+    [InlineData(CourseListSort.Newest)]
+    [InlineData(CourseListSort.Oldest)]
+    public void Validate_WhenSortIsDefined_ShouldPass(CourseListSort sort)
+    {
+        var result = _validator.Validate(new GetCoursesQuery(1, 10, Sort: sort));
+
+        Assert.True(result.IsValid);
     }
 
     [Fact]

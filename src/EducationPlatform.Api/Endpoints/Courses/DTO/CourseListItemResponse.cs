@@ -8,4 +8,5 @@ public sealed record CourseListItemResponse(
     string? TeacherDisplayName,
     string Status,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    string? CoverUrl);

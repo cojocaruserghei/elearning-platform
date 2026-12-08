@@ -69,12 +69,22 @@ public sealed class CourseRepository(
         }
 
         // 016 research R6: the filter narrows the set the role allows, before paging.
+        // 020 research R1/R2: the title or the teacher's display name, ignoring letter case and accents.
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
-            var pattern = "%" + LikePatterns.Escape(filter.Search.Trim()) + "%";
+            var pattern = TextSearch.Pattern(filter.Search);
 
             query = query.Where(course =>
-                EF.Functions.ILike(course.Title, pattern, LikePatterns.EscapeCharacter));
+                EF.Functions.ILike(
+                    EF.Functions.Unaccent(course.Title),
+                    EF.Functions.Unaccent(pattern),
+                    LikePatterns.EscapeCharacter) ||
+                dbContext.Users.Any(user =>
+                    user.Id == course.TeacherId &&
+                    EF.Functions.ILike(
+                        EF.Functions.Unaccent(user.DisplayName),
+                        EF.Functions.Unaccent(pattern),
+                        LikePatterns.EscapeCharacter)));
         }
 
         if (filter.Status.HasValue)
@@ -94,12 +104,19 @@ public sealed class CourseRepository(
         var totalCount = await query.CountAsync(cancellationToken);
 
         // The teacher's display name comes from a left join in the same query (016 FR-004).
-        var rows = await (
-                from course in query
-                join teacher in dbContext.Users on course.TeacherId equals teacher.Id into teachers
-                from teacher in teachers.DefaultIfEmpty()
-                orderby course.CreatedAt descending, course.Id
-                select new { Course = course, TeacherDisplayName = teacher == null ? null : teacher.DisplayName })
+        var joined =
+            from course in query
+            join teacher in dbContext.Users on course.TeacherId equals teacher.Id into teachers
+            from teacher in teachers.DefaultIfEmpty()
+            select new { Course = course, TeacherDisplayName = teacher == null ? null : teacher.DisplayName };
+
+        // 020 research R4: the creation date, then the Id, so courses created at the same moment keep their
+        // place on every page.
+        var ordered = filter.Sort == CourseListSort.Oldest
+            ? joined.OrderBy(row => row.Course.CreatedAt).ThenBy(row => row.Course.Id)
+            : joined.OrderByDescending(row => row.Course.CreatedAt).ThenBy(row => row.Course.Id);
+
+        var rows = await ordered
             .Skip((pageNumber - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(cancellationToken);
@@ -111,5 +128,29 @@ public sealed class CourseRepository(
             .ToList();
 
         return (items, totalCount);
+    }
+
+    public async Task<IReadOnlyList<PendingCoverUpload>> GetStalePendingCoverUploadsAsync(
+        DateTimeOffset olderThan,
+        int batchSize,
+        CancellationToken cancellationToken = default)
+    {
+        // UpdatedAt is set when the upload starts, so a course changed later is only swept later.
+        return await dbContext.Courses
+            .AsNoTracking()
+            .Where(course => course.PendingCoverUploadId != null && course.UpdatedAt <= olderThan)
+            .OrderBy(course => course.UpdatedAt)
+            .Take(batchSize)
+            .Select(course => new PendingCoverUpload(course.Id, course.PendingCoverUploadId!.Value))
+            .ToListAsync(cancellationToken);
+    }
+
+    public Task<CourseCoverState?> GetCoverStateAsync(Guid courseId, CancellationToken cancellationToken = default)
+    {
+        return dbContext.Courses
+            .AsNoTracking()
+            .Where(course => course.Id == courseId)
+            .Select(course => new CourseCoverState(course.Status, course.CoverId))
+            .SingleOrDefaultAsync(cancellationToken);
     }
 }

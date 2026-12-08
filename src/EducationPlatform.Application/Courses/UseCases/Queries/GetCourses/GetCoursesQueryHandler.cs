@@ -44,7 +44,8 @@ public sealed class GetCoursesQueryHandler(
         var filter = new CourseListFilter(
             string.IsNullOrWhiteSpace(request.Search) ? null : request.Search.Trim(),
             request.Status,
-            request.TeacherId);
+            request.TeacherId,
+            request.Sort);
 
         var (items, totalCount) = await courseRepository.GetPageAsync(
             teacherId,

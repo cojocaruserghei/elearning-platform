@@ -177,6 +177,72 @@ public sealed class CourseSessionRepository(
         return (items, totalCount);
     }
 
+    public async Task<(IReadOnlyList<LiveNowSession> Live, IReadOnlyList<LiveNowSession> Upcoming)> GetLiveNowForUserAsync(
+        Guid userId,
+        bool includeTaught,
+        bool includeEnrolled,
+        DateTimeOffset now,
+        DateTimeOffset until,
+        CancellationToken cancellationToken = default)
+    {
+        // The same OR as GetForUserWithCoursesAsync, so a session the user both teaches and attends comes back once.
+        var mine = dbContext.CourseSessions.AsNoTracking()
+            .Where(session =>
+                (includeTaught && dbContext.Courses.Any(course =>
+                    course.Id == session.CourseId &&
+                    course.TeacherId == userId)) ||
+                (includeEnrolled && dbContext.Enrollments.Any(enrollment =>
+                    enrollment.CourseId == session.CourseId &&
+                    enrollment.StudentId == userId &&
+                    enrollment.Status == EnrollmentStatus.Active)));
+
+        // Live: an Open classroom; it went live when the classroom was created (016 research R2).
+        var liveRows = await (
+            from session in mine
+            where session.Status == CourseSessionStatus.Live
+            join classroom in dbContext.LiveClassrooms.AsNoTracking()
+                on session.Id equals classroom.CourseSessionId
+            where classroom.Status == LiveClassroomStatus.Open
+            join course in dbContext.Courses.AsNoTracking()
+                on session.CourseId equals course.Id
+            orderby classroom.CreatedAt, session.Id
+            select new LiveNowSession(
+                session.Id,
+                session.CourseId,
+                course.Title,
+                session.Title,
+                session.StartsAt,
+                session.EndsAt,
+                session.Status,
+                classroom.CreatedAt,
+                classroom.Id,
+                course.TeacherId == userId)
+        ).ToListAsync(cancellationToken);
+
+        var upcomingRows = await (
+            from session in mine
+            where session.Status == CourseSessionStatus.Scheduled
+                && session.EndsAt > now
+                && session.StartsAt < until
+            join course in dbContext.Courses.AsNoTracking()
+                on session.CourseId equals course.Id
+            orderby session.StartsAt, session.Id
+            select new LiveNowSession(
+                session.Id,
+                session.CourseId,
+                course.Title,
+                session.Title,
+                session.StartsAt,
+                session.EndsAt,
+                session.Status,
+                null,
+                null,
+                course.TeacherId == userId)
+        ).ToListAsync(cancellationToken);
+
+        return (liveRows, upcomingRows);
+    }
+
     private async Task<IReadOnlyList<CourseSessionWithCourse>> QueryWithCoursesAsync(
         CourseSessionRange range,
         Func<IQueryable<CourseSession>, IQueryable<CourseSession>> scope,

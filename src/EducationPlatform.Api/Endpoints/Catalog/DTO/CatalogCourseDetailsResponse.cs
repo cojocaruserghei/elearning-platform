@@ -1,4 +1,6 @@
 using EducationPlatform.Application.Catalog.DTO;
+using EducationPlatform.Application.Common.Storage;
+using EducationPlatform.Application.Courses.Covers;
 
 namespace EducationPlatform.Api.Endpoints.Catalog.DTO;
 
@@ -9,7 +11,9 @@ public sealed record CatalogCourseDetailsResponse(
     string? Description,
     string TeacherDisplayName,
     DateTimeOffset? NextSessionStartsAt,
-    IReadOnlyList<CatalogSessionResponse> Sessions)
+    IReadOnlyList<CatalogSessionResponse> Sessions,
+    string? CoverUrl,
+    string? CoverBannerUrl)
 {
     public static CatalogCourseDetailsResponse From(CatalogCourseDetails course) =>
         new(
@@ -18,5 +22,7 @@ public sealed record CatalogCourseDetailsResponse(
             course.Description,
             course.TeacherDisplayName,
             course.NextSessionStartsAt,
-            course.Sessions.Select(CatalogSessionResponse.From).ToList());
+            course.Sessions.Select(CatalogSessionResponse.From).ToList(),
+            CourseCoverUrls.PublicPath(course.Id, course.CoverId, CourseCoverSize.Card),
+            CourseCoverUrls.PublicPath(course.Id, course.CoverId, CourseCoverSize.Banner));
 }

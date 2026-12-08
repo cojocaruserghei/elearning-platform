@@ -69,4 +69,15 @@ describe('getNavigationLabelKey', () => {
         expect(getNavigationLabelKey(courses, ['Teacher'])).toBe('navigation.courses')
         expect(getNavigationLabelKey(courses, ['Student'])).toBe('navigation.courses')
     })
+
+    // 018 FR-001.
+    it('labels the live page "Live Now" for Teachers and Students and "Live Classes" for Admins', () => {
+        const live = navigationItems.find(item => item.path === '/live-classes')!
+
+        expect(getNavigationLabelKey(live, ['Teacher'])).toBe('navigation.liveNow')
+        expect(getNavigationLabelKey(live, ['Student'])).toBe('navigation.liveNow')
+        expect(getNavigationLabelKey(live, ['Teacher', 'Student'])).toBe('navigation.liveNow')
+        expect(getNavigationLabelKey(live, ['Admin'])).toBe('navigation.liveClasses')
+        expect(getNavigationLabelKey(live, ['Admin', 'Teacher'])).toBe('navigation.liveClasses')
+    })
 })

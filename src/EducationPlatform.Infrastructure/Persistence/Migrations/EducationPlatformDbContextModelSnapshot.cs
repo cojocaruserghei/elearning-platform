@@ -16,7 +16,7 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206202451_AddClassroomMessageSharedMaterial";
+    public override string LastMigrationId => "20261207201224_AddUnaccentExtension";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -25,6 +25,7 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("ProductVersion", "11.0.0")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+        NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "unaccent");
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
         modelBuilder.Entity("EducationPlatform.Domain.Entities.ClassroomMessage", b =>
@@ -68,12 +69,21 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");
 
+                b.Property<Guid?>("CoverId")
+                    .HasColumnType("uuid");
+
+                b.Property<int?>("CoverUploadStatus")
+                    .HasColumnType("integer");
+
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("Description")
                     .HasMaxLength(4000)
                     .HasColumnType("character varying(4000)");
+
+                b.Property<Guid?>("PendingCoverUploadId")
+                    .HasColumnType("uuid");
 
                 b.Property<int>("Status")
                     .HasColumnType("integer");
@@ -89,13 +99,41 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("UpdatedAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.Property<int?>("_pendingCoverCropHeight")
+                    .HasColumnType("integer")
+                    .HasColumnName("PendingCoverCropHeight");
+
+                b.Property<int?>("_pendingCoverCropWidth")
+                    .HasColumnType("integer")
+                    .HasColumnName("PendingCoverCropWidth");
+
+                b.Property<int?>("_pendingCoverCropX")
+                    .HasColumnType("integer")
+                    .HasColumnName("PendingCoverCropX");
+
+                b.Property<int?>("_pendingCoverCropY")
+                    .HasColumnType("integer")
+                    .HasColumnName("PendingCoverCropY");
+
                 b.HasKey("Id");
+
+                b.HasIndex("PendingCoverUploadId")
+                    .HasFilter("\"PendingCoverUploadId\" IS NOT NULL");
 
                 b.HasIndex("Status");
 
                 b.HasIndex("TeacherId");
 
-                b.ToTable("Courses");
+                b.ToTable("Courses", t =>
+                    {
+                        t.HasCheckConstraint("CK_Courses_CoverUploadStatus", "\"CoverUploadStatus\" IS NULL OR \"CoverUploadStatus\" IN (1, 2)");
+                    });
             });
 
         modelBuilder.Entity("EducationPlatform.Domain.Entities.CourseFaqItem", b =>

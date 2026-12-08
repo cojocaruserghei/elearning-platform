@@ -10,4 +10,5 @@ public sealed record CatalogCourseRow(
     string? Description,
     string TeacherDisplayName,
     DateTimeOffset? NextSessionStartsAt,
-    int UpcomingSessionCount);
+    int UpcomingSessionCount,
+    Guid? CoverId = null);

@@ -26,8 +26,8 @@ const pageTranslations: Record<string, { title: string; subtitle: string }> = {
         subtitle: 'pages.catalog.subtitle',
     },
     '/live-classes': {
-        title: 'navigation.liveClasses',
-        subtitle: 'pages.liveClasses.subtitle',
+        title: 'navigation.liveNow',
+        subtitle: 'pages.liveNow.subtitle',
     },
     '/schedule': {
         title: 'navigation.schedule',
@@ -55,6 +55,11 @@ const adminPageTranslations: Record<string, { title: string; subtitle: string }>
     '/courses': {
         title: 'navigation.allCourses',
         subtitle: 'pages.allCourses.subtitle',
+    },
+    // 018 FR-001: Admins keep "Live Classes".
+    '/live-classes': {
+        title: 'navigation.liveClasses',
+        subtitle: 'pages.liveClasses.subtitle',
     },
 }
 

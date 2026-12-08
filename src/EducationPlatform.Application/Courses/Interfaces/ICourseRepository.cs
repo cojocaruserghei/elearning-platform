@@ -34,4 +34,18 @@ public interface ICourseRepository
         int pageNumber,
         int pageSize,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Cover uploads still Scanning whose course was last changed at or before <paramref name="olderThan"/>,
+    /// at most <paramref name="batchSize"/> (019 research R1).
+    /// </summary>
+    Task<IReadOnlyList<PendingCoverUpload>> GetStalePendingCoverUploadsAsync(
+        DateTimeOffset olderThan,
+        int batchSize,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>The course's status and current cover, untracked; null when it doesn't exist (019 research R5).</summary>
+    Task<CourseCoverState?> GetCoverStateAsync(
+        Guid courseId,
+        CancellationToken cancellationToken = default);
 }

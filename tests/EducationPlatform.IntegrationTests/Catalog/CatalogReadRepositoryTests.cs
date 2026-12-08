@@ -1,3 +1,4 @@
+using EducationPlatform.Application.Catalog.Models;
 using EducationPlatform.Domain.Enums;
 using EducationPlatform.Infrastructure.Persistence.Repositories;
 using static EducationPlatform.IntegrationTests.Catalog.CatalogData;
@@ -6,7 +7,8 @@ namespace EducationPlatform.IntegrationTests.Catalog;
 
 /// <summary>
 /// 006 FR-001 to FR-006 against PostgreSQL: the Published-only filter, the next-session rule, the sort
-/// order with undated courses last, paging, and the public schedule.
+/// order with undated courses last, paging, and the public schedule. 020: search by title or teacher, and
+/// the Newest and Oldest orders.
 /// </summary>
 [Collection(PostgresCollection.Name)]
 public sealed class CatalogReadRepositoryTests(PostgresFixture fixture)
@@ -44,7 +46,7 @@ public sealed class CatalogReadRepositoryTests(PostgresFixture fixture)
             await context.SaveChangesAsync();
 
             var repository = new CatalogReadRepository(context);
-            var (items, totalCount) = await repository.GetPageAsync(Now, 1, 20);
+            var (items, totalCount) = await repository.GetPageAsync(Now, CatalogListFilter.None, 1, 20);
 
             Assert.Equal(4, totalCount);
             Assert.Equal(
@@ -94,18 +96,120 @@ public sealed class CatalogReadRepositoryTests(PostgresFixture fixture)
             await context.SaveChangesAsync();
 
             var repository = new CatalogReadRepository(context);
-            var (all, total) = await repository.GetPageAsync(Now, 1, 5);
+            var (all, total) = await repository.GetPageAsync(Now, CatalogListFilter.None, 1, 5);
 
             var paged = new List<Guid>();
             for (var page = 1; page <= 3; page++)
             {
-                var (items, pageTotal) = await repository.GetPageAsync(Now, page, 2);
+                var (items, pageTotal) = await repository.GetPageAsync(Now, CatalogListFilter.None, page, 2);
                 Assert.Equal(5, pageTotal);
                 paged.AddRange(items.Select(item => item.Id));
             }
 
             Assert.Equal(5, total);
             Assert.Equal(all.Select(item => item.Id), paged);
+        }
+        finally
+        {
+            ClearPool(connectionString);
+        }
+    }
+
+    [Fact]
+    public async Task GetPage_Search_MatchesPublishedTitleOrTeacher_IgnoringCaseAndAccents()
+    {
+        var connectionString = await fixture.CreateDatabaseAsync();
+
+        try
+        {
+            await using var context = PostgresFixture.CreateDbContext(connectionString);
+            var stefan = AddTeacher(context, "Ștefan Popescu");
+            var maria = AddTeacher(context, "Maria Ionescu");
+
+            var geometry = AddCourse(context, stefan.Id, "Geometry", CourseStatus.Published, Now);
+            var health = AddCourse(context, maria.Id, "Sănătate publică", CourseStatus.Published, Now);
+            AddCourse(context, stefan.Id, "Stefan's draft", CourseStatus.Draft, Now);
+            AddCourse(context, maria.Id, "Sanatate archive", CourseStatus.Archived, Now);
+            await context.SaveChangesAsync();
+
+            var repository = new CatalogReadRepository(context);
+
+            async Task<Guid[]> Search(string search)
+            {
+                var (items, total) = await repository.GetPageAsync(Now, new CatalogListFilter(search), 1, 20);
+
+                Assert.Equal(items.Count, total);
+                return [.. items.Select(item => item.Id)];
+            }
+
+            // Teacher name, accents and case ignored; Draft and Archived never match.
+            Assert.Equal([geometry.Id], await Search("STEFAN"));
+            Assert.Equal([health.Id], await Search("sanatate"));
+            Assert.Equal([health.Id], await Search("ionescu"));
+            Assert.Empty(await Search("example.test"));
+            Assert.Empty(await Search("draft"));
+        }
+        finally
+        {
+            ClearPool(connectionString);
+        }
+    }
+
+    [Fact]
+    public async Task GetPage_NewestAndOldest_OrderByCreationDateWithStableTies()
+    {
+        var connectionString = await fixture.CreateDatabaseAsync();
+
+        try
+        {
+            await using var context = PostgresFixture.CreateDbContext(connectionString);
+            var teacher = AddTeacher(context);
+
+            var old = AddCourse(context, teacher.Id, "Old", CourseStatus.Published, Now, createdAt: Now.AddDays(-60));
+            var recent = AddCourse(context, teacher.Id, "Recent", CourseStatus.Published, Now, createdAt: Now.AddDays(-30));
+            var tiedA = AddCourse(context, teacher.Id, "Tied A", CourseStatus.Published, Now, createdAt: Now.AddDays(-45));
+            var tiedB = AddCourse(context, teacher.Id, "Tied B", CourseStatus.Published, Now, createdAt: Now.AddDays(-45));
+
+            // The default order puts this one first, by its session.
+            AddSession(context, old.Id, "Soon", Now.AddDays(1));
+            await context.SaveChangesAsync();
+
+            var repository = new CatalogReadRepository(context);
+
+            var (next, _) = await repository.GetPageAsync(Now, CatalogListFilter.None, 1, 20);
+            Assert.Equal(old.Id, next[0].Id);
+
+            async Task<List<Guid>> PageByPage(CatalogSort sort)
+            {
+                var ids = new List<Guid>();
+
+                for (var page = 1; page <= 4; page++)
+                {
+                    var (items, total) = await repository.GetPageAsync(Now, new CatalogListFilter(null, sort), page, 1);
+                    Assert.Equal(4, total);
+                    ids.Add(Assert.Single(items).Id);
+                }
+
+                return ids;
+            }
+
+            var newest = await PageByPage(CatalogSort.Newest);
+            var oldest = await PageByPage(CatalogSort.Oldest);
+
+            Assert.Equal(recent.Id, newest[0]);
+            Assert.Equal(old.Id, newest[3]);
+            Assert.Equal(new[] { tiedA.Id, tiedB.Id }.Order(), newest.Skip(1).Take(2).Order());
+
+            Assert.Equal(old.Id, oldest[0]);
+            Assert.Equal(recent.Id, oldest[3]);
+
+            // The Id tiebreaker is ascending in both orders, so the tied pair keeps its relative order.
+            Assert.Equal(newest.Skip(1).Take(2), oldest.Skip(1).Take(2));
+
+            var (searched, searchedTotal) = await repository.GetPageAsync(
+                Now, new CatalogListFilter("tied", CatalogSort.Oldest), 1, 20);
+            Assert.Equal(2, searchedTotal);
+            Assert.Equal(oldest.Skip(1).Take(2), searched.Select(item => item.Id));
         }
         finally
         {

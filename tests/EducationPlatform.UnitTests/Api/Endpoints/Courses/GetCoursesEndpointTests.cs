@@ -7,6 +7,7 @@ using EducationPlatform.Domain.Enums;
 using FastEndpoints;
 using MediatR;
 using Microsoft.AspNetCore.Http;
+using EducationPlatform.UnitTests.Application.Courses.Covers;
 using Moq;
 
 namespace EducationPlatform.UnitTests.Api.Endpoints.Courses;
@@ -32,7 +33,7 @@ public sealed class GetCoursesEndpointTests
             .ReturnsAsync(new GetCoursesResult(
                 [new CourseListItem(draft, "Ana Popescu"), new CourseListItem(published, null)], 12, 2, 10));
 
-        var endpoint = Factory.Create<GetCoursesEndpoint>(sender.Object);
+        var endpoint = Factory.Create<GetCoursesEndpoint>(sender.Object, CoverTestKit.Urls());
 
         // Act
         await endpoint.HandleAsync(
@@ -86,7 +87,7 @@ public sealed class GetCoursesEndpointTests
             .Setup(x => x.Send(It.IsAny<GetCoursesQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new GetCoursesResult([], 0, 1, 10));
 
-        var endpoint = Factory.Create<GetCoursesEndpoint>(sender.Object);
+        var endpoint = Factory.Create<GetCoursesEndpoint>(sender.Object, CoverTestKit.Urls());
 
         // Act
         await endpoint.HandleAsync(
@@ -112,7 +113,7 @@ public sealed class GetCoursesEndpointTests
             .Setup(x => x.Send(It.IsAny<GetCoursesQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new GetCoursesResult([], 0, 1, 10));
 
-        var endpoint = Factory.Create<GetCoursesEndpoint>(sender.Object);
+        var endpoint = Factory.Create<GetCoursesEndpoint>(sender.Object, CoverTestKit.Urls());
 
         // Act
         await endpoint.HandleAsync(new GetCoursesRequest { Status = " " }, CancellationToken.None);
@@ -124,13 +125,59 @@ public sealed class GetCoursesEndpointTests
     }
 
     [Theory]
+    [InlineData(null, CourseListSort.Newest)]
+    [InlineData(" ", CourseListSort.Newest)]
+    [InlineData("newest", CourseListSort.Newest)]
+    [InlineData("oldest", CourseListSort.Oldest)]
+    [InlineData("OLDEST", CourseListSort.Oldest)]
+    public async Task HandleAsync_SendsTheSort(string? sort, CourseListSort expected)
+    {
+        // Arrange
+        var sender = new Mock<ISender>();
+
+        sender
+            .Setup(x => x.Send(It.IsAny<GetCoursesQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new GetCoursesResult([], 0, 1, 10));
+
+        var endpoint = Factory.Create<GetCoursesEndpoint>(sender.Object, CoverTestKit.Urls());
+
+        // Act
+        await endpoint.HandleAsync(new GetCoursesRequest { Sort = sort }, CancellationToken.None);
+
+        // Assert
+        sender.Verify(x => x.Send(
+            It.Is<GetCoursesQuery>(query => query.Sort == expected),
+            It.IsAny<CancellationToken>()));
+    }
+
+    [Theory]
+    [InlineData("popular")]
+    [InlineData("1")]
+    public async Task HandleAsync_UnknownSort_Returns400WithoutSending(string sort)
+    {
+        // Arrange
+        var sender = new Mock<ISender>();
+        var endpoint = Factory.Create<GetCoursesEndpoint>(sender.Object, CoverTestKit.Urls());
+        endpoint.HttpContext.Response.Body = new MemoryStream();
+
+        // Act
+        await endpoint.HandleAsync(new GetCoursesRequest { Sort = sort }, CancellationToken.None);
+
+        // Assert
+        Assert.Equal(StatusCodes.Status400BadRequest, endpoint.HttpContext.Response.StatusCode);
+        sender.Verify(
+            x => x.Send(It.IsAny<GetCoursesQuery>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Theory]
     [InlineData("Bogus")]
     [InlineData("1")]
     public async Task HandleAsync_UnknownStatus_Returns400WithoutSending(string status)
     {
         // Arrange
         var sender = new Mock<ISender>();
-        var endpoint = Factory.Create<GetCoursesEndpoint>(sender.Object);
+        var endpoint = Factory.Create<GetCoursesEndpoint>(sender.Object, CoverTestKit.Urls());
         endpoint.HttpContext.Response.Body = new MemoryStream();
 
         // Act
@@ -153,7 +200,7 @@ public sealed class GetCoursesEndpointTests
             .Setup(x => x.Send(It.IsAny<GetCoursesQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new GetCoursesResult([], 0, 1, 10));
 
-        var endpoint = Factory.Create<GetCoursesEndpoint>(sender.Object);
+        var endpoint = Factory.Create<GetCoursesEndpoint>(sender.Object, CoverTestKit.Urls());
 
         // Act
         await endpoint.HandleAsync(new GetCoursesRequest(), CancellationToken.None);
@@ -163,5 +210,37 @@ public sealed class GetCoursesEndpointTests
         Assert.NotNull(endpoint.Response);
         Assert.Empty(endpoint.Response.Items);
         Assert.Equal(0, endpoint.Response.TotalPages);
+    }
+
+    // 019 research R6: the course's status picks the public path or a signed link.
+    [Fact]
+    public async Task HandleAsync_MapsCoverUrlsByCourseStatus()
+    {
+        var now = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
+        var draftCover = Guid.NewGuid();
+        var publishedCover = Guid.NewGuid();
+        var draft = CoverTestKit.WithCover(Course.Create("Draft", null, Guid.NewGuid(), now), draftCover);
+        var published = CoverTestKit.WithCover(Course.Create("Published", null, Guid.NewGuid(), now), publishedCover);
+        published.Publish(now);
+        var none = Course.Create("None", null, Guid.NewGuid(), now);
+
+        var sender = new Mock<ISender>();
+        sender
+            .Setup(x => x.Send(It.IsAny<GetCoursesQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new GetCoursesResult(
+                [new CourseListItem(draft, null), new CourseListItem(published, null), new CourseListItem(none, null)],
+                3,
+                1,
+                20));
+
+        var endpoint = Factory.Create<GetCoursesEndpoint>(sender.Object, CoverTestKit.Urls());
+
+        await endpoint.HandleAsync(new GetCoursesRequest(), CancellationToken.None);
+
+        Assert.Collection(
+            endpoint.Response.Items,
+            item => Assert.Equal($"https://storage.test/courses/{draft.Id}/covers/{draftCover}/card.webp", item.CoverUrl),
+            item => Assert.Equal($"/api/public/course-covers/{published.Id}/{publishedCover}/card", item.CoverUrl),
+            item => Assert.Null(item.CoverUrl));
     }
 }

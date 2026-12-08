@@ -3,6 +3,7 @@
     "dashboard": "Panou de control",
     "courses": "Cursurile mele",
     "liveClasses": "Lecții live",
+    "liveNow": "Live acum",
     "schedule": "Program",
     "students": "Studenți",
     "settings": "Setări",
@@ -49,11 +50,14 @@
     "liveClasses": {
       "subtitle": "Participă la sălile de clasă virtuale și lecțiile interactive."
     },
+    "liveNow": {
+      "subtitle": "Lecțiile tale live și ce urmează."
+    },
     "schedule": {
       "subtitle": "Urmărește lecțiile și evenimentele viitoare."
     },
     "students": {
-      "subtitle": "Vizualizează și gestionează informațiile despre studenți."
+      "subtitle": "Toți cei care sunt sau au fost înscriși la cursurile tale."
     },
     "settings": {
       "subtitle": "Gestionează contul și preferințele aplicației."
@@ -177,12 +181,17 @@
     },
     "filters": {
       "search": "Căutare",
-      "searchPlaceholder": "Caută după titlu",
+      "searchPlaceholder": "Caută după titlu sau profesor",
       "status": "Stare",
       "allStatuses": "Toate stările",
       "teacher": "Profesor",
       "allTeachers": "Toți profesorii",
       "teacherSearch": "Caută profesori"
+    },
+    "sort": {
+      "label": "Ordine",
+      "newest": "Cele mai noi întâi",
+      "oldest": "Cele mai vechi întâi"
     },
     "noMatches": "Niciun curs nu corespunde acestor filtre",
     "clearFilters": "Șterge filtrele",
@@ -202,6 +211,20 @@
     "totalCourses_few": "{{count}} cursuri",
     "totalCourses_other": "{{count}} de cursuri",
     "sortNote": "Sortate după următoarea sesiune, cele mai apropiate întâi",
+    "sortNoteNewest": "Cele mai noi cursuri întâi",
+    "sortNoteOldest": "Cele mai vechi cursuri întâi",
+    "filters": {
+      "search": "Căutare",
+      "searchPlaceholder": "Caută după titlu sau profesor",
+      "noMatchTitle": "Niciun curs nu corespunde căutării",
+      "clear": "Șterge căutarea"
+    },
+    "sort": {
+      "label": "Ordine",
+      "next": "Următoarea sesiune",
+      "newest": "Cele mai noi întâi",
+      "oldest": "Cele mai vechi întâi"
+    },
     "pagination": "Paginile catalogului",
     "pageOf": "Pagina {{page}} din {{totalPages}}",
     "teacher": "Profesor",
@@ -925,6 +948,58 @@
       "screenOf": "{{name}} (ecran)"
     }
   },
+  "liveNow": {
+    "title": "Live acum",
+    "subtitle": "Intră într-o lecție live și vezi sesiunile din următoarele 7 zile.",
+    "error": "Sesiunile nu au putut fi încărcate.",
+    "teaching": "Predai",
+    "live": {
+      "title": "Live acum",
+      "empty": "Nicio sesiune nu este live acum",
+      "startedAt": "A început la {{time}}",
+      "join": "Intră"
+    },
+    "upcoming": {
+      "title": "Următoarele 7 zile",
+      "today": "Azi",
+      "tomorrow": "Mâine",
+      "durationHours": "{{hours}} h",
+      "durationMinutes": "{{minutes}} min",
+      "durationHoursMinutes": "{{hours}} h {{minutes}} min",
+      "start": "Pornește",
+      "starting": "Se pornește…",
+      "seeLater": "Vezi sesiunile ulterioare în Program",
+      "empty": "Nicio sesiune în următoarele 7 zile",
+      "openSchedule": "Deschide Programul",
+      "openCourses": "Cursurile mele"
+    }
+  },
+  "students": {
+    "title": "Studenți",
+    "subtitle": "Toți cei care sunt sau au fost înscriși la cursurile tale.",
+    "search": "Caută studenți",
+    "searchPlaceholder": "Caută după nume",
+    "courseFilter": "Curs",
+    "allCourses": "Toate cursurile",
+    "archivedOption": "{{title}} (arhivat)",
+    "statusFilter": "Stare",
+    "statuses": {
+      "all": "Toate stările",
+      "enrolled": "Înscris",
+      "left": "A plecat"
+    },
+    "clearFilters": "Șterge filtrele",
+    "inactive": "Inactiv",
+    "archived": "Arhivat",
+    "since": "Din {{date}}",
+    "removedByYou": "eliminat de tine",
+    "coursesLabel": "Cursuri",
+    "loadError": "Studenții tăi nu au putut fi încărcați.",
+    "empty": "Încă nu ai studenți",
+    "emptyHint": "Studenții apar aici după ce se înscriu la unul dintre cursurile tale.",
+    "openCourses": "Cursurile mele",
+    "noMatch": "Niciun student nu corespunde acestor filtre"
+  },
   "classroom": {
     "states": {
       "connecting": "Conectare la sala de clasă…",
@@ -1045,6 +1120,37 @@
       "removeTitle": "Eliminați participantul?",
       "removeMessage": "{{name}} va părăsi sesiunea și va putea reveni doar dacă îi permiteți.",
       "failed": "Acțiunea nu a reușit. Încercați din nou."
+    }
+  },
+  "courseCover": {
+    "heading": "Imagine de copertă",
+    "choose": "Alege o imagine",
+    "change": "Schimbă imaginea",
+    "remove": "Elimină coperta",
+    "removeConfirmTitle": "Elimini coperta?",
+    "removeConfirmBody": "Cursul va afișa imaginea implicită până când adaugi o copertă nouă.",
+    "removed": "Coperta a fost eliminată.",
+    "frameTitle": "Încadrează coperta",
+    "frameHelp": "Trage imaginea și mărește-o astfel încât partea dorită să umple cadrul.",
+    "zoom": "Mărire",
+    "preview": "Previzualizare card",
+    "save": "Salvează coperta",
+    "cancel": "Anulează",
+    "uploading": "Se încarcă… {{percent}}%",
+    "checking": "Verificăm coperta nouă. Va apărea în curând.",
+    "rejected": "Coperta nouă nu a putut fi folosită. Alege altă imagine.",
+    "dismiss": "Închide",
+    "rules": "JPEG, PNG sau WebP, până la 5 MB și cel puțin 640 × 360 pixeli.",
+    "tooSmall": "Imaginea este prea mică. Folosește una de cel puțin 640 × 360 pixeli.",
+    "tooLarge": "Imaginea depășește 5 MB.",
+    "wrongType": "Folosește o imagine JPEG, PNG sau WebP.",
+    "uploadFailed": "Coperta nu a putut fi salvată. Încearcă din nou.",
+    "placeholderLabel": "Încă nu există copertă",
+    "errors": {
+      "EmptyFile": "Fișierul este gol.",
+      "UnsupportedType": "Folosește o imagine JPEG, PNG sau WebP.",
+      "InvalidCrop": "Cadrul nu se potrivește imaginii. Încadreaz-o din nou.",
+      "PayloadTooLarge": "Imaginea depășește 5 MB."
     }
   }
 }

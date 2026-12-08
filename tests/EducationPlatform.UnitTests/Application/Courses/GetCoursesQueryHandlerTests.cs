@@ -146,20 +146,47 @@ public sealed class GetCoursesQueryHandlerTests
     }
 
     [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
-    public async Task Handle_EmptySearch_IsSentAsNone(string? search)
+    [InlineData(null, "Admin")]
+    [InlineData("", "Admin")]
+    [InlineData("   ", "Admin")]
+    [InlineData("   ", "Teacher")]
+    [InlineData("   ", "Student")]
+    public async Task Handle_EmptySearch_IsSentAsNone(string? search, string role)
     {
         // Arrange
-        SetupAuthenticatedUser(Guid.NewGuid(), "Admin");
-        SetupPage(teacherId: null, visibleToStudentId: null, [], totalCount: 0);
+        var userId = Guid.NewGuid();
+        Guid? expectedTeacherId = role == "Teacher" ? userId : null;
+        Guid? expectedStudentId = role == "Student" ? userId : null;
+
+        SetupAuthenticatedUser(userId, role);
+        SetupPage(expectedTeacherId, expectedStudentId, [], totalCount: 0);
 
         // Act
         await _handler.Handle(new GetCoursesQuery(1, 10, search), CancellationToken.None);
 
         // Assert
-        VerifyPageRequested(teacherId: null, visibleToStudentId: null, CourseListFilter.None);
+        VerifyPageRequested(expectedTeacherId, expectedStudentId, CourseListFilter.None);
+    }
+
+    [Theory]
+    [InlineData(CourseListSort.Newest)]
+    [InlineData(CourseListSort.Oldest)]
+    public async Task Handle_Sort_ReachesTheRepositoryFilter(CourseListSort sort)
+    {
+        // Arrange
+        var studentId = Guid.NewGuid();
+
+        SetupAuthenticatedUser(studentId, "Student");
+        SetupPage(teacherId: null, visibleToStudentId: studentId, [], totalCount: 0);
+
+        // Act
+        await _handler.Handle(new GetCoursesQuery(1, 10, "alg", Sort: sort), CancellationToken.None);
+
+        // Assert
+        VerifyPageRequested(
+            teacherId: null,
+            visibleToStudentId: studentId,
+            new CourseListFilter("alg", null, null, sort));
     }
 
     [Theory]

@@ -4,6 +4,7 @@ import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { MarkdownContent } from '../components/ui/MarkdownContent'
 import { PageContainer } from '../components/ui/PageContainer'
+import { CourseCover } from '../features/course-covers/components/CourseCover'
 import { ApiError } from '../lib/api-client'
 import { CatalogEnrollButton } from '../features/catalog/components/CatalogEnrollButton'
 import { CatalogRequestError } from '../features/catalog/components/CatalogRequestError'
@@ -80,6 +81,9 @@ export function CatalogCoursePage() {
         <PageContainer>
             {backLink}
             {banner}
+
+            {/* 019 FR-009: the banner above the title. */}
+            <CourseCover url={course.coverBannerUrl} title={course.title} size="banner" className="max-h-72 rounded-xl" />
 
             <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
                 <div>

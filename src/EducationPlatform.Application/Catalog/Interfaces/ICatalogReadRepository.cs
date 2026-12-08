@@ -1,4 +1,5 @@
 using EducationPlatform.Application.Catalog.DTO;
+using EducationPlatform.Application.Catalog.Models;
 
 namespace EducationPlatform.Application.Catalog.Interfaces;
 
@@ -10,10 +11,12 @@ namespace EducationPlatform.Application.Catalog.Interfaces;
 public interface ICatalogReadRepository
 {
     /// <summary>
-    /// One page of Published courses, sorted by next session (undated last), then title, then ID (FR-004).
+    /// One page of Published courses that match <paramref name="filter"/>'s search, in its order: by next
+    /// session (undated last), then title, then ID (FR-004), or by creation date then ID (020).
     /// </summary>
     Task<(IReadOnlyList<CatalogCourseRow> Items, int TotalCount)> GetPageAsync(
         DateTimeOffset now,
+        CatalogListFilter filter,
         int pageNumber,
         int pageSize,
         CancellationToken cancellationToken = default);

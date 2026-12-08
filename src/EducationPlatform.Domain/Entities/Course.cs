@@ -24,6 +24,29 @@ public sealed class Course
 
     public DateTimeOffset UpdatedAt { get; private set; }
 
+    /// <summary>The accepted cover upload's ID; null shows the placeholder (019 data-model.md).</summary>
+    public Guid? CoverId { get; private set; }
+
+    /// <summary>The cover upload being scanned, if any. A newer upload replaces it.</summary>
+    public Guid? PendingCoverUploadId { get; private set; }
+
+    public CourseCoverUploadStatus? CoverUploadStatus { get; private set; }
+
+    // The pending crop area is stored as four columns (019 data-model.md).
+    private int? _pendingCoverCropX;
+    private int? _pendingCoverCropY;
+    private int? _pendingCoverCropWidth;
+    private int? _pendingCoverCropHeight;
+
+    /// <summary>The crop area of the pending upload.</summary>
+    public CoverCropArea? PendingCoverCrop =>
+        _pendingCoverCropX is { } x &&
+        _pendingCoverCropY is { } y &&
+        _pendingCoverCropWidth is { } width &&
+        _pendingCoverCropHeight is { } height
+            ? CoverCropArea.Create(x, y, width, height)
+            : null;
+
     public IReadOnlyCollection<CourseSession> Sessions => _sessions.AsReadOnly();
 
     public static Course Create(
@@ -143,6 +166,95 @@ public sealed class Course
             throw new InvalidOperationException(
                 "Only draft courses can be deleted.");
         }
+    }
+
+    /// <summary>
+    /// Starts a cover upload: it becomes the pending one, Scanning. Allowed in every status (019 research
+    /// R8). Returns the pending upload it replaced, whose original must be deleted.
+    /// </summary>
+    public Guid? StartCoverUpload(Guid uploadId, CoverCropArea crop, DateTimeOffset updatedAt)
+    {
+        if (uploadId == Guid.Empty)
+        {
+            throw new ArgumentException("A cover upload needs an ID.", nameof(uploadId));
+        }
+
+        ArgumentNullException.ThrowIfNull(crop);
+
+        var replaced = PendingCoverUploadId;
+        PendingCoverUploadId = uploadId;
+        SetPendingCrop(crop);
+        CoverUploadStatus = CourseCoverUploadStatus.Scanning;
+        UpdatedAt = updatedAt;
+        return replaced;
+    }
+
+    /// <summary>
+    /// Makes the pending upload the cover. Returns false and changes nothing when
+    /// <paramref name="uploadId"/> is not the pending upload; otherwise gives the cover it replaced.
+    /// </summary>
+    public bool CompleteCoverUpload(Guid uploadId, DateTimeOffset updatedAt, out Guid? previousCoverId)
+    {
+        previousCoverId = null;
+        if (uploadId == Guid.Empty || PendingCoverUploadId != uploadId)
+        {
+            return false;
+        }
+
+        previousCoverId = CoverId;
+        CoverId = uploadId;
+        ClearPending();
+        CoverUploadStatus = null;
+        UpdatedAt = updatedAt;
+        return true;
+    }
+
+    /// <summary>
+    /// Refuses the pending upload: the cover stays and the status becomes Rejected until the next upload or
+    /// remove. Returns false and changes nothing when <paramref name="uploadId"/> is not the pending upload.
+    /// </summary>
+    public bool RejectCoverUpload(Guid uploadId, DateTimeOffset updatedAt)
+    {
+        if (uploadId == Guid.Empty || PendingCoverUploadId != uploadId)
+        {
+            return false;
+        }
+
+        ClearPending();
+        CoverUploadStatus = CourseCoverUploadStatus.Rejected;
+        UpdatedAt = updatedAt;
+        return true;
+    }
+
+    /// <summary>
+    /// Clears the cover, any pending upload and the status. Returns what was removed, so their files can be
+    /// deleted (019 research R9).
+    /// </summary>
+    public (Guid? CoverId, Guid? PendingUploadId) RemoveCover(DateTimeOffset updatedAt)
+    {
+        var removed = (CoverId, PendingCoverUploadId);
+        CoverId = null;
+        ClearPending();
+        CoverUploadStatus = null;
+        UpdatedAt = updatedAt;
+        return removed;
+    }
+
+    private void SetPendingCrop(CoverCropArea crop)
+    {
+        _pendingCoverCropX = crop.X;
+        _pendingCoverCropY = crop.Y;
+        _pendingCoverCropWidth = crop.Width;
+        _pendingCoverCropHeight = crop.Height;
+    }
+
+    private void ClearPending()
+    {
+        PendingCoverUploadId = null;
+        _pendingCoverCropX = null;
+        _pendingCoverCropY = null;
+        _pendingCoverCropWidth = null;
+        _pendingCoverCropHeight = null;
     }
 
     private void EnsureNotArchived()

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
 
 import { PageContainer } from '../components/ui/PageContainer'
+import { CourseCover } from '../features/course-covers/components/CourseCover'
 import { CourseManagementView } from '../features/courses/components/CourseManagementView'
 import { CourseStudentView } from '../features/courses/components/CourseStudentView'
 import { canManageCourse } from '../features/courses/course-actions'
@@ -64,6 +65,13 @@ export function CoursePage() {
 
     return (
         <PageContainer>
+            {/* 019 FR-009: the banner above the header. */}
+            <CourseCover
+                url={course.coverBannerUrl}
+                title={course.title}
+                size="banner"
+                className="mb-6 max-h-72 rounded-xl"
+            />
             {canManageCourse(course, viewerState.viewer)
                 ? <CourseManagementView course={course} viewer={viewerState.viewer} />
                 : <CourseStudentView course={course} />}

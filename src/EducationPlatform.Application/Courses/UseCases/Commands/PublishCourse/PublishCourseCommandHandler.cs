@@ -1,3 +1,4 @@
+using EducationPlatform.Application.Common.Exceptions;
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Domain.Enums;
@@ -12,7 +13,30 @@ public sealed class PublishCourseCommandHandler(
     TimeProvider timeProvider)
     : IRequestHandler<PublishCourseCommand, PublishCourseResult>
 {
+    private const int Attempts = 2;
+
+    /// <summary>
+    /// Runs the change, and once more after re-reading the course when a concurrent write (for example a
+    /// finishing cover job) changed it first (019 research R7).
+    /// </summary>
     public async Task<PublishCourseResult> Handle(
+        PublishCourseCommand request,
+        CancellationToken cancellationToken)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await HandleOnceAsync(request, cancellationToken);
+            }
+            catch (ConcurrencyConflictException) when (attempt < Attempts)
+            {
+                unitOfWork.DiscardChanges();
+            }
+        }
+    }
+
+    private async Task<PublishCourseResult> HandleOnceAsync(
         PublishCourseCommand request,
         CancellationToken cancellationToken)
     {

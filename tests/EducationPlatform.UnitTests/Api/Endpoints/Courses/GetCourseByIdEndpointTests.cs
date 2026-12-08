@@ -5,6 +5,7 @@ using EducationPlatform.Domain.Entities;
 using FastEndpoints;
 using MediatR;
 using Microsoft.AspNetCore.Http;
+using EducationPlatform.UnitTests.Application.Courses.Covers;
 using Moq;
 
 namespace EducationPlatform.UnitTests.Api.Endpoints.Courses;
@@ -27,7 +28,10 @@ public sealed class GetCourseByIdEndpointTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(course);
 
-        var endpoint = Factory.Create<GetCourseByIdEndpoint>(sender.Object);
+        var endpoint = Factory.Create<GetCourseByIdEndpoint>(
+            sender.Object,
+            CoverTestKit.Urls(),
+            CoverTestKit.User(Guid.NewGuid(), "Admin").Object);
 
         // Act
         await endpoint.HandleAsync(
@@ -56,7 +60,10 @@ public sealed class GetCourseByIdEndpointTests
             .Setup(x => x.Send(It.IsAny<GetCourseByIdQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((Course?)null);
 
-        var endpoint = Factory.Create<GetCourseByIdEndpoint>(sender.Object);
+        var endpoint = Factory.Create<GetCourseByIdEndpoint>(
+            sender.Object,
+            CoverTestKit.Urls(),
+            CoverTestKit.User(Guid.NewGuid(), "Admin").Object);
 
         // Act
         await endpoint.HandleAsync(
@@ -65,5 +72,58 @@ public sealed class GetCourseByIdEndpointTests
 
         // Assert
         Assert.Equal(StatusCodes.Status404NotFound, endpoint.HttpContext.Response.StatusCode);
+    }
+
+    // 019 contracts: cover URLs for everyone who sees the course; the upload status only for managers.
+    [Theory]
+    [InlineData("Admin", true)]
+    [InlineData("Student", false)]
+    public async Task HandleAsync_MapsTheCover_AndShowsTheUploadStatusToManagersOnly(string role, bool seesStatus)
+    {
+        var now = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
+        var coverId = Guid.NewGuid();
+        var course = CoverTestKit.WithCover(Course.Create("Algebra", null, Guid.NewGuid(), now), coverId);
+        course.Publish(now);
+        course.StartCoverUpload(Guid.NewGuid(), CoverTestKit.Crop, now);
+
+        var sender = new Mock<ISender>();
+        sender
+            .Setup(x => x.Send(It.IsAny<GetCourseByIdQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(course);
+
+        var endpoint = Factory.Create<GetCourseByIdEndpoint>(
+            sender.Object,
+            CoverTestKit.Urls(),
+            CoverTestKit.User(Guid.NewGuid(), role).Object);
+
+        await endpoint.HandleAsync(new GetCourseByIdRequest { Id = course.Id }, CancellationToken.None);
+
+        Assert.Equal($"/api/public/course-covers/{course.Id}/{coverId}/card", endpoint.Response.CoverUrl);
+        Assert.Equal($"/api/public/course-covers/{course.Id}/{coverId}/banner", endpoint.Response.CoverBannerUrl);
+        Assert.Equal(seesStatus ? "Scanning" : null, endpoint.Response.CoverUploadStatus);
+    }
+
+    [Fact]
+    public async Task HandleAsync_DraftCover_IsASignedLink()
+    {
+        var now = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
+        var teacherId = Guid.NewGuid();
+        var coverId = Guid.NewGuid();
+        var course = CoverTestKit.WithCover(Course.Create("Algebra", null, teacherId, now), coverId);
+
+        var sender = new Mock<ISender>();
+        sender
+            .Setup(x => x.Send(It.IsAny<GetCourseByIdQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(course);
+
+        var endpoint = Factory.Create<GetCourseByIdEndpoint>(
+            sender.Object,
+            CoverTestKit.Urls(),
+            CoverTestKit.User(teacherId, "Teacher").Object);
+
+        await endpoint.HandleAsync(new GetCourseByIdRequest { Id = course.Id }, CancellationToken.None);
+
+        Assert.Equal($"https://storage.test/courses/{course.Id}/covers/{coverId}/card.webp", endpoint.Response.CoverUrl);
+        Assert.Null(endpoint.Response.CoverUploadStatus);
     }
 }

@@ -2,6 +2,7 @@ import { CalendarDays, UserRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
+import { CourseCover } from '../../course-covers/components/CourseCover'
 import { formatSessionTime } from '../format'
 import type { CatalogCourseItem } from '../types'
 
@@ -13,7 +14,13 @@ export function CatalogCourseCard({ course }: CatalogCourseCardProps) {
     const { t, i18n } = useTranslation()
 
     return (
-        <article className="relative flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition focus-within:ring-2 focus-within:ring-indigo-500 hover:border-indigo-300 hover:shadow-md">
+        <article className="relative flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition focus-within:ring-2 focus-within:ring-indigo-500 hover:border-indigo-300 hover:shadow-md">
+            {/* 019 FR-009: the cover, edge to edge above the title; the title link stays the card's name. */}
+            {/* The wrapper bleeds past the card's padding; a block with negative margins grows to fill it. */}
+            <div className="-mx-5 -mt-5 mb-4">
+                <CourseCover url={course.coverUrl} title={course.title} />
+            </div>
+
             <h3 className="font-semibold text-slate-900">
                 <Link
                     to={`/catalog/${course.id}`}

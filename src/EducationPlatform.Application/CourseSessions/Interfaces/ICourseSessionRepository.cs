@@ -77,4 +77,17 @@ public interface ICourseSessionRepository
         bool includeEnrolled,
         CourseSessionRange range,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The user's live sessions (Live, with an Open classroom; by when it opened) and upcoming sessions
+    /// (Scheduled, ending after <paramref name="now"/> and starting before <paramref name="until"/>; by start),
+    /// on courses the user teaches or is actively enrolled in, each once (018 research R1–R2).
+    /// </summary>
+    Task<(IReadOnlyList<LiveNowSession> Live, IReadOnlyList<LiveNowSession> Upcoming)> GetLiveNowForUserAsync(
+        Guid userId,
+        bool includeTaught,
+        bool includeEnrolled,
+        DateTimeOffset now,
+        DateTimeOffset until,
+        CancellationToken cancellationToken = default);
 }

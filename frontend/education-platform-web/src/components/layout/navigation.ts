@@ -58,10 +58,12 @@ export const navigationItems: NavigationItem[] = [
         roles: ['Student'],
     },
     {
-        labelKey: 'navigation.liveClasses',
+        labelKey: 'navigation.liveNow',
         path: '/live-classes',
         icon: Video,
         roles: ['Admin', 'Teacher', 'Student'],
+        // 018 FR-001: "Live Now" for Teachers and Students; Admins keep their 016 "Live Classes" page.
+        labelKeyByRole: { Admin: 'navigation.liveClasses' },
     },
     {
         labelKey: 'navigation.schedule',

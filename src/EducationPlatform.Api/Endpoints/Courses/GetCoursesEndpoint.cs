@@ -1,4 +1,7 @@
 using EducationPlatform.Api.Endpoints.Courses.DTO;
+using EducationPlatform.Application.Common.Storage;
+using EducationPlatform.Application.Courses.Covers;
+using EducationPlatform.Application.Courses.Models;
 using EducationPlatform.Application.Courses.UseCases.Queries.GetCourses;
 using EducationPlatform.Domain.Enums;
 using FastEndpoints;
@@ -6,7 +9,7 @@ using MediatR;
 
 namespace EducationPlatform.Api.Endpoints.Courses;
 
-public sealed class GetCoursesEndpoint(ISender sender)
+public sealed class GetCoursesEndpoint(ISender sender, CourseCoverUrls coverUrls)
     : Endpoint<GetCoursesRequest, GetCoursesResponse>
 {
     public override void Configure()
@@ -20,6 +23,7 @@ public sealed class GetCoursesEndpoint(ISender sender)
         CancellationToken ct)
     {
         var status = ParseStatus(request.Status);
+        var sort = ParseSort(request.Sort);
 
         if (ValidationFailed)
         {
@@ -33,7 +37,8 @@ public sealed class GetCoursesEndpoint(ISender sender)
                 request.PageSize,
                 request.Search,
                 status,
-                request.TeacherId),
+                request.TeacherId,
+                sort),
             ct);
 
         var response = new GetCoursesResponse(
@@ -45,7 +50,12 @@ public sealed class GetCoursesEndpoint(ISender sender)
                 item.TeacherDisplayName,
                 item.Course.Status.ToString(),
                 item.Course.CreatedAt,
-                item.Course.UpdatedAt)).ToList(),
+                item.Course.UpdatedAt,
+                coverUrls.For(
+                    item.Course.Id,
+                    item.Course.CoverId,
+                    item.Course.Status,
+                    CourseCoverSize.Card))).ToList(),
             result.TotalCount,
             result.PageNumber,
             result.PageSize,
@@ -73,5 +83,28 @@ public sealed class GetCoursesEndpoint(ISender sender)
 
         AddError(r => r.Status!, $"'{value}' is not a course status.");
         return null;
+    }
+
+    /// <summary>
+    /// "newest" or "oldest", case ignored; missing means newest. Anything else is a validation error
+    /// (020 contracts/courses-list-api.md).
+    /// </summary>
+    private CourseListSort ParseSort(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return CourseListSort.Newest;
+        }
+
+        switch (value.Trim().ToLowerInvariant())
+        {
+            case "newest":
+                return CourseListSort.Newest;
+            case "oldest":
+                return CourseListSort.Oldest;
+            default:
+                AddError(r => r.Sort!, $"'{value}' is not a course order.");
+                return CourseListSort.Newest;
+        }
     }
 }

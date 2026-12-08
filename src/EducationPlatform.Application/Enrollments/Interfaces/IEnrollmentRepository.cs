@@ -36,6 +36,16 @@ public interface IEnrollmentRepository
         Guid courseId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// 018 US4: one page of distinct students who are or were enrolled in the teacher's courses, with
+    /// their enrollments in those courses, plus the teacher's courses that have any enrollment.
+    /// </summary>
+    Task<(IReadOnlyList<TeacherStudent> Items, int TotalCount, IReadOnlyList<TeacherCourseOption> CourseOptions)>
+        GetTeacherStudentsPageAsync(
+            Guid teacherId,
+            TeacherStudentFilter filter,
+            CancellationToken cancellationToken = default);
+
     Task AddAsync(
         Enrollment enrollment,
         CancellationToken cancellationToken = default);

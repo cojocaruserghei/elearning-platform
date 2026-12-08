@@ -1,5 +1,6 @@
 using EducationPlatform.Application.Catalog.DTO;
 using EducationPlatform.Application.Catalog.Interfaces;
+using EducationPlatform.Application.Catalog.Models;
 using EducationPlatform.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,20 +17,49 @@ public sealed class CatalogReadRepository(
 {
     public async Task<(IReadOnlyList<CatalogCourseRow> Items, int TotalCount)> GetPageAsync(
         DateTimeOffset now,
+        CatalogListFilter filter,
         int pageNumber,
         int pageSize,
         CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(filter);
+
         var rows = PublishedCourses(now);
+
+        // 020 research R1/R2: the title or the teacher's display name, ignoring letter case and accents,
+        // within the Published courses and before counting.
+        if (!string.IsNullOrWhiteSpace(filter.Search))
+        {
+            var pattern = TextSearch.Pattern(filter.Search);
+
+            rows = rows.Where(row =>
+                EF.Functions.ILike(
+                    EF.Functions.Unaccent(row.Title),
+                    EF.Functions.Unaccent(pattern),
+                    LikePatterns.EscapeCharacter) ||
+                EF.Functions.ILike(
+                    EF.Functions.Unaccent(row.TeacherDisplayName),
+                    EF.Functions.Unaccent(pattern),
+                    LikePatterns.EscapeCharacter));
+        }
 
         var totalCount = await rows.CountAsync(cancellationToken);
 
-        // FR-004: soonest first, undated courses last, then title, then ID so pages stay stable.
-        var items = await rows
-            .OrderBy(row => row.NextSessionStartsAt == null)
-            .ThenBy(row => row.NextSessionStartsAt)
-            .ThenBy(row => row.Title)
-            .ThenBy(row => row.Id)
+        var ordered = filter.Sort switch
+        {
+            // 020 research R4: the creation date, then the ID so pages stay stable.
+            CatalogSort.Newest => rows.OrderByDescending(row => row.CreatedAt).ThenBy(row => row.Id),
+            CatalogSort.Oldest => rows.OrderBy(row => row.CreatedAt).ThenBy(row => row.Id),
+
+            // FR-004: soonest first, undated courses last, then title, then ID so pages stay stable.
+            _ => rows
+                .OrderBy(row => row.NextSessionStartsAt == null)
+                .ThenBy(row => row.NextSessionStartsAt)
+                .ThenBy(row => row.Title)
+                .ThenBy(row => row.Id)
+        };
+
+        var items = await ordered
             .Skip((pageNumber - 1) * pageSize)
             .Take(pageSize)
             .Select(row => new CatalogCourseRow(
@@ -38,7 +68,8 @@ public sealed class CatalogReadRepository(
                 row.Description,
                 row.TeacherDisplayName,
                 row.NextSessionStartsAt,
-                row.UpcomingSessionCount))
+                row.UpcomingSessionCount,
+                row.CoverId))
             .ToListAsync(cancellationToken);
 
         return (items, totalCount);
@@ -80,7 +111,8 @@ public sealed class CatalogReadRepository(
             course.Description,
             course.TeacherDisplayName,
             course.NextSessionStartsAt,
-            sessions);
+            sessions,
+            course.CoverId);
     }
 
     private IQueryable<PublishedCourseRow> PublishedCourses(DateTimeOffset now) =>
@@ -92,6 +124,8 @@ public sealed class CatalogReadRepository(
             Id = course.Id,
             Title = course.Title,
             Description = course.Description,
+            CoverId = course.CoverId,
+            CreatedAt = course.CreatedAt,
             TeacherDisplayName = teacher.DisplayName,
             NextSessionStartsAt = dbContext.CourseSessions
                 .Where(session =>
@@ -117,6 +151,10 @@ public sealed class CatalogReadRepository(
         public string Title { get; init; } = string.Empty;
 
         public string? Description { get; init; }
+
+        public Guid? CoverId { get; init; }
+
+        public DateTimeOffset CreatedAt { get; init; }
 
         public string TeacherDisplayName { get; init; } = string.Empty;
 

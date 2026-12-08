@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using EducationPlatform.Api.Endpoints.Catalog;
 using EducationPlatform.Api.Endpoints.Catalog.DTO;
 using EducationPlatform.Application.Catalog.DTO;
+using EducationPlatform.Application.Catalog.Models;
 using EducationPlatform.Application.Catalog.UseCases.Queries.GetCatalogCourse;
 using EducationPlatform.Application.Catalog.UseCases.Queries.GetCatalogCourses;
 using EducationPlatform.Domain.Enums;
@@ -23,10 +24,10 @@ public sealed class CatalogEndpointsTests
         ["items", "totalCount", "pageNumber", "pageSize", "totalPages"];
 
     private static readonly string[] ListItemProperties =
-        ["id", "title", "excerpt", "teacherDisplayName", "nextSessionStartsAt", "upcomingSessionCount"];
+        ["id", "title", "excerpt", "teacherDisplayName", "nextSessionStartsAt", "upcomingSessionCount", "coverUrl"];
 
     private static readonly string[] DetailsProperties =
-        ["id", "title", "description", "teacherDisplayName", "nextSessionStartsAt", "sessions"];
+        ["id", "title", "description", "teacherDisplayName", "nextSessionStartsAt", "sessions", "coverUrl", "coverBannerUrl"];
 
     private static readonly string[] SessionProperties =
         ["id", "title", "startsAt", "endsAt", "status"];
@@ -55,8 +56,44 @@ public sealed class CatalogEndpointsTests
         Assert.Equal(2, response.TotalPages);
         Assert.Collection(
             response.Items,
-            item => Assert.Equal(new CatalogCourseItemResponse(dated.Id, "Algebra", "Learn fast", "Maria", Now.AddDays(1), 2), item),
-            item => Assert.Equal(new CatalogCourseItemResponse(undated.Id, "Art", null, "Ion", null, 0), item));
+            item => Assert.Equal(new CatalogCourseItemResponse(dated.Id, "Algebra", "Learn fast", "Maria", Now.AddDays(1), 2, null), item),
+            item => Assert.Equal(new CatalogCourseItemResponse(undated.Id, "Art", null, "Ion", null, 0, null), item));
+    }
+
+    [Theory]
+    [InlineData(null, CatalogSort.NextSession)]
+    [InlineData("next", CatalogSort.NextSession)]
+    [InlineData("newest", CatalogSort.Newest)]
+    [InlineData("OLDEST", CatalogSort.Oldest)]
+    public async Task List_SendsTheSearchAndTheSort(string? sort, CatalogSort expected)
+    {
+        sender
+            .Setup(x => x.Send(It.IsAny<GetCatalogCoursesQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new GetCatalogCoursesResult(new CatalogCoursePage([], 0, 1, 20)));
+
+        var endpoint = Factory.Create<GetCatalogCoursesEndpoint>(sender.Object);
+
+        await endpoint.HandleAsync(new GetCatalogCoursesRequest { Search = "popescu", Sort = sort }, CancellationToken.None);
+
+        sender.Verify(x => x.Send(
+            new GetCatalogCoursesQuery(1, 20, "popescu", expected),
+            It.IsAny<CancellationToken>()));
+    }
+
+    [Theory]
+    [InlineData("popular")]
+    [InlineData("1")]
+    public async Task List_UnknownSort_Returns400WithoutSending(string sort)
+    {
+        var endpoint = Factory.Create<GetCatalogCoursesEndpoint>(sender.Object);
+        endpoint.HttpContext.Response.Body = new MemoryStream();
+
+        await endpoint.HandleAsync(new GetCatalogCoursesRequest { Sort = sort }, CancellationToken.None);
+
+        Assert.Equal(StatusCodes.Status400BadRequest, endpoint.HttpContext.Response.StatusCode);
+        sender.Verify(
+            x => x.Send(It.IsAny<GetCatalogCoursesQuery>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Fact]
@@ -156,6 +193,25 @@ public sealed class CatalogEndpointsTests
 
         AssertProperties(DetailsProperties, json);
         AssertProperties(SessionProperties, json["sessions"]![0]!.AsObject());
+    }
+
+    // 019 research R5: catalog courses are Published, so a cover is always the public, cacheable path.
+    [Fact]
+    public void Covers_AreThePublicPath_AndNullWithoutACover()
+    {
+        var courseId = Guid.NewGuid();
+        var coverId = Guid.NewGuid();
+
+        var item = CatalogCourseItemResponse.From(
+            new CatalogCourseSummary(courseId, "Algebra", null, "Maria", null, 0, coverId));
+        var details = CatalogCourseDetailsResponse.From(
+            new CatalogCourseDetails(courseId, "Algebra", null, "Maria", null, [], coverId));
+        var none = CatalogCourseItemResponse.From(new CatalogCourseSummary(courseId, "Algebra", null, "Maria", null, 0));
+
+        Assert.Equal($"/api/public/course-covers/{courseId}/{coverId}/card", item.CoverUrl);
+        Assert.Equal($"/api/public/course-covers/{courseId}/{coverId}/card", details.CoverUrl);
+        Assert.Equal($"/api/public/course-covers/{courseId}/{coverId}/banner", details.CoverBannerUrl);
+        Assert.Null(none.CoverUrl);
     }
 
     private static void AssertProperties(string[] expected, JsonObject json) =>

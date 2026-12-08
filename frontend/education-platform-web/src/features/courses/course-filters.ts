@@ -1,9 +1,14 @@
-import type { CourseStatus, GetCoursesParams } from './types'
+import type { CourseListSort, CourseStatus, GetCoursesParams } from './types'
 
-// 016 contracts/admin-ui.md "Courses page": the Admin's filters live in the address,
-// e.g. /courses?search=alg&status=Draft&teacherId=<id>&page=2.
+// 016 contracts/admin-ui.md "Courses page": the filters live in the address,
+// e.g. /courses?search=alg&sort=oldest&status=Draft&teacherId=<id>&page=2.
+// 020: every role gets the search and the order; status and teacher stay Admin-only.
 
 export const COURSE_STATUSES: CourseStatus[] = ['Draft', 'Published', 'Archived']
+
+export const COURSE_SORTS: CourseListSort[] = ['newest', 'oldest']
+
+export const DEFAULT_COURSE_SORT: CourseListSort = 'newest'
 
 export const COURSE_SEARCH_MAX_LENGTH = 200
 
@@ -11,12 +16,19 @@ export interface CourseFilters {
     search: string
     status: CourseStatus | null
     teacherId: string | null
+    sort: CourseListSort
 }
 
 export const EMPTY_COURSE_FILTERS: CourseFilters = {
     search: '',
     status: null,
     teacherId: null,
+    sort: DEFAULT_COURSE_SORT,
+}
+
+/** Clear filters: the search, status and teacher go, the order stays (020 contracts/ui.md). */
+export function clearCourseFilters(filters: CourseFilters): CourseFilters {
+    return { ...EMPTY_COURSE_FILTERS, sort: filters.sort }
 }
 
 const GUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -24,6 +36,10 @@ const EMPTY_GUID = '00000000-0000-0000-0000-000000000000'
 
 function readStatus(value: string | null): CourseStatus | null {
     return COURSE_STATUSES.find(status => status === value) ?? null
+}
+
+function readSort(value: string | null): CourseListSort {
+    return COURSE_SORTS.find(sort => sort === value) ?? DEFAULT_COURSE_SORT
 }
 
 function readTeacherId(value: string | null): string | null {
@@ -43,12 +59,13 @@ export function readCourseFilters(searchParams: URLSearchParams): { filters: Cou
             search: (searchParams.get('search') ?? '').slice(0, COURSE_SEARCH_MAX_LENGTH),
             status: readStatus(searchParams.get('status')),
             teacherId: readTeacherId(searchParams.get('teacherId')),
+            sort: readSort(searchParams.get('sort')),
         },
         page: readPage(searchParams.get('page')),
     }
 }
 
-/** Writes the filters and page to the address; empty values and page 1 are left out. */
+/** Writes the filters and page to the address; empty values, the default order and page 1 are left out. */
 export function writeCourseFilters(filters: CourseFilters, page = 1): URLSearchParams {
     const searchParams = new URLSearchParams()
     const search = filters.search.trim()
@@ -65,6 +82,10 @@ export function writeCourseFilters(filters: CourseFilters, page = 1): URLSearchP
         searchParams.set('teacherId', filters.teacherId)
     }
 
+    if (filters.sort !== DEFAULT_COURSE_SORT) {
+        searchParams.set('sort', filters.sort)
+    }
+
     if (page > 1) {
         searchParams.set('page', String(page))
     }
@@ -72,14 +93,23 @@ export function writeCourseFilters(filters: CourseFilters, page = 1): URLSearchP
     return searchParams
 }
 
+/** Whether anything narrows the list. The order doesn't. */
 export function hasCourseFilters(filters: CourseFilters): boolean {
     return Boolean(filters.search.trim() || filters.status || filters.teacherId)
 }
 
-export function toCourseListParams(filters: CourseFilters): Pick<GetCoursesParams, 'search' | 'status' | 'teacherId'> {
+/**
+ * The list request for these filters. Status and teacher apply to Admins only; for other roles they are
+ * left out even when the address has them (020 spec "Roles & Access").
+ */
+export function toCourseListParams(
+    filters: CourseFilters,
+    isAdmin: boolean,
+): Pick<GetCoursesParams, 'search' | 'status' | 'teacherId' | 'sort'> {
     return {
         search: filters.search.trim() || undefined,
-        status: filters.status ?? undefined,
-        teacherId: filters.teacherId ?? undefined,
+        status: isAdmin ? filters.status ?? undefined : undefined,
+        teacherId: isAdmin ? filters.teacherId ?? undefined : undefined,
+        sort: filters.sort === DEFAULT_COURSE_SORT ? undefined : filters.sort,
     }
 }

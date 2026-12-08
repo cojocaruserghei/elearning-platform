@@ -29,9 +29,10 @@ internal static class CatalogData
         string title,
         CourseStatus status,
         DateTimeOffset now,
-        string? description = null)
+        string? description = null,
+        DateTimeOffset? createdAt = null)
     {
-        var course = Course.Create(title, description, teacherId, now.AddDays(-30));
+        var course = Course.Create(title, description, teacherId, createdAt ?? now.AddDays(-30));
 
         if (status is CourseStatus.Published or CourseStatus.Archived)
         {

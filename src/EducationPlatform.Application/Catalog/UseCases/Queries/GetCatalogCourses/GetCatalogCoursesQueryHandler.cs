@@ -1,5 +1,6 @@
 using EducationPlatform.Application.Catalog.DTO;
 using EducationPlatform.Application.Catalog.Interfaces;
+using EducationPlatform.Application.Catalog.Models;
 using MediatR;
 
 namespace EducationPlatform.Application.Catalog.UseCases.Queries.GetCatalogCourses;
@@ -13,8 +14,14 @@ public sealed class GetCatalogCoursesQueryHandler(
         GetCatalogCoursesQuery request,
         CancellationToken cancellationToken)
     {
+        // 020: an empty search means none.
+        var filter = new CatalogListFilter(
+            string.IsNullOrWhiteSpace(request.Search) ? null : request.Search.Trim(),
+            request.Sort);
+
         var (rows, totalCount) = await catalogReadRepository.GetPageAsync(
             timeProvider.GetUtcNow(),
+            filter,
             request.PageNumber,
             request.PageSize,
             cancellationToken);
@@ -26,7 +33,8 @@ public sealed class GetCatalogCoursesQueryHandler(
                 MarkdownExcerpt.From(row.Description),
                 row.TeacherDisplayName,
                 row.NextSessionStartsAt,
-                row.UpcomingSessionCount))
+                row.UpcomingSessionCount,
+                row.CoverId))
             .ToList();
 
         return new GetCatalogCoursesResult(

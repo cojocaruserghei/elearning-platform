@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { Trash2 } from 'lucide-react'
 
 import { StatusBadge } from '../../../components/ui/StatusBadge'
+import { CourseCover } from '../../course-covers/components/CourseCover'
 import { getCourseActions, type CourseViewer } from '../course-actions'
 import type { Course } from '../types'
 import { DeleteCourseDialog } from './DeleteCourseDialog'
@@ -20,7 +21,13 @@ export function CourseCard({ course, viewer }: CourseCardProps) {
     const canDelete = viewer !== null && getCourseActions(course, viewer).includes('delete')
 
     return (
-        <article className="relative flex flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-300 hover:shadow-md">
+        <article className="relative flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-300 hover:shadow-md">
+            {/* 019 FR-009: the cover, edge to edge above the title; the title link stays the card's name. */}
+            {/* The wrapper bleeds past the card's padding; a block with negative margins grows to fill it. */}
+            <div className="-mx-5 -mt-5 mb-4">
+                <CourseCover url={course.coverUrl} title={course.title} />
+            </div>
+
             <div className="flex items-start justify-between gap-3">
                 <h3 className="font-semibold text-slate-900">
                     {/* The stretched link makes the whole card clickable; Delete sits above it. */}

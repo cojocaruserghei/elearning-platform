@@ -1,7 +1,6 @@
 
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { useTranslation } from 'react-i18next'
 import { ProtectedRoute } from './features/auth/components/ProtectedRoute'
 import { CoursePage } from './pages/CoursePage'
 import { CreateCoursePage } from './pages/CreateCoursePage'
@@ -23,7 +22,7 @@ import { SchedulePage } from './pages/SchedulePage'
 import { UsersPage } from './pages/UsersPage'
 import { UserProfilePage } from './pages/UserProfilePage'
 import { LiveClassesRoute } from './pages/LiveClassesRoute'
-import { PlaceholderPage } from './pages/PlaceholderPage'
+import { StudentsPage } from './pages/StudentsPage'
 
 // 013: hls.js loads only with the player page.
 const RecordingPage = lazy(() => import('./pages/RecordingPage'))
@@ -37,8 +36,6 @@ const SessionChatPage = lazy(() => import('./pages/SessionChatPage'))
 
 
 function AppRoutes() {
-    const { t } = useTranslation()
-
     return (
         <Routes>
             <Route path="/login" element={<LoginPage />} />
@@ -116,7 +113,7 @@ function AppRoutes() {
                                     path="/students"
                                     element={
                                         <RoleProtectedRoute allowedRoles={['Admin', 'Teacher']} deniedRoles={['Admin']}>
-                                            <PlaceholderPage title={t('navigation.students')} />
+                                            <StudentsPage />
                                         </RoleProtectedRoute>
                                     }
                                 />

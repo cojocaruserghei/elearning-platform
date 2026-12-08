@@ -3,28 +3,33 @@ import { Navigate, useSearchParams } from 'react-router-dom'
 
 import { PageContainer } from '../components/ui/PageContainer'
 import { PageHeader } from '../components/ui/PageHeader'
+import {
+    CATALOG_SORT_NOTE_KEYS,
+    hasCatalogSearch,
+    readCatalogFilters,
+    writeCatalogFilters,
+    type CatalogFilters as CatalogFilterValues,
+} from '../features/catalog/catalog-filters'
 import { CatalogCourseCard } from '../features/catalog/components/CatalogCourseCard'
+import { CatalogFilters } from '../features/catalog/components/CatalogFilters'
 import { CatalogRequestError } from '../features/catalog/components/CatalogRequestError'
 import { useCatalogCourses } from '../features/catalog/hooks/use-catalog-courses'
 import { useSignedInAdmin } from '../features/auth/hooks/use-signed-in-admin'
 
 const PAGE_SIZE = 12
 
-function readPage(value: string | null): number {
-    const page = Number(value)
-
-    return Number.isInteger(page) && page >= 1 ? page : 1
-}
-
-/** 006 User Story 1: the public catalog of Published courses. */
+/** 006 User Story 1: the public catalog of Published courses. 020 US3: search and order it. */
 export function CatalogPage() {
     const { t } = useTranslation()
     const [searchParams, setSearchParams] = useSearchParams()
-    const page = readPage(searchParams.get('page'))
+    const { filters, page } = readCatalogFilters(searchParams)
+    const searching = hasCatalogSearch(filters)
 
     const { data, isPending, isError, error, refetch, isFetching } = useCatalogCourses({
         page,
         pageSize: PAGE_SIZE,
+        search: filters.search.trim() || undefined,
+        sort: filters.sort === 'next' ? undefined : filters.sort,
     })
 
     // 016 FR-007: Admins use the one Courses list; the catalog's own filters are dropped.
@@ -35,8 +40,13 @@ export function CatalogPage() {
     }
 
     const goToPage = (next: number) => {
-        setSearchParams(next === 1 ? {} : { page: String(next) })
+        setSearchParams(writeCatalogFilters(filters, next))
         window.scrollTo({ top: 0 })
+    }
+
+    // 020 FR-011: a new search or order starts again at page 1. Typing replaces the address entry.
+    const changeFilters = (next: CatalogFilterValues) => {
+        setSearchParams(writeCatalogFilters(next), { replace: next.search !== filters.search })
     }
 
     return (
@@ -45,6 +55,10 @@ export function CatalogPage() {
                 title={t('catalog.title')}
                 description={t('catalog.description')}
             />
+
+            <div className="mb-5">
+                <CatalogFilters filters={filters} onChange={changeFilters} />
+            </div>
 
             {isPending && (
                 <div
@@ -67,17 +81,32 @@ export function CatalogPage() {
 
             {data && (
                 <div className="space-y-6">
-                    {data.items.length === 0 ? (
+                    {data.items.length === 0 && searching && (
+                        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
+                            <p className="font-medium text-slate-700" role="status">{t('catalog.filters.noMatchTitle')}</p>
+                            <button
+                                type="button"
+                                onClick={() => changeFilters({ ...filters, search: '' })}
+                                className="mt-4 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                            >
+                                {t('catalog.filters.clear')}
+                            </button>
+                        </div>
+                    )}
+
+                    {data.items.length === 0 && !searching && (
                         <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
                             <p className="font-medium text-slate-700">{t('catalog.empty')}</p>
                             <p className="mt-1 text-sm text-slate-500">{t('catalog.emptyDescription')}</p>
                         </div>
-                    ) : (
+                    )}
+
+                    {data.items.length > 0 && (
                         <>
-                            <p className="text-sm text-slate-500">
+                            <p className="text-sm text-slate-500" role="status">
                                 {t('catalog.totalCourses', { count: data.totalCount })}
                                 {' · '}
-                                {t('catalog.sortNote')}
+                                {t(CATALOG_SORT_NOTE_KEYS[filters.sort])}
                             </p>
 
                             <ul className={`grid gap-5 sm:grid-cols-2 xl:grid-cols-3 ${isFetching ? 'opacity-70' : ''}`}>
