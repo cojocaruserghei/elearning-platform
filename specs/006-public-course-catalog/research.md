@@ -68,11 +68,14 @@ Each section records one decision the spec left to the plan, or one question the
   expressions:
   - code fences
   - image and link syntax (keeps the link text)
-  - headings, emphasis and inline-code markers
+  - headings and strikethrough markers
   - list and quote markers
   - HTML tags
 
-  It then collapses whitespace and cuts the text at 300 characters. If it had to cut, the last character
+  Inline emphasis and code markers are kept (amended 2026-12-09) so the card can show bold and
+  italics; the client renders them with react-markdown limited to `strong`, `em` and `code`, without
+  raw HTML. It then collapses whitespace and cuts the text at 300 characters, moving the cut before an
+  inline span rather than splitting it. If it had to cut, the last character
   is `…`, so the result is never longer than 300. The handler calls it on each item of the page.
 - **Rationale**: It meets the edge case "first 300 characters, Markdown removed" with no new package. The
   output is plain text and the frontend shows it as text, so a missed construct can't inject markup; at

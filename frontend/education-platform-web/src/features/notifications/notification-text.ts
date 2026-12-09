@@ -10,6 +10,7 @@ import type {
     RecordingAvailablePayload,
     SessionChangedPayload,
     SessionStartedPayload,
+    StudentEnrolledPayload,
 } from './types'
 
 /** What a notification says. Every part is plain text, never HTML (research R4). */
@@ -128,6 +129,25 @@ function describe(
                     session: text(payload.sessionTitle),
                     course: text(payload.courseTitle),
                 }),
+            }
+        }
+        case 'StudentEnrolled': {
+            // 025: the combined wording leaves invitations out (FR-002).
+            const payload = notification.payload as unknown as StudentEnrolledPayload
+            const count = typeof payload.count === 'number' && payload.count > 1 ? payload.count : 1
+            const values = {
+                student: text(payload.latestStudentName) || t('notifications.types.StudentEnrolled.someone'),
+                course: text(payload.courseTitle),
+            }
+
+            if (count > 1) {
+                return { title: t('notifications.types.StudentEnrolled.combined', { ...values, count: count - 1 }) }
+            }
+
+            return {
+                title: payload.latestViaInvitation === true
+                    ? t('notifications.types.StudentEnrolled.invitation', values)
+                    : t('notifications.types.StudentEnrolled.title', values),
             }
         }
         default:

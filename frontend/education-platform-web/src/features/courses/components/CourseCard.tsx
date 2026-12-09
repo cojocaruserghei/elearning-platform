@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Trash2 } from 'lucide-react'
 
+import { MarkdownPreview } from '../../../components/ui/MarkdownContent'
 import { StatusBadge } from '../../../components/ui/StatusBadge'
 import { CourseCover } from '../../course-covers/components/CourseCover'
 import { getCourseActions, type CourseViewer } from '../course-actions'
@@ -47,7 +48,9 @@ export function CourseCard({ course, viewer }: CourseCardProps) {
             )}
 
             <p className="mt-3 line-clamp-3 min-h-12 text-sm text-slate-500">
-                {course.description || t('courses.noDescription')}
+                {course.description
+                    ? <MarkdownPreview>{course.description}</MarkdownPreview>
+                    : t('courses.noDescription')}
             </p>
 
             <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">

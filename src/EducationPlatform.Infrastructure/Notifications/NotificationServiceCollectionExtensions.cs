@@ -1,5 +1,6 @@
 using EducationPlatform.Application.Notifications.Interfaces;
 using EducationPlatform.Application.Notifications.Jobs.SendMaterialAddedEmail;
+using EducationPlatform.Application.Notifications.Jobs.SendStudentEnrolledEmail;
 using EducationPlatform.Application.Notifications.Services;
 using EducationPlatform.Infrastructure.Jobs;
 using Microsoft.Extensions.Configuration;
@@ -35,6 +36,8 @@ public static class NotificationServiceCollectionExtensions
         services.AddScoped<ISessionChangeNotifier, SessionChangeNotifier>();
         services.AddScoped<ICourseContentNotifier, CourseContentNotifier>();
         services.AddJob<SendMaterialAddedEmailJob, SendMaterialAddedEmailJobHandler>(maxAttempts: 3);
+        services.AddScoped<IEnrollmentNotifier, EnrollmentNotifier>();
+        services.AddJob<SendStudentEnrolledEmailJob, SendStudentEnrolledEmailJobHandler>(maxAttempts: 3);
 
         services.AddRecurringJob<DailyDigestJob>(DailyDigestJob.RecurringJobId, DailyDigestJob.Cron);
         services.AddRecurringJob<CleanupNotifications>(CleanupNotifications.RecurringJobId, CleanupNotifications.Cron);

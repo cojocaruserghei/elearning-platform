@@ -601,6 +601,14 @@
       },
       "SessionStarted": {
         "title": "{{session}} din {{course}} este în direct"
+      },
+      "StudentEnrolled": {
+        "title": "{{student}} s-a înscris la {{course}}",
+        "invitation": "{{student}} a acceptat invitația la {{course}}",
+        "combined_one": "{{student}} și încă {{count}} student s-au înscris la {{course}}",
+        "combined_few": "{{student}} și încă {{count}} studenți s-au înscris la {{course}}",
+        "combined_other": "{{student}} și încă {{count}} de studenți s-au înscris la {{course}}",
+        "someone": "Un student"
       }
     },
     "realtime": {
@@ -1117,7 +1125,10 @@
       "pages": "Paginile video",
       "previous": "Pagina anterioară",
       "next": "Pagina următoare",
-      "page": "Pagina {{page}} din {{total}}"
+      "page": "Pagina {{page}} din {{total}}",
+      "hiddenStudents_one": "{{count}} student nu este afișat. Studenții apar aici când profesorul le permite.",
+      "hiddenStudents_few": "{{count}} studenți nu sunt afișați. Studenții apar aici când profesorul le permite.",
+      "hiddenStudents_other": "{{count}} de studenți nu sunt afișați. Studenții apar aici când profesorul le permite."
     },
     "chat": {
       "title": "Chat",

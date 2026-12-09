@@ -597,6 +597,13 @@
       },
       "SessionStarted": {
         "title": "{{session}} in {{course}} is live"
+      },
+      "StudentEnrolled": {
+        "title": "{{student}} enrolled in {{course}}",
+        "invitation": "{{student}} accepted your invitation to {{course}}",
+        "combined_one": "{{student}} and {{count}} other student enrolled in {{course}}",
+        "combined_other": "{{student}} and {{count}} other students enrolled in {{course}}",
+        "someone": "A student"
       }
     },
     "realtime": {
@@ -1109,7 +1116,9 @@
       "pages": "Video pages",
       "previous": "Previous page",
       "next": "Next page",
-      "page": "Page {{page}} of {{total}}"
+      "page": "Page {{page}} of {{total}}",
+      "hiddenStudents_one": "{{count}} student is off the stage. Students appear here when the teacher allows them.",
+      "hiddenStudents_other": "{{count}} students are off the stage. Students appear here when the teacher allows them."
     },
     "chat": {
       "title": "Chat",

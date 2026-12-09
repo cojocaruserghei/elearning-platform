@@ -56,6 +56,28 @@ const components: Components = {
     hr: () => <hr className="my-5 border-slate-200" />,
 }
 
+const previewElements = ['strong', 'em', 'code']
+
+const previewComponents: Components = {
+    strong: ({ children }) => <strong className="font-semibold text-slate-700">{children}</strong>,
+    code: ({ children }) => (
+        <code className="rounded bg-slate-100 px-1 font-mono text-[0.9em] text-slate-700">{children}</code>
+    ),
+}
+
+/**
+ * A one-paragraph preview of Markdown for cards and lists: keeps bold, italics and inline code, and
+ * flattens everything else (headings, lists, links, quotes) to its text, so the result stays inline
+ * and can be clamped. Links become plain text so they never compete with the card's own link.
+ */
+export function MarkdownPreview({ children }: { children: string }) {
+    return (
+        <Markdown skipHtml allowedElements={previewElements} unwrapDisallowed components={previewComponents}>
+            {children}
+        </Markdown>
+    )
+}
+
 /**
  * Renders a course description as Markdown without raw HTML (001 FR-018, 007 FR-003). react-markdown
  * builds React elements and never sets inner HTML; `skipHtml` drops any HTML in the source.

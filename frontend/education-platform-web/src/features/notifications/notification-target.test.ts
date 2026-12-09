@@ -16,6 +16,7 @@ describe('notificationTarget', () => {
         ['FaqUpdated', '/courses/c1?tab=faq'],
         ['MaterialRejected', '/courses/c1?tab=materials'],
         ['InvitationReceived', '/invitations'],
+        ['StudentEnrolled', '/courses/c1?tab=students'],
     ])('%s goes to %s', (type, expected) => {
         expect(notificationTarget({ type, payload: withCourse })).toBe(expected)
     })
@@ -36,5 +37,6 @@ describe('notificationTarget', () => {
 
     it('has no course target without a course ID', () => {
         expect(notificationTarget({ type: 'SessionScheduled', payload: {} })).toBeNull()
+        expect(notificationTarget({ type: 'StudentEnrolled', payload: {} })).toBeNull()
     })
 })

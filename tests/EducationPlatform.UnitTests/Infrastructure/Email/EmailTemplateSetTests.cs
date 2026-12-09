@@ -43,6 +43,7 @@ public sealed class EmailTemplateSetTests
         Assert.Contains("MaterialRejected", Catalog.MessageTypes.Keys);
         Assert.Contains("FaqUpdated", Catalog.MessageTypes.Keys);
         Assert.Contains("CourseInvitation", Catalog.MessageTypes.Keys);
+        Assert.Contains("StudentEnrolled", Catalog.MessageTypes.Keys);
         Assert.Empty(Catalog.FindMissing());
     }
 
@@ -111,6 +112,51 @@ public sealed class EmailTemplateSetTests
 
         Assert.Contains("You teach today", rendered.Html);
         Assert.DoesNotContain("Your sessions today", rendered.Html);
+    }
+
+    [Theory]
+    [InlineData("en", 1, false, "Ana enrolled in Algebra.")]
+    [InlineData("en", 1, true, "Ana accepted your invitation to Algebra.")]
+    [InlineData("en", 2, false, "Ana and 1 other student enrolled in Algebra.")]
+    [InlineData("en", 5, true, "Ana and 4 other students enrolled in Algebra.")]
+    [InlineData("ro", 1, false, "Ana s-a înscris la cursul Algebra.")]
+    [InlineData("ro", 1, true, "Ana a acceptat invitația dvs. la cursul Algebra.")]
+    [InlineData("ro", 2, false, "Ana și încă un student s-au înscris la cursul Algebra.")]
+    [InlineData("ro", 5, false, "Ana și alți studenți (încă 4) s-au înscris la cursul Algebra.")]
+    [InlineData("ru", 1, false, "Новый студент на курсе Algebra: Ana.")]
+    [InlineData("ru", 1, true, "Приглашение на курс Algebra принято: Ana.")]
+    [InlineData("ru", 5, false, "На курс Algebra записались новые студенты (5). Последний: Ana.")]
+    public void StudentEnrolled_UsesTheRightWording_AndLinksToTheStudents(
+        string language, int count, bool viaInvitation, string sentence)
+    {
+        var course = Guid.Parse("0195f0a0-0000-7000-8000-000000000002");
+        var json = JsonSerializer.Serialize(
+            new StudentEnrolledEmail("Maria", course, "Algebra", count, "Ana", viaInvitation),
+            EfEmailOutbox.ModelJsonOptions);
+
+        var rendered = Renderer().Render("StudentEnrolled", language, json, null);
+
+        foreach (var body in new[] { rendered.Html, rendered.Text })
+        {
+            Assert.Contains(sentence, body);
+            Assert.Contains($"https://app.example.com/courses/{course}?tab=students", body);
+        }
+    }
+
+    [Theory]
+    [InlineData("en", "A student enrolled in Algebra.")]
+    [InlineData("ro", "Un student s-a înscris la cursul Algebra.")]
+    [InlineData("ru", "Новый студент на курсе Algebra: Студент.")]
+    public void StudentEnrolled_WithoutAName_SaysAStudent(string language, string sentence)
+    {
+        var json = JsonSerializer.Serialize(
+            new StudentEnrolledEmail("Maria", Guid.Empty, "Algebra", 1, "", false),
+            EfEmailOutbox.ModelJsonOptions);
+
+        var rendered = Renderer().Render("StudentEnrolled", language, json, null);
+
+        Assert.Contains(sentence, rendered.Text);
+        Assert.DoesNotContain("  ", rendered.Subject);
     }
 
     private static EmailTemplateRenderer Renderer() =>

@@ -1,0 +1,1 @@
+{% assign student = latestStudentName %}{% if student == empty %}{% assign student = "Студент" %}{% endif %}{% assign others = count | minus: 1 %}{{ courseTitle }}: {% if count == 1 %}новый студент {{ student }}{% else %}новые студенты ({{ count }}){% endif %}

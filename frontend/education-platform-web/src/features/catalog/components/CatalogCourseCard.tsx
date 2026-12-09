@@ -2,6 +2,7 @@ import { CalendarDays, UserRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
+import { MarkdownPreview } from '../../../components/ui/MarkdownContent'
 import { CourseCover } from '../../course-covers/components/CourseCover'
 import { formatSessionTime } from '../format'
 import type { CatalogCourseItem } from '../types'
@@ -37,7 +38,9 @@ export function CatalogCourseCard({ course }: CatalogCourseCardProps) {
             </p>
 
             <p className="mt-3 line-clamp-3 min-h-12 flex-1 text-sm text-slate-500">
-                {course.excerpt ?? t('catalog.noDescription')}
+                {course.excerpt
+                    ? <MarkdownPreview>{course.excerpt}</MarkdownPreview>
+                    : t('catalog.noDescription')}
             </p>
 
             <div className="mt-5 border-t border-slate-100 pt-4 text-sm">

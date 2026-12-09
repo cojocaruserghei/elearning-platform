@@ -13,7 +13,7 @@ public sealed class GetCatalogCoursesQueryHandlerTests
     private readonly Mock<ICatalogReadRepository> repository = new();
 
     [Fact]
-    public async Task Handle_PassesTheCurrentTimeAndMapsRowsWithAPlainTextExcerpt()
+    public async Task Handle_PassesTheCurrentTimeAndMapsRowsWithAnInlineMarkdownExcerpt()
     {
         var next = Now.AddDays(2);
         var dated = new CatalogCourseRow(Guid.NewGuid(), "Algebra", "## Learn **fast**", "Maria", next, 3);
@@ -32,7 +32,7 @@ public sealed class GetCatalogCoursesQueryHandlerTests
         Assert.Equal(2, page.TotalPages);
         Assert.Collection(
             page.Items,
-            item => Assert.Equal(new CatalogCourseSummary(dated.Id, "Algebra", "Learn fast", "Maria", next, 3), item),
+            item => Assert.Equal(new CatalogCourseSummary(dated.Id, "Algebra", "Learn **fast**", "Maria", next, 3), item),
             item => Assert.Equal(new CatalogCourseSummary(undated.Id, "Art", null, "Ion", null, 0), item));
     }
 

@@ -1,4 +1,4 @@
-import { BookOpen, CalendarClock, CalendarPlus, CalendarX, CircleAlert, FileText, Mail, Radio, Video } from 'lucide-react'
+import { BookOpen, CalendarClock, CalendarPlus, CalendarX, CircleAlert, FileText, Mail, Radio, UserPlus, Video } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 /** One icon per notification type, shared by the list and the toasts (022). */
@@ -13,4 +13,5 @@ export const notificationIcons: Record<string, LucideIcon> = {
     RecordingAvailable: Video,
     InvitationReceived: Mail,
     SessionStarted: Radio,
+    StudentEnrolled: UserPlus,
 }

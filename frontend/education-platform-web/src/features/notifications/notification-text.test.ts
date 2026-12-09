@@ -24,6 +24,7 @@ const payloads: Record<string, Record<string, unknown>> = {
     RecordingAvailable: { courseId: 'c1', courseTitle: 'Algebra I', sessionId: 's1', sessionTitle: 'Linear equations' },
     InvitationReceived: { invitationId: 'i1', courseId: 'c1', courseTitle: 'Algebra I', invitedByName: 'Maria' },
     SessionStarted: { courseId: 'c1', courseTitle: 'Algebra I', sessionId: 's1', sessionTitle: 'Week 3', classroomId: 'r1' },
+    StudentEnrolled: { courseId: 'c1', courseTitle: 'Algebra I', count: 1, latestStudentName: 'Ana', latestViaInvitation: false },
 }
 
 const describeIn = (language: string, type: string, payload: Record<string, unknown>) =>
@@ -71,6 +72,41 @@ describe('describeNotification', () => {
         expect(describeIn('en', 'MaterialAdded', payloads.MaterialAdded).title).toBe('3 new materials in Algebra I')
         expect(describeIn('ro', 'MaterialAdded', { ...payloads.MaterialAdded, count: 1 }).title)
             .toBe('Material nou la Algebra I')
+    })
+
+    // 025 contracts/student-enrolled-notification.md.
+    it.each([
+        ['en', false, 'Ana enrolled in Algebra I'],
+        ['en', true, 'Ana accepted your invitation to Algebra I'],
+        ['ro', false, 'Ana s-a înscris la Algebra I'],
+        ['ro', true, 'Ana a acceptat invitația la Algebra I'],
+        ['ru', false, 'Новый студент на курсе Algebra I: Ana'],
+        ['ru', true, 'Приглашение на курс Algebra I принято: Ana'],
+    ])('describes one enrollment in %s (invitation: %s)', (language, latestViaInvitation, expected) => {
+        expect(describeIn(language as string, 'StudentEnrolled', { ...payloads.StudentEnrolled, latestViaInvitation }))
+            .toEqual({ title: expected })
+    })
+
+    it.each([
+        ['en', 2, 'Ana and 1 other student enrolled in Algebra I'],
+        ['en', 5, 'Ana and 4 other students enrolled in Algebra I'],
+        ['ro', 2, 'Ana și încă 1 student s-au înscris la Algebra I'],
+        ['ro', 5, 'Ana și încă 4 studenți s-au înscris la Algebra I'],
+        ['ro', 22, 'Ana și încă 21 de studenți s-au înscris la Algebra I'],
+        ['ru', 2, 'Ana и ещё 1 студент записались на курс Algebra I'],
+        ['ru', 3, 'Ana и ещё 2 студента записались на курс Algebra I'],
+        ['ru', 6, 'Ana и ещё 5 студентов записались на курс Algebra I'],
+    ])('combines enrollments in %s with a count of %s, without the invitation', (language, count, expected) => {
+        const payload = { ...payloads.StudentEnrolled, count, latestViaInvitation: true }
+
+        expect(describeIn(language as string, 'StudentEnrolled', payload).title).toBe(expected)
+    })
+
+    it('says "A student" when the student has no name', () => {
+        expect(describeIn('en', 'StudentEnrolled', { ...payloads.StudentEnrolled, latestStudentName: '' }).title)
+            .toBe('A student enrolled in Algebra I')
+        expect(describeIn('ru', 'StudentEnrolled', { ...payloads.StudentEnrolled, latestStudentName: '' }).title)
+            .toBe('Новый студент на курсе Algebra I: Студент')
     })
 
     it('gives a type it does not know the generic text', () => {

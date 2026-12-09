@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { orderTiles, pageCount, tilesOnPage, TILES_PER_PAGE, type OrderableTile } from './tile-order'
+import { orderTiles, pageCount, stageTiles, tilesOnPage, TILES_PER_PAGE, type OrderableTile } from './tile-order'
 
 function tile(key: string, joinedAt: number, extra: Partial<OrderableTile> = {}): OrderableTile {
     return { key, joinedAt, isScreenShare: false, isTeacher: false, ...extra }
@@ -39,5 +39,26 @@ describe('paging', () => {
     it('keeps one page when there are no tiles and clamps an old page number', () => {
         expect(pageCount(0)).toBe(1)
         expect(tilesOnPage(tiles, 7).map(item => item.key)).toEqual(['t18', 't19'])
+    })
+})
+
+describe('stageTiles', () => {
+    const candidate = (key: string, extra: { isTeacher?: boolean, isScreenShare?: boolean, isApproved?: boolean } = {}) =>
+        ({ key, isTeacher: false, isScreenShare: false, isApproved: false, ...extra })
+
+    it('keeps the teacher, screen shares and allowed students, and leaves the other students off', () => {
+        const kept = stageTiles([
+            candidate('teacher', { isTeacher: true }),
+            candidate('waiting-student'),
+            candidate('allowed-student', { isApproved: true }),
+            candidate('teacher-screen', { isTeacher: true, isScreenShare: true }),
+            candidate('student-screen', { isScreenShare: true, isApproved: true }),
+        ])
+
+        expect(kept.map(item => item.key)).toEqual(['teacher', 'allowed-student', 'teacher-screen', 'student-screen'])
+    })
+
+    it('shows no student before the teacher allows one', () => {
+        expect(stageTiles([candidate('a'), candidate('b')])).toEqual([])
     })
 })

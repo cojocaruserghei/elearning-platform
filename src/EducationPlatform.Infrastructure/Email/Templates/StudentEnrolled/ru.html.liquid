@@ -1,0 +1,4 @@
+{% assign student = latestStudentName %}{% if student == empty %}{% assign student = "Студент" %}{% endif %}{% assign others = count | minus: 1 %}
+<p>Здравствуйте, {{ recipientName }}!</p>
+<p>{% if count == 1 %}{% if latestViaInvitation %}Приглашение на курс {{ courseTitle }} принято: {{ student }}.{% else %}Новый студент на курсе {{ courseTitle }}: {{ student }}.{% endif %}{% else %}На курс {{ courseTitle }} записались новые студенты ({{ count }}). Последний: {{ student }}.{% endif %}</p>
+<p><a href="{{ appUrl }}/courses/{{ courseId }}?tab=students" style="color:#1d4ed8;">Открыть список студентов</a></p>

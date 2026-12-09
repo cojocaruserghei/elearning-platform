@@ -610,6 +610,15 @@
       },
       "SessionStarted": {
         "title": "{{session}} в курсе {{course}} идёт сейчас"
+      },
+      "StudentEnrolled": {
+        "title": "Новый студент на курсе {{course}}: {{student}}",
+        "invitation": "Приглашение на курс {{course}} принято: {{student}}",
+        "combined_one": "{{student}} и ещё {{count}} студент записались на курс {{course}}",
+        "combined_few": "{{student}} и ещё {{count}} студента записались на курс {{course}}",
+        "combined_many": "{{student}} и ещё {{count}} студентов записались на курс {{course}}",
+        "combined_other": "{{student}} и ещё {{count}} студента записались на курс {{course}}",
+        "someone": "Студент"
       }
     },
     "realtime": {
@@ -1130,7 +1139,11 @@
       "pages": "Страницы видео",
       "previous": "Предыдущая страница",
       "next": "Следующая страница",
-      "page": "Страница {{page}} из {{total}}"
+      "page": "Страница {{page}} из {{total}}",
+      "hiddenStudents_one": "{{count}} студент не показан. Студенты появляются здесь, когда преподаватель им разрешает.",
+      "hiddenStudents_few": "{{count}} студента не показаны. Студенты появляются здесь, когда преподаватель им разрешает.",
+      "hiddenStudents_many": "{{count}} студентов не показаны. Студенты появляются здесь, когда преподаватель им разрешает.",
+      "hiddenStudents_other": "{{count}} студента не показаны. Студенты появляются здесь, когда преподаватель им разрешает."
     },
     "chat": {
       "title": "Чат",

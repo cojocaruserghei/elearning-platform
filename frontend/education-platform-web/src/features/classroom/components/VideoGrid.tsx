@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 import type { StageAudio, StageTile } from '../hooks/use-livekit-room'
-import { orderTiles, pageCount, tilesOnPage } from '../tile-order'
+import { orderTiles, pageCount, stageTiles, tilesOnPage } from '../tile-order'
 import { TrackTile } from './TrackTile'
 
 function AudioTrack({ audio }: { audio: StageAudio }) {
@@ -29,14 +29,17 @@ interface VideoGridProps {
 }
 
 /**
- * The stage: screen share first, then the teacher, then the others, nine tiles a page (017 contracts/
- * classroom-ui.md "In the room"). Only the tiles on the current page attach their video, so adaptive
- * stream pauses the rest (SC-004). Audio plays for everyone.
+ * The stage: screen share first, then the teacher, then the students the teacher allowed, nine tiles a
+ * page (017 contracts/classroom-ui.md "In the room"). Students who are not allowed stay off the stage and
+ * in the participants list. Only the tiles on the current page attach their video, so adaptive stream
+ * pauses the rest (SC-004). Audio plays for everyone.
  */
 export function VideoGrid({ tiles, audio }: VideoGridProps) {
     const { t } = useTranslation()
     const [page, setPage] = useState(0)
-    const ordered = orderTiles(tiles)
+    const onStage = stageTiles(tiles)
+    const hiddenCount = new Set(tiles.filter(tile => !onStage.includes(tile)).map(tile => tile.identity)).size
+    const ordered = orderTiles(onStage)
     const pages = pageCount(ordered.length)
     const current = Math.min(page, pages - 1)
     const visible = tilesOnPage(ordered, current)
@@ -51,6 +54,12 @@ export function VideoGrid({ tiles, audio }: VideoGridProps) {
             <div className={`grid gap-3 ${columns}`}>
                 {visible.map(tile => <TrackTile key={tile.key} tile={tile} />)}
             </div>
+
+            {hiddenCount > 0 && (
+                <p className="mt-3 text-center text-sm text-slate-300">
+                    {t('classroom.stage.hiddenStudents', { count: hiddenCount })}
+                </p>
+            )}
 
             {pages > 1 && (
                 <nav aria-label={t('classroom.stage.pages')} className="mt-3 flex items-center justify-center gap-3 text-sm text-slate-200">

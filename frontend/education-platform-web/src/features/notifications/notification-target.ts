@@ -26,6 +26,8 @@ export function notificationTarget(notification: Pick<AppNotification, 'type' | 
             return course('materials')
         case 'FaqUpdated':
             return course('faq')
+        case 'StudentEnrolled':
+            return course('students')
         case 'InvitationReceived':
             return '/invitations'
         case 'SessionStarted':

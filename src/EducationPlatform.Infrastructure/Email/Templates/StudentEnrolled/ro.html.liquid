@@ -1,0 +1,4 @@
+{% assign student = latestStudentName %}{% if student == empty %}{% assign student = "Un student" %}{% endif %}{% assign others = count | minus: 1 %}
+<p>Bună ziua, {{ recipientName }},</p>
+<p>{% if count == 1 %}{% if latestViaInvitation %}{{ student }} a acceptat invitația dvs. la cursul {{ courseTitle }}.{% else %}{{ student }} s-a înscris la cursul {{ courseTitle }}.{% endif %}{% elsif others == 1 %}{{ student }} și încă un student s-au înscris la cursul {{ courseTitle }}.{% else %}{{ student }} și alți studenți (încă {{ others }}) s-au înscris la cursul {{ courseTitle }}.{% endif %}</p>
+<p><a href="{{ appUrl }}/courses/{{ courseId }}?tab=students" style="color:#1d4ed8;">Deschideți lista studenților</a></p>

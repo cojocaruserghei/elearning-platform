@@ -8,6 +8,7 @@ using EducationPlatform.Application.Enrollments.Interfaces;
 using EducationPlatform.Application.Enrollments.UseCases.Commands.EnrollStudent;
 using EducationPlatform.Application.Identity.DTO;
 using EducationPlatform.Application.Identity.Interfaces;
+using EducationPlatform.Application.Notifications.Interfaces;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Domain.Enums;
 using EducationPlatform.UnitTests.Application.CourseInvitations;
@@ -29,6 +30,7 @@ public sealed class EnrollStudentWithInvitationTests
     private readonly Mock<ICourseInvitationRepository> invitations = new();
     private readonly Mock<ICourseSessionRepository> sessions = new();
     private readonly Mock<IIdentityService> identity = new();
+    private readonly Mock<IEnrollmentNotifier> notifier = new();
     private readonly Mock<IUnitOfWork> unitOfWork = new();
     private readonly List<Enrollment> added = [];
 
@@ -63,6 +65,33 @@ public sealed class EnrollStudentWithInvitationTests
         Assert.Equal(InvitationStatus.Accepted, invitation.Status);
         Assert.Equal(Now, invitation.RespondedAt);
         unitOfWork.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Token_Accepted_TellsTheTeacherItWasAnInvitation()
+    {
+        var (token, _) = WithToken(CourseInvitation.CreateForStudent(course.Id, teacherId, studentId, Hash(), Now.AddDays(-1)));
+
+        Assert.True((await Enroll(token)).Succeeded);
+
+        notifier.Verify(x => x.StudentEnrolledAsync(course, "Ana", true, It.IsAny<CancellationToken>()), Times.Once);
+        notifier.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task NoInvitation_TellsTheTeacherItWasAPlainEnrollment()
+    {
+        Assert.True((await Enroll(null)).Succeeded);
+
+        notifier.Verify(x => x.StudentEnrolledAsync(course, "Ana", false, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task InvalidInvitation_NotifiesNobody()
+    {
+        Assert.False((await Enroll("not-a-token")).Succeeded);
+
+        notifier.VerifyNoOtherCalls();
     }
 
     [Fact]
@@ -258,6 +287,7 @@ public sealed class EnrollStudentWithInvitationTests
             invitations.Object,
             sessions.Object,
             identity.Object,
+            notifier.Object,
             unitOfWork.Object,
             new TestClock(Now));
 

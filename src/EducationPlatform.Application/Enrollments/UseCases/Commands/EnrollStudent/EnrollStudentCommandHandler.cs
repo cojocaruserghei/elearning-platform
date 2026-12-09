@@ -5,7 +5,9 @@ using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.Enrollments.Exceptions;
 using EducationPlatform.Application.Enrollments.Interfaces;
+using EducationPlatform.Application.Identity.DTO;
 using EducationPlatform.Application.Identity.Interfaces;
+using EducationPlatform.Application.Notifications.Interfaces;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Domain.Enums;
 using MediatR;
@@ -15,6 +17,7 @@ namespace EducationPlatform.Application.Enrollments.UseCases.Commands.EnrollStud
 /// <summary>
 /// 002 enrollment, plus spec 008 research R3: a usable invitation for the student, given by token or
 /// found by ID or email, is accepted in the same save, and it lifts a removal block (002 FR-006d).
+/// 025: every successful enrollment notifies the course's teacher in the same save (research R1).
 /// </summary>
 public sealed class EnrollStudentCommandHandler(
     ICurrentUser currentUser,
@@ -23,6 +26,7 @@ public sealed class EnrollStudentCommandHandler(
     ICourseInvitationRepository invitationRepository,
     ICourseSessionRepository sessionRepository,
     IIdentityService identityService,
+    IEnrollmentNotifier enrollmentNotifier,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
     : IRequestHandler<EnrollStudentCommand, EnrollStudentResult>
@@ -70,7 +74,7 @@ public sealed class EnrollStudentCommandHandler(
         }
 
         // 008 research R3 steps 2–3.
-        var (invitation, invitationError) = await FindInvitationAsync(
+        var (invitation, invitationError, account) = await FindInvitationAsync(
             request,
             studentId,
             cancellationToken);
@@ -98,6 +102,7 @@ public sealed class EnrollStudentCommandHandler(
 
             existingEnrollment.Reactivate(now);
             invitation?.Accept(now);
+            await NotifyTeacherAsync(course, account, invitation, cancellationToken);
 
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -114,6 +119,7 @@ public sealed class EnrollStudentCommandHandler(
             cancellationToken);
 
         invitation?.Accept(now);
+        await NotifyTeacherAsync(course, account, invitation, cancellationToken);
 
         try
         {
@@ -128,7 +134,19 @@ public sealed class EnrollStudentCommandHandler(
         return EnrollStudentResult.Success(enrollment);
     }
 
-    private async Task<(CourseInvitation? Invitation, EnrollStudentError? Error)> FindInvitationAsync(
+    // 025 research R7: the display name only, never the email address or user name (FR-002).
+    private Task NotifyTeacherAsync(
+        Course course,
+        UserAccount? account,
+        CourseInvitation? invitation,
+        CancellationToken cancellationToken) =>
+        enrollmentNotifier.StudentEnrolledAsync(
+            course,
+            account?.DisplayName,
+            invitation is not null,
+            cancellationToken);
+
+    private async Task<(CourseInvitation? Invitation, EnrollStudentError? Error, UserAccount? Account)> FindInvitationAsync(
         EnrollStudentCommand request,
         Guid studentId,
         CancellationToken cancellationToken)
@@ -141,7 +159,7 @@ public sealed class EnrollStudentCommandHandler(
         {
             if (!InvitationTokens.IsWellFormed(request.InvitationToken))
             {
-                return (null, EnrollStudentError.InvitationNotValid);
+                return (null, EnrollStudentError.InvitationNotValid, account);
             }
 
             var found = await invitationRepository.GetByTokenHashAsync(
@@ -150,17 +168,17 @@ public sealed class EnrollStudentCommandHandler(
 
             if (found is null || found.Invitation.CourseId != request.CourseId)
             {
-                return (null, EnrollStudentError.InvitationNotValid);
+                return (null, EnrollStudentError.InvitationNotValid, account);
             }
 
             if (!found.Invitation.IsFor(studentId, email))
             {
-                return (null, EnrollStudentError.InvitationForAnotherUser);
+                return (null, EnrollStudentError.InvitationForAnotherUser, account);
             }
 
             return found.IsUsable
-                ? (found.Invitation, null)
-                : (null, EnrollStudentError.InvitationNotValid);
+                ? (found.Invitation, null, account)
+                : (null, EnrollStudentError.InvitationNotValid, account);
         }
 
         var pending = await invitationRepository.FindPendingForUserAsync(
@@ -171,12 +189,12 @@ public sealed class EnrollStudentCommandHandler(
 
         if (pending is null)
         {
-            return (null, null);
+            return (null, null, account);
         }
 
         // The course is Published here; a started session ends every invitation (003 FR-017).
         var started = await sessionRepository.HasStartedSessionAsync(request.CourseId, cancellationToken);
 
-        return started ? (null, null) : (pending, null);
+        return started ? (null, null, account) : (pending, null, account);
     }
 }

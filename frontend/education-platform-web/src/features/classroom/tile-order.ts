@@ -9,6 +9,22 @@ export interface OrderableTile {
     joinedAt: number
 }
 
+/** What decides whether a camera tile is on the stage. */
+export interface StageCandidate {
+    isScreenShare: boolean
+    isTeacher: boolean
+    /** The teacher allowed this participant's camera and microphone. */
+    isApproved: boolean
+}
+
+/**
+ * Like a meeting with a presenter: the stage shows the teacher, every screen share and the students the
+ * teacher allowed (usually after a raised hand). The other students stay in the participants list only.
+ */
+export function stageTiles<T extends StageCandidate>(tiles: readonly T[]): T[] {
+    return tiles.filter(tile => tile.isTeacher || tile.isScreenShare || tile.isApproved)
+}
+
 function rank(tile: OrderableTile): number {
     if (tile.isScreenShare) return 0
     if (tile.isTeacher) return 1

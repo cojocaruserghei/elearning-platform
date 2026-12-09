@@ -66,7 +66,9 @@ List Published courses.
 ```
 
 - Order: `nextSessionStartsAt` ascending, courses with `null` last, then `title`, then `id`.
-- `excerpt`: plain text, at most 300 characters, no Markdown. `null` when there is no description.
+- `excerpt`: one line of at most 300 characters. Block Markdown, links, images and HTML are removed;
+  inline emphasis and code (`**strong**`, `*em*`, `_em_`, `` `code` ``) are kept and the client renders
+  them, without raw HTML. A cut never splits one of those spans. `null` when there is no description.
 - An empty catalog returns `items: []` and `totalCount: 0`.
 
 **400 Bad Request**: `page < 1` or `pageSize` outside 1–100. This is the existing validation

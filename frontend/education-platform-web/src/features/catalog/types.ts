@@ -5,6 +5,7 @@ export type CatalogSessionStatus = 'Scheduled' | 'Live'
 export interface CatalogCourseItem {
     id: string
     title: string
+    // One line of inline Markdown (bold, italics, code); render it with MarkdownPreview.
     excerpt: string | null
     teacherDisplayName: string
     nextSessionStartsAt: string | null

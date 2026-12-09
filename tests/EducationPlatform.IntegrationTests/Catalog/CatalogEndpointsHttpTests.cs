@@ -48,7 +48,7 @@ public sealed class CatalogEndpointsHttpTests(PostgresFixture fixture)
         Assert.Equal(1, listJson["totalCount"]!.GetValue<int>());
         var item = listJson["items"]![0]!;
         Assert.Equal(published.ToString(), item["id"]!.GetValue<string>());
-        Assert.Equal("Learn fast", item["excerpt"]!.GetValue<string>());
+        Assert.Equal("Learn **fast**", item["excerpt"]!.GetValue<string>());
         Assert.Equal("Maria Popescu", item["teacherDisplayName"]!.GetValue<string>());
 
         // FR-001: a stale or broken token must not turn a public read into a 401.

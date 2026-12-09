@@ -22,6 +22,8 @@ export interface StageTile {
     isLocal: boolean
     isScreenShare: boolean
     isTeacher: boolean
+    /** The teacher allowed this participant to use camera and microphone. */
+    isApproved: boolean
     joinedAt: number
     track: VideoTrack | null
     microphoneMuted: boolean
@@ -47,12 +49,13 @@ const ROLE_ATTRIBUTE = 'role'
 const MODERATOR_ROLE = 'moderator'
 const OBSERVER_PREFIX = 'observer-'
 
-function tilesOf(participant: Participant, isLocal: boolean): StageTile[] {
+function tilesOf(participant: Participant, isLocal: boolean, isApproved: boolean): StageTile[] {
     const base = {
         identity: participant.identity,
         name: participant.name || participant.identity,
         isLocal,
         isTeacher: participant.attributes[ROLE_ATTRIBUTE] === MODERATOR_ROLE,
+        isApproved,
         joinedAt: participant.joinedAt?.getTime() ?? 0,
         microphoneMuted: !participant.isMicrophoneEnabled,
         isSpeaking: participant.isSpeaking,
@@ -75,14 +78,15 @@ function tilesOf(participant: Participant, isLocal: boolean): StageTile[] {
 }
 
 function snapshotOf(room: Room, canPublish: boolean): Snapshot {
-    const tiles: StageTile[] = tilesOf(room.localParticipant, true)
+    const tiles: StageTile[] = tilesOf(room.localParticipant, true, canPublish)
     const audio: StageAudio[] = []
 
     for (const participant of room.remoteParticipants.values()) {
         // Admin observers are hidden from the room (016 research R4).
         if (participant.identity.startsWith(OBSERVER_PREFIX)) continue
 
-        tiles.push(...tilesOf(participant, false))
+        // A student the teacher allowed gets canPublish from the server (SetParticipantMediaPermission).
+        tiles.push(...tilesOf(participant, false, participant.permissions?.canPublish ?? false))
 
         for (const publication of participant.audioTrackPublications.values()) {
             if (publication.track && !publication.isMuted) {

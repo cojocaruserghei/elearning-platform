@@ -1,6 +1,7 @@
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.Enrollments.Exceptions;
 using EducationPlatform.Application.Enrollments.UseCases.Commands.EnrollStudent;
+using EducationPlatform.Application.Notifications.Interfaces;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Domain.Enums;
 using EducationPlatform.Infrastructure.Identity;
@@ -67,6 +68,7 @@ public sealed class EnrollmentRepositoryTests(PostgresFixture fixture)
             new CourseInvitationRepository(context),
             new CourseSessionRepository(context),
             new DbAccountLookup(context),
+            new NoEnrollmentNotifier(),
             unitOfWork,
             TimeProvider.System);
 
@@ -223,5 +225,15 @@ public sealed class EnrollmentRepositoryTests(PostgresFixture fixture)
         public IReadOnlyCollection<string> Roles => ["Student"];
 
         public bool IsInRole(string role) => role == "Student";
+    }
+
+    // 025: this test is about the duplicate save, not the teacher's notification.
+    private sealed class NoEnrollmentNotifier : IEnrollmentNotifier
+    {
+        public Task StudentEnrolledAsync(
+            Course course,
+            string? studentName,
+            bool viaInvitation,
+            CancellationToken cancellationToken) => Task.CompletedTask;
     }
 }

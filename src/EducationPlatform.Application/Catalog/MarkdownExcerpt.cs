@@ -3,9 +3,11 @@ using System.Text.RegularExpressions;
 namespace EducationPlatform.Application.Catalog;
 
 /// <summary>
-/// Turns a Markdown course description into a short plain-text excerpt for the catalog list (006
-/// research R5). The output is plain text and the client shows it as text, so a construct this misses
-/// can at worst leave a stray symbol; it can never become markup.
+/// Turns a Markdown course description into a short one-line excerpt for the catalog list (006
+/// research R5). Block syntax, links, images and HTML are removed; inline emphasis and code markers
+/// (<c>**strong**</c>, <c>*em*</c>, <c>_em_</c>, <c>`code`</c>) are kept so the client can render them.
+/// HTML is always removed and the client renders without raw HTML, so a missed construct can at worst
+/// leave a stray symbol; it can never become markup.
 /// </summary>
 public static partial class MarkdownExcerpt
 {
@@ -15,9 +17,9 @@ public static partial class MarkdownExcerpt
     private const int TimeoutMilliseconds = 1000;
 
     /// <summary>
-    /// Removes Markdown and HTML, collapses whitespace and cuts the text to <paramref name="maxLength"/>
-    /// characters. A cut text ends with "…", which counts toward the limit. Returns null when nothing
-    /// is left.
+    /// Removes block Markdown and HTML, keeps inline emphasis and code, collapses whitespace and cuts the
+    /// text to <paramref name="maxLength"/> characters without splitting an inline span. A cut text ends
+    /// with "…", which counts toward the limit. Returns null when nothing is left.
     /// </summary>
     public static string? From(string? markdown, int maxLength = DefaultMaxLength)
     {
@@ -40,11 +42,7 @@ public static partial class MarkdownExcerpt
         text = Heading().Replace(text, string.Empty);
         text = BlockQuote().Replace(text, string.Empty);
         text = ListMarker().Replace(text, string.Empty);
-        text = InlineCode().Replace(text, "$1");
-        text = Strong().Replace(text, "$2");
         text = Strikethrough().Replace(text, "$1");
-        text = StarEmphasis().Replace(text, "$1");
-        text = UnderscoreEmphasis().Replace(text, "$1");
         text = Whitespace().Replace(text, " ").Trim();
 
         if (text.Length == 0)
@@ -63,6 +61,22 @@ public static partial class MarkdownExcerpt
         if (char.IsHighSurrogate(text[length - 1]))
         {
             length--;
+        }
+
+        // Never split an inline span, which would leave an unmatched marker: cut before it instead.
+        // A span that starts the text is cut anyway, since nothing would be left otherwise.
+        foreach (Match span in InlineSpan().Matches(text))
+        {
+            if (span.Index >= length)
+            {
+                break;
+            }
+
+            if (span.Index + span.Length > length && span.Index > 0)
+            {
+                length = span.Index;
+                break;
+            }
         }
 
         return text[..length].TrimEnd() + Ellipsis;
@@ -98,20 +112,12 @@ public static partial class MarkdownExcerpt
     [GeneratedRegex(@"^[ \t]*([-*+]|\d{1,9}[.)])[ \t]+", RegexOptions.Multiline, TimeoutMilliseconds)]
     private static partial Regex ListMarker();
 
-    [GeneratedRegex(@"`+([^`]*)`+", RegexOptions.None, TimeoutMilliseconds)]
-    private static partial Regex InlineCode();
-
-    [GeneratedRegex(@"(\*\*|__)(.+?)\1", RegexOptions.None, TimeoutMilliseconds)]
-    private static partial Regex Strong();
-
     [GeneratedRegex(@"~~(.+?)~~", RegexOptions.None, TimeoutMilliseconds)]
     private static partial Regex Strikethrough();
 
-    [GeneratedRegex(@"\*([^*\n]+)\*", RegexOptions.None, TimeoutMilliseconds)]
-    private static partial Regex StarEmphasis();
-
-    [GeneratedRegex(@"(?<![\p{L}\p{N}])_([^_\n]+)_(?![\p{L}\p{N}])", RegexOptions.None, TimeoutMilliseconds)]
-    private static partial Regex UnderscoreEmphasis();
+    // Inline code, strong, then single-marker emphasis; the first alternative that matches wins.
+    [GeneratedRegex(@"(`+).+?\1|(\*\*|__).+?\2|\*[^*]+\*|(?<![\p{L}\p{N}])_[^_]+_(?![\p{L}\p{N}])", RegexOptions.None, TimeoutMilliseconds)]
+    private static partial Regex InlineSpan();
 
     [GeneratedRegex(@"\s+", RegexOptions.None, TimeoutMilliseconds)]
     private static partial Regex Whitespace();

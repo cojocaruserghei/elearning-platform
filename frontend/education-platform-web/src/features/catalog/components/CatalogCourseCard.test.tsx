@@ -43,4 +43,12 @@ describe('CatalogCourseCard', () => {
         expect(container.querySelector('img')).toBeNull()
         expect(screen.getByTestId('cover-placeholder')).toHaveTextContent('OC')
     })
+
+    it('renders the excerpt\'s inline Markdown', () => {
+        const { container } = renderCard({ ...item(null), excerpt: 'Learn **Lorem Ipsum** and *more*' })
+
+        expect(container).not.toHaveTextContent('*')
+        expect(screen.getByText('Lorem Ipsum').tagName).toBe('STRONG')
+        expect(screen.getByText('more').tagName).toBe('EM')
+    })
 })

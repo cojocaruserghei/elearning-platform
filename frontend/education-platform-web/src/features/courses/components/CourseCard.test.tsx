@@ -54,4 +54,17 @@ describe('CourseCard', () => {
         expect(container.querySelector('img')).toBeNull()
         expect(screen.getByTestId('cover-placeholder')).toHaveTextContent('WH')
     })
+
+    it('shows the description as inline Markdown, links flattened to text', () => {
+        const { container } = renderCard({
+            ...course(null),
+            description: '## Intro\n\nLearn **Lorem Ipsum** and [more](https://example.test).',
+        })
+
+        expect(container).not.toHaveTextContent('**')
+        expect(container).not.toHaveTextContent('##')
+        expect(screen.getByText('Lorem Ipsum').tagName).toBe('STRONG')
+        expect(screen.queryByRole('link', { name: 'more' })).toBeNull()
+        expect(screen.queryByRole('heading', { name: 'Intro' })).toBeNull()
+    })
 })

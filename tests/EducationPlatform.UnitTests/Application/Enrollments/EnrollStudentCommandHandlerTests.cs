@@ -3,7 +3,9 @@ using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.CourseInvitations.Interfaces;
 using EducationPlatform.Application.CourseSessions.Interfaces;
+using EducationPlatform.Application.Identity.DTO;
 using EducationPlatform.Application.Identity.Interfaces;
+using EducationPlatform.Application.Notifications.Interfaces;
 using EducationPlatform.Application.Enrollments.Exceptions;
 using EducationPlatform.Application.Enrollments.Interfaces;
 using EducationPlatform.Application.Enrollments.UseCases.Commands.EnrollStudent;
@@ -333,6 +335,137 @@ public sealed class EnrollStudentCommandHandlerTests
         VerifyNotSaved(enrollmentRepository, unitOfWork);
     }
 
+    [Fact]
+    public async Task Handle_NewEnrollment_NotifiesTheTeacherOnce_WithTheDisplayName_BeforeSaving()
+    {
+        var studentId = Guid.NewGuid();
+        var course = CreatePublishedCourse();
+        var steps = new List<string>();
+        var notifier = RecordingNotifier(steps);
+        var unitOfWork = RecordingUnitOfWork(steps);
+
+        var (handler, _, _) = CreateHandler(
+            course, studentId, ["Student"], notifier: notifier, unitOfWork: unitOfWork);
+
+        var result = await handler.Handle(new EnrollStudentCommand(course.Id), CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        notifier.Verify(
+            x => x.StudentEnrolledAsync(course, "Ana", false, It.IsAny<CancellationToken>()),
+            Times.Once);
+        Assert.Equal(["notify", "save"], steps);
+    }
+
+    [Fact]
+    public async Task Handle_ReEnrollment_NotifiesTheTeacherOnce_BeforeSaving()
+    {
+        var studentId = Guid.NewGuid();
+        var course = CreatePublishedCourse();
+        var withdrawn = Enrollment.Create(course.Id, studentId, Now.AddDays(-3));
+        withdrawn.Withdraw(Now.AddDays(-1));
+        var steps = new List<string>();
+        var notifier = RecordingNotifier(steps);
+
+        var (handler, _, _) = CreateHandler(
+            course, studentId, ["Student"], withdrawn, notifier: notifier, unitOfWork: RecordingUnitOfWork(steps));
+
+        var result = await handler.Handle(new EnrollStudentCommand(course.Id), CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        notifier.Verify(
+            x => x.StudentEnrolledAsync(course, "Ana", false, It.IsAny<CancellationToken>()),
+            Times.Once);
+        Assert.Equal(["notify", "save"], steps);
+    }
+
+    [Fact]
+    public async Task Handle_NeverPassesTheEmailAddress()
+    {
+        var notifier = new Mock<IEnrollmentNotifier>();
+        var course = CreatePublishedCourse();
+
+        var (handler, _, _) = CreateHandler(course, Guid.NewGuid(), ["Student"], notifier: notifier);
+
+        await handler.Handle(new EnrollStudentCommand(course.Id), CancellationToken.None);
+
+        notifier.Verify(
+            x => x.StudentEnrolledAsync(
+                It.IsAny<Course>(),
+                It.Is<string?>(name => name != null && name.Contains('@')),
+                It.IsAny<bool>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task Handle_Failures_NotifyNobody()
+    {
+        var studentId = Guid.NewGuid();
+        var published = CreatePublishedCourse();
+        var active = Enrollment.Create(published.Id, studentId, Now.AddDays(-1));
+        var blocked = Enrollment.Create(published.Id, studentId, Now.AddDays(-5));
+        blocked.RemoveByStaff(Guid.NewGuid(), Now.AddDays(-2));
+        var notifier = new Mock<IEnrollmentNotifier>();
+
+        var attempts = new[]
+        {
+            CreateHandler(published, studentId, ["Teacher"], notifier: notifier).Handler,
+            CreateHandler(null, studentId, ["Student"], notifier: notifier).Handler,
+            CreateHandler(CreateCourse(CourseStatus.Draft), studentId, ["Student"], notifier: notifier).Handler,
+            CreateHandler(published, studentId, ["Student"], active, notifier: notifier).Handler,
+            CreateHandler(published, studentId, ["Student"], blocked, notifier: notifier).Handler,
+        };
+
+        foreach (var handler in attempts)
+        {
+            Assert.False((await handler.Handle(new EnrollStudentCommand(published.Id), CancellationToken.None)).Succeeded);
+        }
+
+        notifier.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Handle_ConcurrentEnrollment_NotifiesOnlyInsideTheFailedSave()
+    {
+        // The notification is added to the same unit of work, so the failed save drops it with the enrollment.
+        var course = CreatePublishedCourse();
+        var steps = new List<string>();
+        var unitOfWork = new Mock<IUnitOfWork>();
+        unitOfWork
+            .Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => steps.Add("save"))
+            .ThrowsAsync(new DuplicateEnrollmentException(new Exception("Unique constraint violation.")));
+
+        var (handler, _, _) = CreateHandler(
+            course, Guid.NewGuid(), ["Student"], notifier: RecordingNotifier(steps), unitOfWork: unitOfWork);
+
+        var result = await handler.Handle(new EnrollStudentCommand(course.Id), CancellationToken.None);
+
+        Assert.Equal(EnrollStudentError.AlreadyEnrolled, result.Error);
+        Assert.Equal(["notify", "save"], steps);
+    }
+
+    private static Mock<IEnrollmentNotifier> RecordingNotifier(List<string> steps)
+    {
+        var notifier = new Mock<IEnrollmentNotifier>();
+        notifier
+            .Setup(x => x.StudentEnrolledAsync(
+                It.IsAny<Course>(), It.IsAny<string?>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .Callback(() => steps.Add("notify"))
+            .Returns(Task.CompletedTask);
+        return notifier;
+    }
+
+    private static Mock<IUnitOfWork> RecordingUnitOfWork(List<string> steps)
+    {
+        var unitOfWork = new Mock<IUnitOfWork>();
+        unitOfWork
+            .Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => steps.Add("save"))
+            .ReturnsAsync(1);
+        return unitOfWork;
+    }
+
     private static Course CreateCourse(CourseStatus status)
     {
         var course = Course.Create(
@@ -367,7 +500,9 @@ public sealed class EnrollStudentCommandHandlerTests
             Guid? userId,
             string[] roles,
             Enrollment? existingEnrollment = null,
-            bool isAuthenticated = true)
+            bool isAuthenticated = true,
+            Mock<IEnrollmentNotifier>? notifier = null,
+            Mock<IUnitOfWork>? unitOfWork = null)
     {
         var currentUser = new Mock<ICurrentUser>();
 
@@ -403,12 +538,25 @@ public sealed class EnrollStudentCommandHandlerTests
                 It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        var unitOfWork = new Mock<IUnitOfWork>();
+        if (unitOfWork is null)
+        {
+            unitOfWork = new Mock<IUnitOfWork>();
 
-        unitOfWork
-            .Setup(x => x.SaveChangesAsync(
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(1);
+            unitOfWork
+                .Setup(x => x.SaveChangesAsync(
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync(1);
+        }
+
+        var identity = new Mock<IIdentityService>();
+
+        if (userId is not null)
+        {
+            identity
+                .Setup(x => x.FindByIdAsync(userId.Value, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new UserAccount(
+                    userId.Value, "ana@example.com", "ana@example.com", "Ana", false, true, null, ["Student"]));
+        }
 
         var handler = new EnrollStudentCommandHandler(
             currentUser.Object,
@@ -416,7 +564,8 @@ public sealed class EnrollStudentCommandHandlerTests
             enrollmentRepository.Object,
             new Mock<ICourseInvitationRepository>().Object,
             new Mock<ICourseSessionRepository>().Object,
-            new Mock<IIdentityService>().Object,
+            identity.Object,
+            (notifier ?? new Mock<IEnrollmentNotifier>()).Object,
             unitOfWork.Object,
             new FixedTimeProvider(Now));
 

@@ -11,6 +11,7 @@ export const notificationTypes = [
     'RecordingAvailable',
     'InvitationReceived',
     'SessionStarted',
+    'StudentEnrolled',
 ] as const
 
 export type NotificationType = (typeof notificationTypes)[number]
@@ -72,6 +73,15 @@ export interface SessionStartedPayload {
     sessionId: string
     sessionTitle: string
     classroomId: string
+}
+
+/** 025 contracts/student-enrolled-notification.md. An empty `latestStudentName` means the student has no name. */
+export interface StudentEnrolledPayload {
+    courseId: string
+    courseTitle: string
+    count: number
+    latestStudentName: string
+    latestViaInvitation: boolean
 }
 
 export interface InvitationReceivedPayload {

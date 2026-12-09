@@ -2,7 +2,10 @@ using EducationPlatform.Application.Catalog;
 
 namespace EducationPlatform.UnitTests.Application.Catalog;
 
-/// <summary>006 research R5: the catalog list excerpt is plain text of at most 300 characters.</summary>
+/// <summary>
+/// 006 research R5: the catalog list excerpt is one line of at most 300 characters that keeps only
+/// inline emphasis and code.
+/// </summary>
 public sealed class MarkdownExcerptTests
 {
     [Theory]
@@ -17,13 +20,10 @@ public sealed class MarkdownExcerptTests
 
     [Theory]
     [InlineData("# Intro to Algebra", "Intro to Algebra")]
-    [InlineData("Learn **linear** and *quadratic* equations", "Learn linear and quadratic equations")]
-    [InlineData("Some __strong__ and _soft_ words, snake_case_name kept", "Some strong and soft words, snake_case_name kept")]
     [InlineData("~~old~~ new", "old new")]
     [InlineData("Read [the guide](https://example.test/guide) first", "Read the guide first")]
     [InlineData("See [docs][1]\n\n[1]: https://example.test", "See docs")]
     [InlineData("Logo ![alt text](https://example.test/a.png) here", "Logo here")]
-    [InlineData("Use `x = 2` here", "Use x = 2 here")]
     [InlineData("- one\n- two\n1. three", "one two three")]
     [InlineData("> quoted\n> text", "quoted text")]
     [InlineData("Before\n\n---\n\nAfter", "Before After")]
@@ -34,6 +34,28 @@ public sealed class MarkdownExcerptTests
     public void From_RemovesMarkdownAndHtml(string markdown, string expected)
     {
         Assert.Equal(expected, MarkdownExcerpt.From(markdown));
+    }
+
+    [Theory]
+    [InlineData("Learn **linear** and *quadratic* equations", "Learn **linear** and *quadratic* equations")]
+    [InlineData("Some __strong__ and _soft_ words, snake_case_name kept", "Some __strong__ and _soft_ words, snake_case_name kept")]
+    [InlineData("Use `x = 2` here", "Use `x = 2` here")]
+    [InlineData("## Learn **fast**\n\n- with *care*", "Learn **fast** with *care*")]
+    [InlineData("Read [**the guide**](https://example.test) first", "Read **the guide** first")]
+    public void From_KeepsInlineEmphasisAndCode(string markdown, string expected)
+    {
+        Assert.Equal(expected, MarkdownExcerpt.From(markdown));
+    }
+
+    [Fact]
+    public void From_CutDoesNotSplitAnInlineSpan()
+    {
+        // The bold span runs across the cut point, so the cut moves to before it.
+        var text = new string('a', 290) + " **bold words here**";
+
+        var excerpt = MarkdownExcerpt.From(text)!;
+
+        Assert.Equal(new string('a', 290) + "…", excerpt);
     }
 
     [Fact]

@@ -17,5 +17,8 @@ public enum NotificationType
     InvitationReceived = 9,
 
     /// <summary>017: a session of the course went live. In-app only, never emailed.</summary>
-    SessionStarted = 10
+    SessionStarted = 10,
+
+    /// <summary>025: a student enrolled in the teacher's course. Combined per course within 5 minutes.</summary>
+    StudentEnrolled = 11
 }
