@@ -16,4 +16,7 @@ public sealed class GetCoursesRequest
 
     // 020 contracts/courses-list-api.md: "newest" (the default) or "oldest", case ignored.
     public string? Sort { get; set; }
+
+    // 027 contracts/course-teacher-api.md section 5: true keeps only courses whose teacher is inactive (Admins only).
+    public bool InactiveTeacher { get; set; }
 }

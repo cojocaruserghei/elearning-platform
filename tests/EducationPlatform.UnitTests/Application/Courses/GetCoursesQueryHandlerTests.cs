@@ -221,6 +221,57 @@ public sealed class GetCoursesQueryHandlerTests
         Assert.Equal(expectedTotalPages, result.TotalPages);
     }
 
+    [Theory]
+    [InlineData("Admin", true)]
+    [InlineData("Teacher", false)]
+    [InlineData("Student", false)]
+    public async Task Handle_InactiveTeacherFilter_AppliesForAdminsOnly(string role, bool expectedFilter)
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        Guid? expectedTeacherId = role == "Teacher" ? userId : null;
+        Guid? expectedStudentId = role == "Student" ? userId : null;
+
+        SetupAuthenticatedUser(userId, role);
+        SetupPage(expectedTeacherId, expectedStudentId, [], totalCount: 0);
+
+        // Act
+        await _handler.Handle(
+            new GetCoursesQuery(1, 10, InactiveTeacher: true),
+            CancellationToken.None);
+
+        // Assert
+        VerifyPageRequested(
+            expectedTeacherId,
+            expectedStudentId,
+            CourseListFilter.None with { InactiveTeacherOnly = expectedFilter });
+    }
+
+    [Theory]
+    [InlineData("Admin", false)]
+    [InlineData("Teacher", null)]
+    [InlineData("Student", null)]
+    public async Task Handle_TeacherIsActive_IsKeptForAdminsOnly(string role, bool? expected)
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        Guid? expectedTeacherId = role == "Teacher" ? userId : null;
+        Guid? expectedStudentId = role == "Student" ? userId : null;
+
+        SetupAuthenticatedUser(userId, role);
+        SetupPage(
+            expectedTeacherId,
+            expectedStudentId,
+            [new CourseListItem(CreateCourse(), "Ana", TeacherIsActive: false)],
+            totalCount: 1);
+
+        // Act
+        var result = await _handler.Handle(new GetCoursesQuery(), CancellationToken.None);
+
+        // Assert
+        Assert.Equal(expected, Assert.Single(result.Items).TeacherIsActive);
+    }
+
     private static Course CreateCourse()
     {
         return Course.Create("Test Course", null, Guid.NewGuid(), Now);

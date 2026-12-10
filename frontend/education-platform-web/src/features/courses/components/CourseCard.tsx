@@ -9,6 +9,7 @@ import { CourseCover } from '../../course-covers/components/CourseCover'
 import { getCourseActions, type CourseViewer } from '../course-actions'
 import type { Course } from '../types'
 import { DeleteCourseDialog } from './DeleteCourseDialog'
+import { InactiveTeacherBadge } from './InactiveTeacherBadge'
 
 interface CourseCardProps {
     course: Course
@@ -42,8 +43,10 @@ export function CourseCard({ course, viewer }: CourseCardProps) {
 
             {/* 016 FR-004: the teacher's name; list items carry it. */}
             {course.teacherDisplayName !== undefined && (
-                <p className="mt-1 text-sm text-slate-600">
+                <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-600">
                     {course.teacherDisplayName || t('courses.unknownTeacher')}
+                    {/* 027 FR-017: the API sends false to Admins only. */}
+                    {course.teacherIsActive === false && <InactiveTeacherBadge />}
                 </p>
             )}
 

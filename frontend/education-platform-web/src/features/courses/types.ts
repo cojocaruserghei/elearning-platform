@@ -7,8 +7,10 @@ export interface Course {
     title: string
     description: string | null
     teacherId: string
-    // 016 FR-004: on list items; null when the teacher has no display name.
+    // 016 FR-004: on list items; null when the teacher has no display name. 027: also on GET /api/courses/{id}.
     teacherDisplayName?: string | null
+    // 027 research R7: whether the teacher's account is active; a value for Admins only, null for everyone else.
+    teacherIsActive?: boolean | null
     status: CourseStatus
     createdAt: string
     updatedAt: string
@@ -41,6 +43,49 @@ export interface GetCoursesParams {
     teacherId?: string
     // 020: left out for the default, newest first.
     sort?: CourseListSort
+    // 027 FR-017: Admins only; true keeps only courses whose teacher is inactive.
+    inactiveTeacher?: boolean
+}
+
+/** One session in a schedule clash (027 contracts/course-teacher-api.md section 2). */
+export interface ClashSession {
+    id: string
+    title: string
+    startsAt: string
+    endsAt: string
+}
+
+/** A session of this course that overlaps one of the selected teacher's sessions in another course. */
+export interface TeacherClash {
+    session: ClashSession
+    clashingSession: ClashSession & {
+        status: 'Scheduled' | 'Live'
+        courseId: string
+        courseTitle: string
+    }
+}
+
+export interface TeacherClashesResponse {
+    items: TeacherClash[]
+}
+
+/** A user in the teacher-change history; `displayName` is null when the user can't be found. */
+export interface HistoryUser {
+    id: string
+    displayName: string | null
+}
+
+/** One teacher change (027 contracts/course-teacher-api.md section 3). */
+export interface CourseTeacherChange {
+    id: string
+    changedAt: string
+    changedBy: HistoryUser
+    previousTeacher: HistoryUser
+    newTeacher: HistoryUser
+}
+
+export interface CourseTeacherChangesResponse {
+    items: CourseTeacherChange[]
 }
 
 /** The body of POST /api/courses (007 contract). Teachers leave `teacherId` out. */

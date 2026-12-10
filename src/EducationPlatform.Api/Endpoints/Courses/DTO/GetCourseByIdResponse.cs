@@ -10,4 +10,6 @@ public sealed record GetCourseByIdResponse(
     DateTimeOffset UpdatedAt,
     string? CoverUrl = null,
     string? CoverBannerUrl = null,
-    string? CoverUploadStatus = null);
+    string? CoverUploadStatus = null,
+    string? TeacherDisplayName = null,
+    bool? TeacherIsActive = null);

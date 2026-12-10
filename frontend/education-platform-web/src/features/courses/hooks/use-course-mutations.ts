@@ -60,6 +60,17 @@ export function useChangeCourseStatus(courseId: string) {
     })
 }
 
+/** Admin only: moves the course to another teacher (027 US1). Also refreshes its teacher-change history. */
+export function useReassignCourseTeacher(courseId: string) {
+    const queryClient = useQueryClient()
+
+    return useMutation({
+        mutationFn: (teacherId: string) => coursesApi.reassignCourseTeacher(courseId, teacherId),
+        onSuccess: () => refreshCourses(queryClient),
+        onError: error => refetchAfterFailure(queryClient, courseId, error),
+    })
+}
+
 /** Deletes a Draft with no content (007 US3, 001 FR-014a). */
 export function useDeleteCourse() {
     const queryClient = useQueryClient()

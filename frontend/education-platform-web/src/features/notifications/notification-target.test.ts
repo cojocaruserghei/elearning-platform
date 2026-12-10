@@ -17,6 +17,7 @@ describe('notificationTarget', () => {
         ['MaterialRejected', '/courses/c1?tab=materials'],
         ['InvitationReceived', '/invitations'],
         ['StudentEnrolled', '/courses/c1?tab=students'],
+        ['CourseAssigned', '/courses/c1'],
     ])('%s goes to %s', (type, expected) => {
         expect(notificationTarget({ type, payload: withCourse })).toBe(expected)
     })
@@ -29,6 +30,10 @@ describe('notificationTarget', () => {
     it('opens the classroom for a SessionStarted notification (017)', () => {
         expect(notificationTarget({ type: 'SessionStarted', payload: { courseId: 'c1', classroomId: 'r1' } }))
             .toBe('/classrooms/r1')
+    })
+
+    it('has no target for CourseUnassigned: the former teacher no longer manages the course (027)', () => {
+        expect(notificationTarget({ type: 'CourseUnassigned', payload: withCourse })).toBeNull()
     })
 
     it('has no target for an unknown type', () => {

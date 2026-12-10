@@ -21,8 +21,9 @@ public sealed class GetCoursesQueryHandler(
 
         Guid? teacherId = null;
         Guid? visibleToStudentId = null;
+        var isAdmin = currentUser.IsInRole("Admin");
 
-        if (currentUser.IsInRole("Admin"))
+        if (isAdmin)
         {
             // Administrators can see all courses.
         }
@@ -45,7 +46,8 @@ public sealed class GetCoursesQueryHandler(
             string.IsNullOrWhiteSpace(request.Search) ? null : request.Search.Trim(),
             request.Status,
             request.TeacherId,
-            request.Sort);
+            request.Sort,
+            InactiveTeacherOnly: isAdmin && request.InactiveTeacher);
 
         var (items, totalCount) = await courseRepository.GetPageAsync(
             teacherId,
@@ -54,6 +56,12 @@ public sealed class GetCoursesQueryHandler(
             request.PageNumber,
             request.PageSize,
             cancellationToken);
+
+        // 027 research R7: the teacher's account status is for Admins only.
+        if (!isAdmin)
+        {
+            items = items.Select(item => item with { TeacherIsActive = null }).ToList();
+        }
 
         return new GetCoursesResult(
             items,

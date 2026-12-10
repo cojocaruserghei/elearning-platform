@@ -28,6 +28,7 @@ public sealed class EducationPlatformDbContext(
     public DbSet<CourseInvitation> CourseInvitations => Set<CourseInvitation>();
     public DbSet<CourseMaterial> CourseMaterials => Set<CourseMaterial>();
     public DbSet<CourseFaqItem> CourseFaqItems => Set<CourseFaqItem>();
+    public DbSet<CourseTeacherChange> CourseTeacherChanges => Set<CourseTeacherChange>();
     public DbSet<SessionRecording> SessionRecordings => Set<SessionRecording>();
 
     protected override void OnModelCreating(ModelBuilder builder)

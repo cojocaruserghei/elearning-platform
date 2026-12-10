@@ -84,6 +84,7 @@ public static class DependencyInjection
         services.AddScoped<ICourseInvitationRepository, CourseInvitationRepository>();
         services.AddScoped<ICourseMaterialRepository, CourseMaterialRepository>();
         services.AddScoped<ICourseFaqRepository, CourseFaqRepository>();
+        services.AddScoped<ICourseTeacherChangeRepository, CourseTeacherChangeRepository>();
         services.AddScoped<ISessionRecordingRepository, SessionRecordingRepository>();
         services.AddScoped<CourseContentAccess>();
 

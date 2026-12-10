@@ -25,6 +25,8 @@ const payloads: Record<string, Record<string, unknown>> = {
     InvitationReceived: { invitationId: 'i1', courseId: 'c1', courseTitle: 'Algebra I', invitedByName: 'Maria' },
     SessionStarted: { courseId: 'c1', courseTitle: 'Algebra I', sessionId: 's1', sessionTitle: 'Week 3', classroomId: 'r1' },
     StudentEnrolled: { courseId: 'c1', courseTitle: 'Algebra I', count: 1, latestStudentName: 'Ana', latestViaInvitation: false },
+    CourseAssigned: { courseId: 'c1', courseTitle: 'Algebra I' },
+    CourseUnassigned: { courseId: 'c1', courseTitle: 'Algebra I' },
 }
 
 const describeIn = (language: string, type: string, payload: Record<string, unknown>) =>
@@ -54,6 +56,12 @@ describe('describeNotification', () => {
 
     it('says which session of which course is live (017)', () => {
         expect(describeIn('en', 'SessionStarted', payloads.SessionStarted).title).toBe('Week 3 in Algebra I is live')
+    })
+
+    it('tells a teacher a course was assigned to them or moved away (027)', () => {
+        expect(describeIn('en', 'CourseAssigned', payloads.CourseAssigned).title).toBe('You now teach Algebra I')
+        expect(describeIn('en', 'CourseUnassigned', payloads.CourseUnassigned).title)
+            .toBe('Algebra I was moved to another teacher')
     })
 
     it('shows the reason of a reschedule or cancel', () => {

@@ -136,6 +136,13 @@ public sealed class Course
                 nameof(teacherId));
         }
 
+        // 027: the caller returns SameTeacher first; this guards against a change that changes nothing.
+        if (teacherId == TeacherId)
+        {
+            throw new InvalidOperationException(
+                "The course already has this teacher.");
+        }
+
         TeacherId = teacherId;
         UpdatedAt = updatedAt;
     }

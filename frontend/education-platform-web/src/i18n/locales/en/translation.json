@@ -182,7 +182,9 @@
       "archived": "Archived courses can't be changed.",
       "teacherRequired": "Choose a teacher.",
       "invalidTeacher": "The chosen teacher can't teach courses. Choose another one.",
-      "conflict": "The course changed in the meantime. The page now shows its current state."
+      "conflict": "The course changed in the meantime. The page now shows its current state.",
+      "sameTeacher": "This teacher already teaches the course.",
+      "teacherChangeSessionLive": "End the live session first."
     },
     "filters": {
       "search": "Search",
@@ -191,7 +193,8 @@
       "allStatuses": "All statuses",
       "teacher": "Teacher",
       "allTeachers": "All teachers",
-      "teacherSearch": "Search teachers"
+      "teacherSearch": "Search teachers",
+      "inactiveTeacherOnly": "Only courses with an inactive teacher"
     },
     "sort": {
       "label": "Order",
@@ -231,6 +234,28 @@
         "latestRecording": "Watch latest recording",
         "downloadMaterial": "Download {{name}}"
       }
+    },
+    "teacher": {
+      "label": "Teacher",
+      "change": "Change teacher",
+      "current": "(current)",
+      "inactive": "Inactive",
+      "noOtherTeachers": "There is no other active teacher to choose.",
+      "dialogTitle": "Change the teacher of \"{{title}}\"",
+      "confirm": "Change teacher",
+      "changed": "{{name}} now teaches this course.",
+      "checkingClashes": "Checking the schedule…",
+      "clashesUnavailable": "The schedule couldn't be checked. You can still change the teacher.",
+      "clashWarning_one": "{{name}} has {{count}} session at the same time as this course.",
+      "clashWarning_other": "{{name}} has {{count}} sessions at the same time as this course.",
+      "clashItem": "{{session}} ({{time}}) overlaps {{other}} in {{course}} ({{otherTime}})",
+      "clashStillAllowed": "You can still change the teacher. Move one of the sessions afterwards.",
+      "historyTitle": "Teacher changes",
+      "historyEmpty": "The teacher has not been changed.",
+      "historyLoadError": "The teacher changes couldn't be loaded.",
+      "historyItem": "{{from}} → {{to}}",
+      "historyBy": "by {{name}}, {{time}}",
+      "unknownUser": "Unknown user"
     }
   },
   "auth": {
@@ -355,10 +380,33 @@
     "expired": "Expired"
   },
   "editor": {
-    "write": "Write",
-    "preview": "Preview",
-    "nothingToPreview": "Nothing to preview yet.",
-    "markdownHint": "Markdown is supported: headings, lists, links and emphasis.",
+    "formatted": "Formatted",
+    "markdown": "Markdown",
+    "placeholder": "Start writing…",
+    "toolbar": "Formatting",
+    "heading": "Heading",
+    "subheading": "Subheading",
+    "bold": "Bold",
+    "italic": "Italic",
+    "bulletList": "Bulleted list",
+    "orderedList": "Numbered list",
+    "link": {
+      "button": "Link",
+      "title": "Add a link",
+      "url": "Web or email address",
+      "text": "Text to show",
+      "save": "Add link",
+      "remove": "Remove link",
+      "invalid": "Use a web address (https://…) or an email address (mailto:…)."
+    },
+    "quote": "Quote",
+    "code": "Inline code",
+    "unsupportedNote": "This text contains formatting the editor can't show, such as images or tables, so it opens as Markdown.",
+    "convertWarning": "Switching to the formatted view turns images, tables and HTML in this text into plain text. Continue?",
+    "continue": "Continue",
+    "cancel": "Cancel",
+    "markdownHint": "Formatting is saved as Markdown.",
+    "loadFailed": "The formatted editor couldn't load, so this text opens as Markdown.",
     "counter": "{{length}} / {{limit}}"
   },
   "users": {
@@ -604,6 +652,12 @@
         "combined_one": "{{student}} and {{count}} other student enrolled in {{course}}",
         "combined_other": "{{student}} and {{count}} other students enrolled in {{course}}",
         "someone": "A student"
+      },
+      "CourseAssigned": {
+        "title": "You now teach {{course}}"
+      },
+      "CourseUnassigned": {
+        "title": "{{course}} was moved to another teacher"
       }
     },
     "realtime": {

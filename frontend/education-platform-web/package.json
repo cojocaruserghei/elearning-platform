@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@microsoft/signalr": "^8.0.29",
+    "@milkdown/kit": "^7.24.0",
     "@tanstack/react-query": "^5.108.4",
     "hls.js": "^1.7.4",
     "i18next": "^27.2.10",
@@ -22,7 +23,9 @@
     "react-easy-crop": "^6.2.5",
     "react-i18next": "^18.0.3",
     "react-markdown": "^10.1.0",
-    "react-router-dom": "^7.18.7"
+    "react-router-dom": "^7.18.7",
+    "remark-parse": "^11.0.0",
+    "unified": "^11.0.5"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

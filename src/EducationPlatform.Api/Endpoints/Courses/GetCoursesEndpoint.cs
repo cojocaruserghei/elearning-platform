@@ -38,7 +38,8 @@ public sealed class GetCoursesEndpoint(ISender sender, CourseCoverUrls coverUrls
                 request.Search,
                 status,
                 request.TeacherId,
-                sort),
+                sort,
+                request.InactiveTeacher),
             ct);
 
         var response = new GetCoursesResponse(
@@ -55,7 +56,8 @@ public sealed class GetCoursesEndpoint(ISender sender, CourseCoverUrls coverUrls
                     item.Course.Id,
                     item.Course.CoverId,
                     item.Course.Status,
-                    CourseCoverSize.Card))).ToList(),
+                    CourseCoverSize.Card),
+                item.TeacherIsActive)).ToList(),
             result.TotalCount,
             result.PageNumber,
             result.PageSize,

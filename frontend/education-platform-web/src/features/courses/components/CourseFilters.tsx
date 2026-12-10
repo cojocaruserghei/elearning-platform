@@ -95,6 +95,20 @@ export function CourseFilters({ filters, onChange, showAdminFilters }: CourseFil
                         teacherId={filters.teacherId}
                         onChange={teacherId => onChange({ ...filters, teacherId })}
                     />
+
+                    {/* 027 FR-017: courses whose teacher is deactivated. */}
+                    <label className="flex items-center gap-2 py-2 text-sm text-slate-700 md:self-end">
+                        <input
+                            type="checkbox"
+                            checked={filters.inactiveTeacher ?? false}
+                            onChange={event => onChange({
+                                ...filters,
+                                inactiveTeacher: event.target.checked || undefined,
+                            })}
+                            className="size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-200"
+                        />
+                        {t('courses.filters.inactiveTeacherOnly')}
+                    </label>
                 </>
             )}
 

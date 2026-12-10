@@ -1,6 +1,10 @@
+using EducationPlatform.Application.Common.Exceptions;
 using EducationPlatform.Application.Common.Interfaces;
+using EducationPlatform.Application.Common.Models;
 using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.Courses.UseCases.Commands.ReassignCourseTeacher;
+using EducationPlatform.Application.CourseSessions.Interfaces;
+using EducationPlatform.Application.Notifications.Interfaces;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Domain.Enums;
 using Moq;
@@ -16,17 +20,160 @@ public sealed class ReassignCourseTeacherCommandHandlerTests
     private readonly Mock<ICourseRepository> _courseRepository = new();
     private readonly Mock<ITeacherValidator> _teacherValidator = new();
     private readonly Mock<ICurrentUser> _currentUser = new();
+    private readonly Mock<ICourseSessionRepository> _sessions = new();
+    private readonly Mock<ICourseTeacherChangeRepository> _changes = new();
+    private readonly Mock<IUserProfileRepository> _profiles = new();
+    private readonly Mock<ICourseTeacherNotifier> _notifier = new();
+    private readonly List<CourseTeacherChange> _addedChanges = [];
 
     private readonly ReassignCourseTeacherCommandHandler _handler;
 
     public ReassignCourseTeacherCommandHandlerTests()
     {
+        _sessions
+            .Setup(x => x.GetByCourseAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        _changes
+            .Setup(x => x.AddAsync(It.IsAny<CourseTeacherChange>(), It.IsAny<CancellationToken>()))
+            .Callback<CourseTeacherChange, CancellationToken>((change, _) => _addedChanges.Add(change))
+            .Returns(Task.CompletedTask);
+
+        _profiles
+            .Setup(x => x.GetSummaryAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new UserSummary("New Teacher", true));
+
         _handler = new ReassignCourseTeacherCommandHandler(
             _unitOfWork.Object,
             _courseRepository.Object,
+            _sessions.Object,
+            _changes.Object,
             _teacherValidator.Object,
+            _profiles.Object,
+            _notifier.Object,
             _currentUser.Object,
             new FixedTimeProvider(Now));
+    }
+
+    [Fact]
+    public async Task Handle_Success_RecordsTheChangeAndNotifiesBothTeachersOnce()
+    {
+        // Arrange
+        var course = CreateCourse(CourseStatus.Published);
+        var previousTeacherId = course.TeacherId;
+        var newTeacherId = Guid.NewGuid();
+        var adminId = Guid.NewGuid();
+
+        SetupAuthenticatedUser("Admin", adminId);
+        SetupCourse(course);
+        SetupTeacher(newTeacherId, isActiveTeacher: true);
+
+        // Act
+        var result = await _handler.Handle(
+            new ReassignCourseTeacherCommand(course.Id, newTeacherId),
+            CancellationToken.None);
+
+        // Assert
+        Assert.True(result.Succeeded);
+        Assert.Equal("New Teacher", result.TeacherDisplayName);
+
+        var change = Assert.Single(_addedChanges);
+        Assert.Equal(course.Id, change.CourseId);
+        Assert.Equal(adminId, change.ChangedByUserId);
+        Assert.Equal(previousTeacherId, change.PreviousTeacherId);
+        Assert.Equal(newTeacherId, change.NewTeacherId);
+        Assert.Equal(Now, change.ChangedAt);
+
+        _notifier.Verify(
+            x => x.TeacherChangedAsync(course, previousTeacherId, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task Handle_SameTeacher_ReturnsSameTeacher()
+    {
+        // Arrange
+        var course = CreateCourse(CourseStatus.Published);
+        var originalTeacherId = course.TeacherId;
+
+        SetupAuthenticatedUser("Admin");
+        SetupCourse(course);
+        SetupTeacher(originalTeacherId, isActiveTeacher: true);
+
+        // Act
+        var result = await _handler.Handle(
+            new ReassignCourseTeacherCommand(course.Id, originalTeacherId),
+            CancellationToken.None);
+
+        // Assert
+        AssertFailedWithoutChange(result, ReassignCourseTeacherError.SameTeacher, course, originalTeacherId);
+    }
+
+    [Fact]
+    public async Task Handle_SessionLive_ReturnsSessionLive()
+    {
+        // Arrange
+        var course = CreateCourse(CourseStatus.Published);
+        var originalTeacherId = course.TeacherId;
+        var newTeacherId = Guid.NewGuid();
+
+        var live = CourseSession.Create(course.Id, "Week 1", null, Now.AddMinutes(-10), Now.AddMinutes(50), Now.AddDays(-2));
+        live.Start(Now.AddMinutes(-10));
+
+        _sessions
+            .Setup(x => x.GetByCourseAsync(course.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([live]);
+
+        SetupAuthenticatedUser("Admin");
+        SetupCourse(course);
+        SetupTeacher(newTeacherId, isActiveTeacher: true);
+
+        // Act
+        var result = await _handler.Handle(
+            new ReassignCourseTeacherCommand(course.Id, newTeacherId),
+            CancellationToken.None);
+
+        // Assert
+        AssertFailedWithoutChange(result, ReassignCourseTeacherError.SessionLive, course, originalTeacherId);
+    }
+
+    [Fact]
+    public async Task Handle_ConcurrencyConflictOnFirstSave_RetriesAndKeepsOneChange()
+    {
+        // Arrange
+        var course = CreateCourse(CourseStatus.Draft);
+        var previousTeacherId = course.TeacherId;
+        var newTeacherId = Guid.NewGuid();
+        var saves = 0;
+
+        _unitOfWork
+            .Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .Returns(() => ++saves == 1
+                ? throw new ConcurrencyConflictException(new InvalidOperationException("conflict"))
+                : Task.FromResult(1));
+
+        _unitOfWork
+            .Setup(x => x.DiscardChanges())
+            .Callback(() =>
+            {
+                _addedChanges.Clear();
+                course = CreateCourseWithTeacher(course.Id, previousTeacherId);
+                SetupCourse(course);
+            });
+
+        SetupAuthenticatedUser("Admin");
+        SetupCourse(course);
+        SetupTeacher(newTeacherId, isActiveTeacher: true);
+
+        // Act
+        var result = await _handler.Handle(
+            new ReassignCourseTeacherCommand(course.Id, newTeacherId),
+            CancellationToken.None);
+
+        // Assert
+        Assert.True(result.Succeeded);
+        Assert.Single(_addedChanges);
+        _unitOfWork.Verify(x => x.DiscardChanges(), Times.Once);
     }
 
     [Theory]
@@ -188,8 +335,20 @@ public sealed class ReassignCourseTeacherCommandHandlerTests
         Assert.Equal(expectedError, result.Error);
         Assert.Equal(expectedTeacherId, course.TeacherId);
         Assert.NotEqual(Now, course.UpdatedAt);
+        Assert.Empty(_addedChanges);
+
+        _notifier.Verify(
+            x => x.TeacherChangedAsync(It.IsAny<Course>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
 
         VerifySaveChanges(Times.Never());
+    }
+
+    private static Course CreateCourseWithTeacher(Guid courseId, Guid teacherId)
+    {
+        var course = Course.Create("Test Course", null, teacherId, Now.AddDays(-1));
+        typeof(Course).GetProperty(nameof(Course.Id))!.SetValue(course, courseId);
+        return course;
     }
 
     private void SetupAuthenticatedUser(string role, Guid? userId = null)

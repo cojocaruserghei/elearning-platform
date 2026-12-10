@@ -42,6 +42,20 @@ public sealed class ReassignCourseTeacherEndpoint(ISender sender)
                         ct);
                     return;
 
+                case ReassignCourseTeacherError.SameTeacher:
+                    await SendProblemAsync(
+                        StatusCodes.Status400BadRequest,
+                        "The course already has this teacher.",
+                        ct);
+                    return;
+
+                case ReassignCourseTeacherError.SessionLive:
+                    await SendProblemAsync(
+                        StatusCodes.Status409Conflict,
+                        "Complete the live session before changing the teacher.",
+                        ct);
+                    return;
+
                 case ReassignCourseTeacherError.Archived:
                     await SendProblemAsync(
                         StatusCodes.Status409Conflict,
@@ -65,7 +79,9 @@ public sealed class ReassignCourseTeacherEndpoint(ISender sender)
                 course.TeacherId,
                 course.Status.ToString(),
                 course.CreatedAt,
-                course.UpdatedAt),
+                course.UpdatedAt,
+                TeacherDisplayName: result.TeacherDisplayName,
+                TeacherIsActive: true),
             ct);
     }
 

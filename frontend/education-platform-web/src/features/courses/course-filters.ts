@@ -3,6 +3,7 @@ import type { CourseListSort, CourseStatus, GetCoursesParams } from './types'
 // 016 contracts/admin-ui.md "Courses page": the filters live in the address,
 // e.g. /courses?search=alg&sort=oldest&status=Draft&teacherId=<id>&page=2.
 // 020: every role gets the search and the order; status and teacher stay Admin-only.
+// 027 FR-017: Admins also get inactiveTeacher=true, courses whose teacher is deactivated.
 
 export const COURSE_STATUSES: CourseStatus[] = ['Draft', 'Published', 'Archived']
 
@@ -17,6 +18,8 @@ export interface CourseFilters {
     status: CourseStatus | null
     teacherId: string | null
     sort: CourseListSort
+    /** 027: only courses whose teacher is inactive; left out when off. */
+    inactiveTeacher?: boolean
 }
 
 export const EMPTY_COURSE_FILTERS: CourseFilters = {
@@ -60,6 +63,7 @@ export function readCourseFilters(searchParams: URLSearchParams): { filters: Cou
             status: readStatus(searchParams.get('status')),
             teacherId: readTeacherId(searchParams.get('teacherId')),
             sort: readSort(searchParams.get('sort')),
+            ...(searchParams.get('inactiveTeacher') === 'true' ? { inactiveTeacher: true } : {}),
         },
         page: readPage(searchParams.get('page')),
     }
@@ -86,6 +90,10 @@ export function writeCourseFilters(filters: CourseFilters, page = 1): URLSearchP
         searchParams.set('sort', filters.sort)
     }
 
+    if (filters.inactiveTeacher) {
+        searchParams.set('inactiveTeacher', 'true')
+    }
+
     if (page > 1) {
         searchParams.set('page', String(page))
     }
@@ -95,7 +103,7 @@ export function writeCourseFilters(filters: CourseFilters, page = 1): URLSearchP
 
 /** Whether anything narrows the list. The order doesn't. */
 export function hasCourseFilters(filters: CourseFilters): boolean {
-    return Boolean(filters.search.trim() || filters.status || filters.teacherId)
+    return Boolean(filters.search.trim() || filters.status || filters.teacherId || filters.inactiveTeacher)
 }
 
 /**
@@ -105,11 +113,12 @@ export function hasCourseFilters(filters: CourseFilters): boolean {
 export function toCourseListParams(
     filters: CourseFilters,
     isAdmin: boolean,
-): Pick<GetCoursesParams, 'search' | 'status' | 'teacherId' | 'sort'> {
+): Pick<GetCoursesParams, 'search' | 'status' | 'teacherId' | 'sort' | 'inactiveTeacher'> {
     return {
         search: filters.search.trim() || undefined,
         status: isAdmin ? filters.status ?? undefined : undefined,
         teacherId: isAdmin ? filters.teacherId ?? undefined : undefined,
         sort: filters.sort === DEFAULT_COURSE_SORT ? undefined : filters.sort,
+        inactiveTeacher: isAdmin && filters.inactiveTeacher ? true : undefined,
     }
 }

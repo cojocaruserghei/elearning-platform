@@ -101,6 +101,13 @@ public sealed class CourseRepository(
             query = query.Where(course => course.TeacherId == filterTeacherId);
         }
 
+        // 027 FR-017: a teacher who no longer exists counts as inactive.
+        if (filter.InactiveTeacherOnly)
+        {
+            query = query.Where(course =>
+                !dbContext.Users.Any(user => user.Id == course.TeacherId && user.IsActive));
+        }
+
         var totalCount = await query.CountAsync(cancellationToken);
 
         // The teacher's display name comes from a left join in the same query (016 FR-004).
@@ -108,7 +115,12 @@ public sealed class CourseRepository(
             from course in query
             join teacher in dbContext.Users on course.TeacherId equals teacher.Id into teachers
             from teacher in teachers.DefaultIfEmpty()
-            select new { Course = course, TeacherDisplayName = teacher == null ? null : teacher.DisplayName };
+            select new
+            {
+                Course = course,
+                TeacherDisplayName = teacher == null ? null : teacher.DisplayName,
+                TeacherIsActive = teacher != null && teacher.IsActive
+            };
 
         // 020 research R4: the creation date, then the Id, so courses created at the same moment keep their
         // place on every page.
@@ -124,7 +136,8 @@ public sealed class CourseRepository(
         var items = rows
             .Select(row => new CourseListItem(
                 row.Course,
-                string.IsNullOrWhiteSpace(row.TeacherDisplayName) ? null : row.TeacherDisplayName))
+                string.IsNullOrWhiteSpace(row.TeacherDisplayName) ? null : row.TeacherDisplayName,
+                row.TeacherIsActive))
             .ToList();
 
         return (items, totalCount);

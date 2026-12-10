@@ -12,6 +12,8 @@ export const notificationTypes = [
     'InvitationReceived',
     'SessionStarted',
     'StudentEnrolled',
+    'CourseAssigned',
+    'CourseUnassigned',
 ] as const
 
 export type NotificationType = (typeof notificationTypes)[number]
@@ -82,6 +84,12 @@ export interface StudentEnrolledPayload {
     count: number
     latestStudentName: string
     latestViaInvitation: boolean
+}
+
+/** 027 contracts/notifications.md: CourseAssigned and CourseUnassigned. */
+export interface CourseTeacherChangedPayload {
+    courseId: string
+    courseTitle: string
 }
 
 export interface InvitationReceivedPayload {

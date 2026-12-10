@@ -118,3 +118,21 @@ describe('hasCourseFilters and toCourseListParams', () => {
             .toEqual({ ...EMPTY_COURSE_FILTERS, sort: 'oldest' })
     })
 })
+
+// 027 FR-017: the inactive-teacher filter is in the address and applies to Admins only.
+describe('inactiveTeacher', () => {
+    it('round-trips through the address and counts as a filter', () => {
+        const filters = { ...EMPTY_COURSE_FILTERS, inactiveTeacher: true }
+
+        expect(writeCourseFilters(filters).get('inactiveTeacher')).toBe('true')
+        expect(readCourseFilters(writeCourseFilters(filters))).toEqual({ filters, page: 1 })
+        expect(hasCourseFilters(filters)).toBe(true)
+    })
+
+    it('is sent for Admins only', () => {
+        const filters = { ...EMPTY_COURSE_FILTERS, inactiveTeacher: true }
+
+        expect(toCourseListParams(filters, true).inactiveTeacher).toBe(true)
+        expect(toCourseListParams(filters, false).inactiveTeacher).toBeUndefined()
+    })
+})

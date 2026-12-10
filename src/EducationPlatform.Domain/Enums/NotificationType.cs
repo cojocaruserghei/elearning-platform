@@ -20,5 +20,11 @@ public enum NotificationType
     SessionStarted = 10,
 
     /// <summary>025: a student enrolled in the teacher's course. Combined per course within 5 minutes.</summary>
-    StudentEnrolled = 11
+    StudentEnrolled = 11,
+
+    /// <summary>027: an Admin made the recipient the course's teacher.</summary>
+    CourseAssigned = 12,
+
+    /// <summary>027: an Admin moved the recipient's course to another teacher. Not a link: they lost access.</summary>
+    CourseUnassigned = 13
 }

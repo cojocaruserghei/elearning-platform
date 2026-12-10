@@ -1,3 +1,4 @@
+using EducationPlatform.Application.Courses.Models;
 using EducationPlatform.Application.CourseSessions.DTO;
 using EducationPlatform.Application.CourseSessions.Models;
 using EducationPlatform.Application.CourseSessions.Interfaces;
@@ -94,6 +95,52 @@ public sealed class CourseSessionRepository(
                 && startsAt < session.EndsAt
             select session.Id
         ).AnyAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<TeacherClash>> GetTeacherClashesAsync(
+        Guid courseId,
+        Guid teacherId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken = default)
+    {
+        var rows = await (
+            from own in dbContext.CourseSessions
+            where own.CourseId == courseId
+                && own.Status == CourseSessionStatus.Scheduled
+                && own.EndsAt > now
+            from other in dbContext.CourseSessions
+            join otherCourse in dbContext.Courses
+                on other.CourseId equals otherCourse.Id
+            where otherCourse.TeacherId == teacherId
+                && otherCourse.Id != courseId
+                && (other.Status == CourseSessionStatus.Scheduled || other.Status == CourseSessionStatus.Live)
+                && other.StartsAt < own.EndsAt
+                && own.StartsAt < other.EndsAt
+            orderby own.StartsAt, own.Id, other.StartsAt, other.Id
+            select new
+            {
+                OwnId = own.Id,
+                OwnTitle = own.Title,
+                OwnStartsAt = own.StartsAt,
+                OwnEndsAt = own.EndsAt,
+                OtherId = other.Id,
+                OtherTitle = other.Title,
+                OtherStartsAt = other.StartsAt,
+                OtherEndsAt = other.EndsAt,
+                OtherStatus = other.Status,
+                OtherCourseId = otherCourse.Id,
+                OtherCourseTitle = otherCourse.Title
+            }
+        ).AsNoTracking().ToListAsync(cancellationToken);
+
+        return rows
+            .Select(row => new TeacherClash(
+                new ClashSession(row.OwnId, row.OwnTitle, row.OwnStartsAt, row.OwnEndsAt),
+                new ClashSession(row.OtherId, row.OtherTitle, row.OtherStartsAt, row.OtherEndsAt),
+                row.OtherStatus,
+                row.OtherCourseId,
+                row.OtherCourseTitle))
+            .ToList();
     }
 
     public Task<IReadOnlyList<CourseSessionWithCourse>> GetAllWithCoursesAsync(

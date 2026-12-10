@@ -1,4 +1,5 @@
 using EducationPlatform.Application.Common.Interfaces;
+using EducationPlatform.Application.Common.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace EducationPlatform.Infrastructure.Persistence.Repositories;
@@ -32,5 +33,16 @@ public sealed class UserProfileRepository(
             .AsNoTracking()
             .Where(user => ids.Contains(user.Id))
             .ToDictionaryAsync(user => user.Id, user => user.DisplayName, cancellationToken);
+    }
+
+    public Task<UserSummary?> GetSummaryAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default)
+    {
+        return dbContext.Users
+            .AsNoTracking()
+            .Where(user => user.Id == userId)
+            .Select(user => new UserSummary(user.DisplayName, user.IsActive))
+            .SingleOrDefaultAsync(cancellationToken);
     }
 }

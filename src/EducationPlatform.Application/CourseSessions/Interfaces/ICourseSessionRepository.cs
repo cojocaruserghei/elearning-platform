@@ -1,3 +1,4 @@
+using EducationPlatform.Application.Courses.Models;
 using EducationPlatform.Application.CourseSessions.DTO;
 using EducationPlatform.Application.CourseSessions.Models;
 using EducationPlatform.Domain.Entities;
@@ -43,6 +44,18 @@ public interface ICourseSessionRepository
         DateTimeOffset startsAt,
         DateTimeOffset endsAt,
         Guid? excludedSessionId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Each Scheduled session of <paramref name="courseId"/> ending after <paramref name="now"/>, paired with each
+    /// Scheduled or Live session of another course taught by <paramref name="teacherId"/> whose range overlaps it,
+    /// as in <see cref="HasOverlappingSessionAsync"/>. Ordered by the course's session start, then the other's
+    /// (027 research R8).
+    /// </summary>
+    Task<IReadOnlyList<TeacherClash>> GetTeacherClashesAsync(
+        Guid courseId,
+        Guid teacherId,
+        DateTimeOffset now,
         CancellationToken cancellationToken = default);
 
     /// <summary>

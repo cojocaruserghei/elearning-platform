@@ -168,7 +168,7 @@ back to the list.
 - **FR-005**: Only the owning teacher or an Admin MUST be able to update, publish, unpublish or archive a course.
 - **FR-006**: The system MUST allow publishing only from Draft, unpublishing only from Published, and archiving from any status except Archived.
 - **FR-006a**: Archiving MUST be refused (409 ProblemDetails) while any session of the course is Live. When archiving succeeds, every Scheduled session of the course MUST be cancelled in the same save (see 003). If a session of the course is started or changed while it is being archived, the later of the two saves MUST fail (409), so a course is never left Archived with a Live session. *(Clarified 2026-12-04. The session side answers 409 since 2026-12-05, 003 T049.)*
-- **FR-006b**: An Admin MUST be able to reassign a Draft or Published course to another active user in the Teacher role. The new teacher is checked the same way as at creation (400 if the user doesn't exist, is inactive, or isn't a Teacher), and `updatedAt` is refreshed. Teachers can't reassign (403). The previous teacher then sees the course as any other teacher's course (404). Sessions and enrollments stay with the course. *(Clarified 2026-12-04.)*
+- **FR-006b**: An Admin MUST be able to reassign a Draft or Published course to another active user in the Teacher role. The new teacher is checked the same way as at creation (400 if the user doesn't exist, is inactive, or isn't a Teacher), and `updatedAt` is refreshed. Teachers can't reassign (403). The previous teacher then sees the course as any other teacher's course (404). Sessions and enrollments stay with the course. *(Clarified 2026-12-04.)* Feature 027 (`specs/027-admin-assign-teacher/`) extends this: it also refuses a change while a session of the course is Live (409) and a change to the current teacher (400), records each change, and notifies both teachers.
 - **FR-007**: The system MUST refuse any change to an Archived course, except an Admin restoring it (FR-007a).
 - **FR-007a**: An Admin MUST be able to restore an Archived course to Draft. Restoring doesn't reopen cancelled sessions or change enrollments. Teachers can't restore (403), and restoring a course that isn't Archived returns 409. *(Clarified 2026-12-04.)*
 - **FR-008**: The system MUST record `createdAt`, and update `updatedAt` on every change, using server time in UTC.
@@ -233,7 +233,7 @@ back to the list.
 - **BR-003a**: Archive also needs no Live session in the course (409), and cancels the course's Scheduled sessions.
 - **BR-003b**: Restore needs Archived (otherwise 409) and an Admin (otherwise 403), and moves the course to Draft.
 - **BR-003c**: Delete needs Draft (otherwise 409) and no sessions or enrollments (otherwise 409), and removes the row.
-- **BR-003d**: Reassigning the teacher needs an Admin (otherwise 403), a course that isn't Archived (otherwise 409) and an active Teacher as the new owner (otherwise 400). The status doesn't change.
+- **BR-003d**: Reassigning the teacher needs an Admin (otherwise 403), a course that isn't Archived (otherwise 409) and an active Teacher as the new owner (otherwise 400). The status doesn't change. Since 027 it also needs no Live session (otherwise 409) and a teacher other than the current one (otherwise 400); see `specs/027-admin-assign-teacher/spec.md`.
 - **BR-004**: These rules are enforced twice. The handlers return an `InvalidStatus` or `Archived` error, and the domain entity throws `InvalidOperationException` as a backstop.
 
 ## API Surface

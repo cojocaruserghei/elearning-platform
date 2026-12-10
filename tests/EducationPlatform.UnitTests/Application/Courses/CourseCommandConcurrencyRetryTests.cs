@@ -9,6 +9,8 @@ using EducationPlatform.Application.Courses.UseCases.Commands.ReassignCourseTeac
 using EducationPlatform.Application.Courses.UseCases.Commands.RestoreCourse;
 using EducationPlatform.Application.Courses.UseCases.Commands.UnpublishCourse;
 using EducationPlatform.Application.Courses.UseCases.Commands.UpdateCourseDetails;
+using EducationPlatform.Application.CourseSessions.Interfaces;
+using EducationPlatform.Application.Notifications.Interfaces;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Domain.Enums;
 using EducationPlatform.UnitTests.Application.CourseInvitations;
@@ -129,8 +131,19 @@ public sealed class CourseCommandConcurrencyRetryTests
                 var teachers = new Mock<ITeacherValidator>();
                 teachers.Setup(x => x.IsActiveTeacherAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
                     .ReturnsAsync(true);
+                var sessions = new Mock<ICourseSessionRepository>();
+                sessions.Setup(x => x.GetByCourseAsync(courseId, It.IsAny<CancellationToken>()))
+                    .ReturnsAsync([]);
                 return (await new ReassignCourseTeacherCommandHandler(
-                        unitOfWork.Object, courses.Object, teachers.Object, currentUser.Object, time)
+                        unitOfWork.Object,
+                        courses.Object,
+                        sessions.Object,
+                        new Mock<ICourseTeacherChangeRepository>().Object,
+                        teachers.Object,
+                        new Mock<IUserProfileRepository>().Object,
+                        new Mock<ICourseTeacherNotifier>().Object,
+                        currentUser.Object,
+                        time)
                     .Handle(new ReassignCourseTeacherCommand(courseId, Guid.NewGuid()), CancellationToken.None)).Succeeded;
             case "RestoreCourse":
                 return (await new RestoreCourseCommandHandler(unitOfWork.Object, courses.Object, currentUser.Object, time)

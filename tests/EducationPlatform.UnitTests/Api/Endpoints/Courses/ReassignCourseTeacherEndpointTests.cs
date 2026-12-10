@@ -29,7 +29,7 @@ public sealed class ReassignCourseTeacherEndpointTests
                 It.Is<ReassignCourseTeacherCommand>(command =>
                     command.Id == course.Id && command.TeacherId == newTeacherId),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ReassignCourseTeacherResult.Success(course));
+            .ReturnsAsync(ReassignCourseTeacherResult.Success(course, "Ana Teacher"));
 
         var endpoint = Factory.Create<ReassignCourseTeacherEndpoint>(sender.Object);
 
@@ -45,6 +45,8 @@ public sealed class ReassignCourseTeacherEndpointTests
         Assert.Equal(newTeacherId, endpoint.Response.TeacherId);
         Assert.Equal("Draft", endpoint.Response.Status);
         Assert.Equal(now.AddMinutes(5), endpoint.Response.UpdatedAt);
+        Assert.Equal("Ana Teacher", endpoint.Response.TeacherDisplayName);
+        Assert.True(endpoint.Response.TeacherIsActive);
     }
 
     [Theory]
@@ -73,6 +75,14 @@ public sealed class ReassignCourseTeacherEndpointTests
         ReassignCourseTeacherError.Archived,
         StatusCodes.Status409Conflict,
         "Archived courses cannot be modified.")]
+    [InlineData(
+        ReassignCourseTeacherError.SameTeacher,
+        StatusCodes.Status400BadRequest,
+        "The course already has this teacher.")]
+    [InlineData(
+        ReassignCourseTeacherError.SessionLive,
+        StatusCodes.Status409Conflict,
+        "Complete the live session before changing the teacher.")]
     public async Task HandleAsync_WhenRuleFails_ReturnsProblemDetails(
         ReassignCourseTeacherError error,
         int expectedStatus,

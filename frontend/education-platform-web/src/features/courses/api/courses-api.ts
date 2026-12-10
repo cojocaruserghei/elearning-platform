@@ -4,7 +4,9 @@ import type {
     GetCoursesParams,
     GetCoursesResponse,
     Course,
+    CourseTeacherChangesResponse,
     CreateCourseRequest,
+    TeacherClashesResponse,
     UpdateCourseRequest,
 } from '../types'
 
@@ -36,6 +38,10 @@ export const coursesApi = {
 
         if (params.sort && params.sort !== 'newest') {
             searchParams.set('sort', params.sort)
+        }
+
+        if (params.inactiveTeacher) {
+            searchParams.set('inactiveTeacher', 'true')
         }
 
         const query = searchParams.toString()
@@ -78,5 +84,20 @@ export const coursesApi = {
 
     deleteCourse(id: string): Promise<void> {
         return apiClient.delete<void>(`/api/courses/${id}`)
+    },
+
+    // 027 contracts/course-teacher-api.md: Admin only.
+    reassignCourseTeacher(id: string, teacherId: string): Promise<Course> {
+        return apiClient.put<Course>(`/api/courses/${id}/teacher`, { teacherId })
+    },
+
+    getCourseTeacherClashes(id: string, teacherId: string): Promise<TeacherClashesResponse> {
+        return apiClient.get<TeacherClashesResponse>(
+            `/api/courses/${id}/teacher-clashes?teacherId=${encodeURIComponent(teacherId)}`,
+        )
+    },
+
+    getCourseTeacherChanges(id: string): Promise<CourseTeacherChangesResponse> {
+        return apiClient.get<CourseTeacherChangesResponse>(`/api/courses/${id}/teacher-changes`)
     },
 }

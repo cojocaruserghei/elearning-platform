@@ -13,6 +13,7 @@ export type ProblemAction =
     | 'archiveCourse'
     | 'restoreCourse'
     | 'deleteCourse'
+    | 'reassignTeacher'
     | 'planSession'
     | 'updateSession'
     | 'rescheduleSession'
@@ -40,6 +41,7 @@ const groups: Record<ProblemAction, ActionGroup> = {
     archiveCourse: 'courses',
     restoreCourse: 'courses',
     deleteCourse: 'courses',
+    reassignTeacher: 'courses',
     planSession: 'sessions',
     updateSession: 'sessions',
     rescheduleSession: 'sessions',
@@ -70,6 +72,9 @@ const knownTexts: Partial<Record<ActionGroup, Record<string, string>>> = {
         'An administrator must specify a teacher.': 'courses.errors.teacherRequired',
         'The assigned teacher does not exist, is inactive, or does not have the Teacher role.':
             'courses.errors.invalidTeacher',
+        // 027 contracts/course-teacher-api.md section 1.
+        'The course already has this teacher.': 'courses.errors.sameTeacher',
+        'Complete the live session before changing the teacher.': 'courses.errors.teacherChangeSessionLive',
     },
     sessions: {
         'Sessions of an archived course cannot be changed.': 'sessions.errors.courseArchived',

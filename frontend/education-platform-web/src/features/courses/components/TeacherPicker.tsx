@@ -12,13 +12,15 @@ interface TeacherPickerProps {
     onChange: (teacher: TeacherOption | null) => void
     error?: string | null
     disabled?: boolean
+    /** 027: the course's current teacher, shown as current and not selectable. */
+    excludeId?: string
 }
 
 /**
  * The Admin's required teacher choice when creating a course (007 FR-010, research R15). It searches
  * active teachers 300 ms after the last keystroke and shows up to 20 matches.
  */
-export function TeacherPicker({ value, onChange, error, disabled = false }: TeacherPickerProps) {
+export function TeacherPicker({ value, onChange, error, disabled = false, excludeId }: TeacherPickerProps) {
     const { t } = useTranslation()
     const id = useId()
     const [search, setSearch] = useState('')
@@ -61,21 +63,31 @@ export function TeacherPicker({ value, onChange, error, disabled = false }: Teac
                 {!isLoading && !isError && teachers.length === 0 && (
                     <p className="p-3 text-sm text-slate-500">{t('courses.form.teacherNoResults')}</p>
                 )}
+                {!isLoading && !isError && excludeId !== undefined && !debouncedSearch &&
+                    teachers.length > 0 && teachers.every(teacher => teacher.id === excludeId) && (
+                    <p className="p-3 text-sm text-slate-500">{t('courses.teacher.noOtherTeachers')}</p>
+                )}
 
                 <ul className="divide-y divide-slate-100">
                     {teachers.map(teacher => {
                         const selected = value?.id === teacher.id
+                        const current = teacher.id === excludeId
 
                         return (
                             <li key={teacher.id}>
                                 <button
                                     type="button"
                                     aria-pressed={selected}
-                                    disabled={disabled}
+                                    disabled={disabled || current}
                                     onClick={() => onChange(selected ? null : teacher)}
-                                    className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-slate-50 ${selected ? 'bg-blue-50 font-medium text-blue-800' : 'text-slate-700'}`}
+                                    className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-slate-50 disabled:cursor-default disabled:hover:bg-transparent ${selected ? 'bg-blue-50 font-medium text-blue-800' : 'text-slate-700'}`}
                                 >
-                                    {teacher.displayName}
+                                    <span>
+                                        {teacher.displayName}
+                                        {current && (
+                                            <span className="ml-2 text-xs text-slate-500">{t('courses.teacher.current')}</span>
+                                        )}
+                                    </span>
                                     {selected && <Check aria-hidden="true" className="size-4" />}
                                 </button>
                             </li>

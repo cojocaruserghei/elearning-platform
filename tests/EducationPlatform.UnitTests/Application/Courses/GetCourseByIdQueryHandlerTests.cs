@@ -1,4 +1,5 @@
 using EducationPlatform.Application.Common.Interfaces;
+using EducationPlatform.Application.Common.Models;
 using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.Courses.UseCases.Queries.GetCourseById;
 using EducationPlatform.Application.Enrollments.Interfaces;
@@ -29,7 +30,7 @@ public sealed class GetCourseByIdQueryHandlerTests
             CancellationToken.None);
 
         // Assert
-        Assert.Same(course, result);
+        Assert.Same(course, result?.Course);
     }
 
     [Fact]
@@ -49,7 +50,7 @@ public sealed class GetCourseByIdQueryHandlerTests
             CancellationToken.None);
 
         // Assert
-        Assert.Same(course, result);
+        Assert.Same(course, result?.Course);
     }
 
     [Fact]
@@ -90,7 +91,7 @@ public sealed class GetCourseByIdQueryHandlerTests
             CancellationToken.None);
 
         // Assert
-        Assert.Same(course, result);
+        Assert.Same(course, result?.Course);
     }
 
     [Fact]
@@ -201,7 +202,7 @@ public sealed class GetCourseByIdQueryHandlerTests
             CancellationToken.None);
 
         // Assert
-        Assert.Same(course, result);
+        Assert.Same(course, result?.Course);
     }
 
     [Fact]
@@ -260,7 +261,7 @@ public sealed class GetCourseByIdQueryHandlerTests
             CancellationToken.None);
 
         // Assert
-        Assert.Same(course, result);
+        Assert.Same(course, result?.Course);
 
         enrollments.Verify(
             x => x.GetByCourseAndStudentAsync(
@@ -268,6 +269,77 @@ public sealed class GetCourseByIdQueryHandlerTests
                 It.IsAny<Guid>(),
                 It.IsAny<CancellationToken>()),
             Times.Never);
+    }
+
+    [Theory]
+    [InlineData("Admin", true)]
+    [InlineData("Admin", false)]
+    public async Task Handle_Admin_GetsTeacherNameAndStatus(string role, bool isActive)
+    {
+        // Arrange
+        var course = CreateCourse(Guid.NewGuid());
+        var handler = CreateHandlerWithTeacher(
+            CreateRepository(course), Guid.NewGuid(), true, CreateEnrollments(), new UserSummary("Ana Teacher", isActive), role);
+
+        // Act
+        var result = await handler.Handle(new GetCourseByIdQuery(course.Id), CancellationToken.None);
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal("Ana Teacher", result.TeacherDisplayName);
+        Assert.Equal(isActive, result.TeacherIsActive);
+    }
+
+    [Fact]
+    public async Task Handle_OwnerTeacher_GetsTeacherNameButNotStatus()
+    {
+        // Arrange
+        var teacherId = Guid.NewGuid();
+        var course = CreateCourse(teacherId);
+        var handler = CreateHandlerWithTeacher(
+            CreateRepository(course), teacherId, true, CreateEnrollments(), new UserSummary("Ana Teacher", true), "Teacher");
+
+        // Act
+        var result = await handler.Handle(new GetCourseByIdQuery(course.Id), CancellationToken.None);
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal("Ana Teacher", result.TeacherDisplayName);
+        Assert.Null(result.TeacherIsActive);
+    }
+
+    [Fact]
+    public async Task Handle_StudentOnPublishedCourse_GetsTeacherNameButNotStatus()
+    {
+        // Arrange
+        var course = CreateCourse(Guid.NewGuid(), CourseStatus.Published);
+        var handler = CreateHandlerWithTeacher(
+            CreateRepository(course), Guid.NewGuid(), true, CreateEnrollments(), new UserSummary("Ana Teacher", false), "Student");
+
+        // Act
+        var result = await handler.Handle(new GetCourseByIdQuery(course.Id), CancellationToken.None);
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal("Ana Teacher", result.TeacherDisplayName);
+        Assert.Null(result.TeacherIsActive);
+    }
+
+    [Fact]
+    public async Task Handle_AdminAndMissingTeacher_GivesNoNameAndInactive()
+    {
+        // Arrange
+        var course = CreateCourse(Guid.NewGuid());
+        var handler = CreateHandlerWithTeacher(
+            CreateRepository(course), Guid.NewGuid(), true, CreateEnrollments(), null, "Admin");
+
+        // Act
+        var result = await handler.Handle(new GetCourseByIdQuery(course.Id), CancellationToken.None);
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Null(result.TeacherDisplayName);
+        Assert.False(result.TeacherIsActive);
     }
 
     private static Course CreateCourse(Guid teacherId, CourseStatus status)
@@ -343,6 +415,22 @@ public sealed class GetCourseByIdQueryHandlerTests
         Mock<IEnrollmentRepository> enrollments,
         params string[] roles)
     {
+        return CreateHandlerWithTeacher(repository, userId, isAuthenticated, enrollments, new UserSummary("Ana Teacher", true), roles);
+    }
+
+    private static GetCourseByIdQueryHandler CreateHandlerWithTeacher(
+        Mock<ICourseRepository> repository,
+        Guid? userId,
+        bool isAuthenticated,
+        Mock<IEnrollmentRepository> enrollments,
+        UserSummary? teacher,
+        params string[] roles)
+    {
+        var profiles = new Mock<IUserProfileRepository>();
+        profiles
+            .Setup(x => x.GetSummaryAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(teacher);
+
         var currentUser = new Mock<ICurrentUser>();
 
         currentUser.SetupGet(x => x.UserId).Returns(userId);
@@ -356,6 +444,7 @@ public sealed class GetCourseByIdQueryHandlerTests
         return new GetCourseByIdQueryHandler(
             currentUser.Object,
             repository.Object,
-            enrollments.Object);
+            enrollments.Object,
+            profiles.Object);
     }
 }

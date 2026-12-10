@@ -142,7 +142,12 @@ export function CourseManagementView({ course, viewer }: CourseManagementViewPro
 
             <div role="tabpanel" id={`course-panel-${activeTab}`} aria-labelledby={`course-tab-${activeTab}`} tabIndex={0}>
                 {activeTab === 'details' && (
-                    <CourseDetailsTab course={course} canEdit={actions.includes('edit')} onDirtyChange={setDirty} />
+                    <CourseDetailsTab
+                        course={course}
+                        canEdit={actions.includes('edit')}
+                        isAdmin={viewer.isAdmin}
+                        onDirtyChange={setDirty}
+                    />
                 )}
                 {activeTab === 'sessions' && (
                     <SessionsTab courseId={course.id} courseStatus={course.status} onDirtyChange={setDirty} />

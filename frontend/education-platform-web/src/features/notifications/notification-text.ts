@@ -4,6 +4,7 @@ import { formatSessionTime } from '../../lib/date-time'
 import type {
     AppNotification,
     CourseContentPayload,
+    CourseTeacherChangedPayload,
     DailyDigestPayload,
     InvitationReceivedPayload,
     MaterialAddedPayload,
@@ -148,6 +149,13 @@ function describe(
                 title: payload.latestViaInvitation === true
                     ? t('notifications.types.StudentEnrolled.invitation', values)
                     : t('notifications.types.StudentEnrolled.title', values),
+            }
+        }
+        case 'CourseAssigned':
+        case 'CourseUnassigned': {
+            const payload = notification.payload as unknown as CourseTeacherChangedPayload
+            return {
+                title: t(`notifications.types.${notification.type}.title`, { course: text(payload.courseTitle) }),
             }
         }
         default:

@@ -9,4 +9,5 @@ public sealed record CourseListItemResponse(
     string Status,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
-    string? CoverUrl);
+    string? CoverUrl,
+    bool? TeacherIsActive = null);

@@ -1,5 +1,6 @@
 using EducationPlatform.Api.Endpoints.Courses;
 using EducationPlatform.Api.Endpoints.Courses.DTO;
+using EducationPlatform.Application.Courses.Models;
 using EducationPlatform.Application.Courses.UseCases.Queries.GetCourseById;
 using EducationPlatform.Domain.Entities;
 using FastEndpoints;
@@ -26,7 +27,7 @@ public sealed class GetCourseByIdEndpointTests
             .Setup(x => x.Send(
                 It.Is<GetCourseByIdQuery>(query => query.Id == course.Id),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(course);
+            .ReturnsAsync(new CourseDetails(course, "Ana Teacher", true));
 
         var endpoint = Factory.Create<GetCourseByIdEndpoint>(
             sender.Object,
@@ -48,6 +49,8 @@ public sealed class GetCourseByIdEndpointTests
         Assert.Equal("Archived", endpoint.Response.Status);
         Assert.Equal(now, endpoint.Response.CreatedAt);
         Assert.Equal(now.AddMinutes(5), endpoint.Response.UpdatedAt);
+        Assert.Equal("Ana Teacher", endpoint.Response.TeacherDisplayName);
+        Assert.True(endpoint.Response.TeacherIsActive);
     }
 
     [Fact]
@@ -58,7 +61,7 @@ public sealed class GetCourseByIdEndpointTests
 
         sender
             .Setup(x => x.Send(It.IsAny<GetCourseByIdQuery>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Course?)null);
+            .ReturnsAsync((CourseDetails?)null);
 
         var endpoint = Factory.Create<GetCourseByIdEndpoint>(
             sender.Object,
@@ -89,7 +92,7 @@ public sealed class GetCourseByIdEndpointTests
         var sender = new Mock<ISender>();
         sender
             .Setup(x => x.Send(It.IsAny<GetCourseByIdQuery>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(course);
+            .ReturnsAsync(new CourseDetails(course, "Ana Teacher", true));
 
         var endpoint = Factory.Create<GetCourseByIdEndpoint>(
             sender.Object,
@@ -114,7 +117,7 @@ public sealed class GetCourseByIdEndpointTests
         var sender = new Mock<ISender>();
         sender
             .Setup(x => x.Send(It.IsAny<GetCourseByIdQuery>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(course);
+            .ReturnsAsync(new CourseDetails(course, "Ana Teacher", true));
 
         var endpoint = Factory.Create<GetCourseByIdEndpoint>(
             sender.Object,

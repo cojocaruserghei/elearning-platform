@@ -1,5 +1,6 @@
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
+using EducationPlatform.Application.Courses.Models;
 using EducationPlatform.Application.Enrollments.Interfaces;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Domain.Enums;
@@ -10,15 +11,37 @@ namespace EducationPlatform.Application.Courses.UseCases.Queries.GetCourseById;
 /// <summary>
 /// Returns the course when the caller may see it, otherwise null, so a hidden course looks exactly like a
 /// missing one (404). Students see Published courses, plus any course they have an Active enrollment in,
-/// read-only (FR-012), which matches the course list (FR-009).
+/// read-only (FR-012), which matches the course list (FR-009). The teacher's name comes with it, and for Admins
+/// whether the teacher is active (027 research R7).
 /// </summary>
 public sealed class GetCourseByIdQueryHandler(
     ICurrentUser currentUser,
     ICourseRepository courseRepository,
-    IEnrollmentRepository enrollmentRepository)
-    : IRequestHandler<GetCourseByIdQuery, Course?>
+    IEnrollmentRepository enrollmentRepository,
+    IUserProfileRepository userProfiles)
+    : IRequestHandler<GetCourseByIdQuery, CourseDetails?>
 {
-    public async Task<Course?> Handle(
+    public async Task<CourseDetails?> Handle(
+        GetCourseByIdQuery request,
+        CancellationToken cancellationToken)
+    {
+        var course = await FindVisibleCourseAsync(request, cancellationToken);
+
+        if (course is null)
+        {
+            return null;
+        }
+
+        var teacher = await userProfiles.GetSummaryAsync(course.TeacherId, cancellationToken);
+        var displayName = string.IsNullOrWhiteSpace(teacher?.DisplayName) ? null : teacher.DisplayName;
+
+        return new CourseDetails(
+            course,
+            displayName,
+            currentUser.IsInRole("Admin") ? (teacher?.IsActive ?? false) : (bool?)null);
+    }
+
+    private async Task<Course?> FindVisibleCourseAsync(
         GetCourseByIdQuery request,
         CancellationToken cancellationToken)
     {

@@ -290,6 +290,18 @@ public class CourseTests
     }
 
     [Fact]
+    public void ReassignTeacher_ShouldRejectTheSameTeacher()
+    {
+        var course = CreateCourse();
+        var updatedAt = course.UpdatedAt;
+
+        Assert.Throws<InvalidOperationException>(() =>
+            course.ReassignTeacher(course.TeacherId, Now.AddHours(2)));
+
+        Assert.Equal(updatedAt, course.UpdatedAt);
+    }
+
+    [Fact]
     public void ReassignTeacher_ShouldRejectArchivedCourse()
     {
         var course = CreateCourse();

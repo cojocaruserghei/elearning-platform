@@ -177,7 +177,9 @@
       "archived": "Cursurile arhivate nu pot fi modificate.",
       "teacherRequired": "Alege un profesor.",
       "invalidTeacher": "Profesorul ales nu poate preda cursuri. Alege altul.",
-      "conflict": "Cursul s-a schimbat între timp. Pagina arată acum starea lui curentă."
+      "conflict": "Cursul s-a schimbat între timp. Pagina arată acum starea lui curentă.",
+      "sameTeacher": "Acest profesor predă deja cursul.",
+      "teacherChangeSessionLive": "Încheiați mai întâi sesiunea live."
     },
     "filters": {
       "search": "Căutare",
@@ -186,7 +188,8 @@
       "allStatuses": "Toate stările",
       "teacher": "Profesor",
       "allTeachers": "Toți profesorii",
-      "teacherSearch": "Caută profesori"
+      "teacherSearch": "Caută profesori",
+      "inactiveTeacherOnly": "Doar cursurile cu profesor inactiv"
     },
     "sort": {
       "label": "Ordine",
@@ -229,6 +232,29 @@
         "latestRecording": "Vizionați ultima înregistrare",
         "downloadMaterial": "Descărcați {{name}}"
       }
+    },
+    "teacher": {
+      "label": "Profesor",
+      "change": "Schimbă profesorul",
+      "current": "(actual)",
+      "inactive": "Inactiv",
+      "noOtherTeachers": "Nu există alt profesor activ de ales.",
+      "dialogTitle": "Schimbă profesorul cursului „{{title}}”",
+      "confirm": "Schimbă profesorul",
+      "changed": "{{name}} predă acum acest curs.",
+      "checkingClashes": "Se verifică orarul…",
+      "clashesUnavailable": "Orarul nu a putut fi verificat. Puteți schimba totuși profesorul.",
+      "clashWarning_one": "{{name}} are {{count}} sesiune în același timp cu acest curs.",
+      "clashWarning_few": "{{name}} are {{count}} sesiuni în același timp cu acest curs.",
+      "clashWarning_other": "{{name}} are {{count}} de sesiuni în același timp cu acest curs.",
+      "clashItem": "{{session}} ({{time}}) se suprapune cu {{other}} din {{course}} ({{otherTime}})",
+      "clashStillAllowed": "Puteți schimba totuși profesorul. Mutați apoi una dintre sesiuni.",
+      "historyTitle": "Schimbări de profesor",
+      "historyEmpty": "Profesorul nu a fost schimbat.",
+      "historyLoadError": "Schimbările de profesor nu au putut fi încărcate.",
+      "historyItem": "{{from}} → {{to}}",
+      "historyBy": "de {{name}}, {{time}}",
+      "unknownUser": "Utilizator necunoscut"
     }
   },
   "catalog": {
@@ -355,10 +381,33 @@
     "expired": "Expirată"
   },
   "editor": {
-    "write": "Scrie",
-    "preview": "Previzualizare",
-    "nothingToPreview": "Nimic de previzualizat încă.",
-    "markdownHint": "Markdown este acceptat: titluri, liste, linkuri și evidențieri.",
+    "formatted": "Formatat",
+    "markdown": "Markdown",
+    "placeholder": "Începeți să scrieți…",
+    "toolbar": "Formatare",
+    "heading": "Titlu",
+    "subheading": "Subtitlu",
+    "bold": "Aldin",
+    "italic": "Cursiv",
+    "bulletList": "Listă cu marcatori",
+    "orderedList": "Listă numerotată",
+    "link": {
+      "button": "Link",
+      "title": "Adăugați un link",
+      "url": "Adresă web sau de e-mail",
+      "text": "Text afișat",
+      "save": "Adăugați linkul",
+      "remove": "Eliminați linkul",
+      "invalid": "Folosiți o adresă web (https://…) sau o adresă de e-mail (mailto:…)."
+    },
+    "quote": "Citat",
+    "code": "Cod în text",
+    "unsupportedNote": "Acest text conține formatare pe care editorul nu o poate afișa, cum ar fi imagini sau tabele, așa că se deschide ca Markdown.",
+    "convertWarning": "Trecerea la vizualizarea formatată transformă imaginile, tabelele și HTML-ul din acest text în text simplu. Continuați?",
+    "continue": "Continuați",
+    "cancel": "Anulați",
+    "markdownHint": "Formatarea se salvează ca Markdown.",
+    "loadFailed": "Editorul formatat nu s-a putut încărca, așa că textul se deschide ca Markdown.",
     "counter": "{{length}} / {{limit}}"
   },
   "users": {
@@ -609,6 +658,12 @@
         "combined_few": "{{student}} și încă {{count}} studenți s-au înscris la {{course}}",
         "combined_other": "{{student}} și încă {{count}} de studenți s-au înscris la {{course}}",
         "someone": "Un student"
+      },
+      "CourseAssigned": {
+        "title": "Acum predați {{course}}"
+      },
+      "CourseUnassigned": {
+        "title": "{{course}} a fost mutat la alt profesor"
       }
     },
     "realtime": {

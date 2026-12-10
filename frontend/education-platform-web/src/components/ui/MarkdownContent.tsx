@@ -1,24 +1,10 @@
 import Markdown, { type Components } from 'react-markdown'
 
+import { safeUrl } from '../../lib/markdown/safe-url'
+
 interface MarkdownContentProps {
     children: string
     className?: string
-}
-
-const allowedProtocols = ['http:', 'https:', 'mailto:']
-
-/**
- * Keeps only http, https and mailto links, and relative ones. Anything else (javascript:, data:, ...)
- * becomes an empty URL.
- */
-function safeUrl(url: string): string {
-    try {
-        const parsed = new URL(url, window.location.origin)
-
-        return allowedProtocols.includes(parsed.protocol) ? url : ''
-    } catch {
-        return ''
-    }
 }
 
 const components: Components = {

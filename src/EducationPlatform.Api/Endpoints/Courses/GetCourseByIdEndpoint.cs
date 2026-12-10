@@ -14,15 +14,17 @@ public sealed class GetCourseByIdEndpoint(ISender sender, CourseCoverUrls coverU
 {
     public override async Task HandleAsync(GetCourseByIdRequest req, CancellationToken ct)
     {
-        var course = await sender.Send(
+        var details = await sender.Send(
             new GetCourseByIdQuery(req.Id),
             ct);
 
-        if (course is null)
+        if (details is null)
         {
             await Send.NotFoundAsync(ct);
             return;
         }
+
+        var course = details.Course;
 
         var response = new GetCourseByIdResponse(
             course.Id,
@@ -34,7 +36,9 @@ public sealed class GetCourseByIdEndpoint(ISender sender, CourseCoverUrls coverU
             course.UpdatedAt,
             coverUrls.For(course.Id, course.CoverId, course.Status, CourseCoverSize.Card),
             coverUrls.For(course.Id, course.CoverId, course.Status, CourseCoverSize.Banner),
-            CanManage(course) ? course.CoverUploadStatus?.ToString() : null);
+            CanManage(course) ? course.CoverUploadStatus?.ToString() : null,
+            details.TeacherDisplayName,
+            details.TeacherIsActive);
 
         await Send.OkAsync(response, ct);
 

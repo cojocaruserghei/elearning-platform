@@ -28,6 +28,9 @@ export function notificationTarget(notification: Pick<AppNotification, 'type' | 
             return course('faq')
         case 'StudentEnrolled':
             return course('students')
+        case 'CourseAssigned':
+            // 027: the new teacher opens the course; the former teacher can no longer manage it, so no link.
+            return courseId ? `/courses/${courseId}` : null
         case 'InvitationReceived':
             return '/invitations'
         case 'SessionStarted':

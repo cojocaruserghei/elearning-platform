@@ -17,6 +17,13 @@ export const coursesQueryKeys = {
 
     detail: (id: string) =>
         [...coursesQueryKeys.details(), id] as const,
+
+    // 027: under the course's detail key, so a course change refreshes them too.
+    teacherChanges: (id: string) =>
+        [...coursesQueryKeys.detail(id), 'teacher-changes'] as const,
+
+    teacherClashes: (id: string, teacherId: string) =>
+        [...coursesQueryKeys.detail(id), 'teacher-clashes', teacherId] as const,
 }
 
 /** One page of the Courses list. Keeps the last page on screen while the next one loads (020 research R8). */

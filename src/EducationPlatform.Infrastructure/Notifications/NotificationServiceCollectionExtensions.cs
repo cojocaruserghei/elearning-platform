@@ -37,6 +37,7 @@ public static class NotificationServiceCollectionExtensions
         services.AddScoped<ICourseContentNotifier, CourseContentNotifier>();
         services.AddJob<SendMaterialAddedEmailJob, SendMaterialAddedEmailJobHandler>(maxAttempts: 3);
         services.AddScoped<IEnrollmentNotifier, EnrollmentNotifier>();
+        services.AddScoped<ICourseTeacherNotifier, CourseTeacherNotifier>();
         services.AddJob<SendStudentEnrolledEmailJob, SendStudentEnrolledEmailJobHandler>(maxAttempts: 3);
 
         services.AddRecurringJob<DailyDigestJob>(DailyDigestJob.RecurringJobId, DailyDigestJob.Cron);
