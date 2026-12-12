@@ -2,6 +2,7 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { ProtectedRoute } from './features/auth/components/ProtectedRoute'
+import { AdminDashboardPage } from './pages/AdminDashboardPage'
 import { CoursePage } from './pages/CoursePage'
 import { CreateCoursePage } from './pages/CreateCoursePage'
 import { AppLayout } from './components/layout/AppLayout'
@@ -145,6 +146,15 @@ function AppRoutes() {
                                     element={
                                         <RoleProtectedRoute allowedRoles={['Admin', 'Teacher']}>
                                             <UserProfilePage />
+                                        </RoleProtectedRoute>
+                                    }
+                                />
+                                {/* 028: what Admins see on "/", at an address of its own. */}
+                                <Route
+                                    path="/admin/dashboard"
+                                    element={
+                                        <RoleProtectedRoute allowedRoles={['Admin']}>
+                                            <AdminDashboardPage />
                                         </RoleProtectedRoute>
                                     }
                                 />

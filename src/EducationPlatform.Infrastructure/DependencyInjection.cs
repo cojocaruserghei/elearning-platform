@@ -1,4 +1,5 @@
 using EducationPlatform.Infrastructure.Courses;
+using EducationPlatform.Application.AdminDashboard.Interfaces;
 using EducationPlatform.Application.Recordings.Interfaces;
 using EducationPlatform.Application.Catalog.Interfaces;
 using EducationPlatform.Application.Common.Interfaces;
@@ -80,6 +81,7 @@ public static class DependencyInjection
         services.AddScoped<ILiveClassroomRepository, LiveClassroomRepository>();
         services.AddScoped<IUserProfileRepository, UserProfileRepository>();
         services.AddScoped<ICatalogReadRepository, CatalogReadRepository>();
+        services.AddScoped<IAdminDashboardReadRepository, AdminDashboardReadRepository>();
         services.AddScoped<IClassroomMessageRepository, ClassroomMessageRepository>();
         services.AddScoped<ICourseInvitationRepository, CourseInvitationRepository>();
         services.AddScoped<ICourseMaterialRepository, CourseMaterialRepository>();

@@ -1339,5 +1339,72 @@
       "title": "Образовательная платформа: онлайн-курсы в прямом эфире",
       "description": "Онлайн-курсы в прямом эфире с настоящими преподавателями. Выберите курс, создайте бесплатный аккаунт и запишитесь за несколько минут."
     }
+  },
+  "adminDashboard": {
+    "title": "Обзор платформы",
+    "subtitle": "Курсы, студенты и материалы всей платформы",
+    "refresh": "Обновить",
+    "loadedAt": "Данные загружены: {{time}}",
+    "loadError": "Не удалось загрузить этот раздел.",
+    "showTable": "Показать таблицей",
+    "showChart": "Показать графиком",
+    "duration": "{{hours}} ч {{minutes}} мин",
+    "keyFigures": "Основные показатели",
+    "columns": {
+      "status": "Статус",
+      "courses": "Курсы",
+      "share": "Доля",
+      "students": "Студенты",
+      "period": "Период"
+    },
+    "figures": {
+      "enrolled": "Зачисленные студенты",
+      "notEnrolled": "Не зачислены",
+      "ofStudents_one": "из {{count, number}} активного студента",
+      "ofStudents_few": "из {{count, number}} активных студентов",
+      "ofStudents_many": "из {{count, number}} активных студентов",
+      "ofStudents_other": "из {{count, number}} активных студентов",
+      "recordingTime": "Общая длительность записей",
+      "recordings_one": "{{count, number}} запись",
+      "recordings_few": "{{count, number}} записи",
+      "recordings_many": "{{count, number}} записей",
+      "recordings_other": "{{count, number}} записи",
+      "noRecordings": "Записей пока нет",
+      "documents": "Документы курсов",
+      "documentSize": "Всего {{size}}",
+      "noDocuments": "Документов пока нет"
+    },
+    "courseStatus": {
+      "title": "Курсы по статусу",
+      "total": "Всего",
+      "totalText": "Всего курсов: {{total}}",
+      "empty": "Курсов пока нет"
+    },
+    "courseSizes": {
+      "title": "Курсы по числу зачисленных студентов",
+      "bar": "Студентов: {{label}}, курсов: {{value}}",
+      "empty": "Опубликованных и архивных курсов пока нет"
+    },
+    "topCourses": {
+      "title": "Топ-5 курсов",
+      "students_one": "{{count, number}} студент",
+      "students_few": "{{count, number}} студента",
+      "students_many": "{{count, number}} студентов",
+      "students_other": "{{count, number}} студента",
+      "empty": "Зачислений пока нет"
+    },
+    "trend": {
+      "title": "Зачисления и регистрации",
+      "enrollments": "Зачисления на курсы",
+      "registrations": "Регистрации студентов",
+      "weekOf": "Неделя с {{date}}",
+      "range": "Период времени",
+      "ranges": {
+        "Last30Days": "Последние 30 дней",
+        "Last12Weeks": "Последние 12 недель",
+        "Last12Months": "Последние 12 месяцев"
+      },
+      "empty": "За этот период нет зачислений и регистраций"
+    }
   }
 }

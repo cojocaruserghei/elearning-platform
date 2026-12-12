@@ -52,6 +52,15 @@ const pageTranslations: Record<string, { title: string; subtitle: string }> = {
 }
 
 const adminPageTranslations: Record<string, { title: string; subtitle: string }> = {
+    // 028: the Admin's dashboard, at both of its addresses.
+    '/': {
+        title: 'dashboard.title',
+        subtitle: 'adminDashboard.subtitle',
+    },
+    '/admin/dashboard': {
+        title: 'dashboard.title',
+        subtitle: 'adminDashboard.subtitle',
+    },
     '/courses': {
         title: 'navigation.allCourses',
         subtitle: 'pages.allCourses.subtitle',

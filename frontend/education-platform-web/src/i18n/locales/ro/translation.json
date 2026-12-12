@@ -1322,5 +1322,69 @@
       "title": "Platforma educațională: cursuri online live",
       "description": "Cursuri online live cu profesori reali. Explorează cursurile deschise, creează un cont gratuit și înscrie-te în câteva minute."
     }
+  },
+  "adminDashboard": {
+    "title": "Privire de ansamblu",
+    "subtitle": "Cursurile, studenții și conținutul întregii platforme",
+    "refresh": "Reîmprospătează",
+    "loadedAt": "Date încărcate la {{time}}",
+    "loadError": "Această secțiune nu a putut fi încărcată.",
+    "showTable": "Arată ca tabel",
+    "showChart": "Arată ca grafic",
+    "duration": "{{hours}} h {{minutes}} min",
+    "keyFigures": "Cifre principale",
+    "columns": {
+      "status": "Stare",
+      "courses": "Cursuri",
+      "share": "Pondere",
+      "students": "Studenți",
+      "period": "Perioadă"
+    },
+    "figures": {
+      "enrolled": "Studenți înscriși",
+      "notEnrolled": "Neînscriși",
+      "ofStudents_one": "din {{count, number}} student activ",
+      "ofStudents_few": "din {{count, number}} studenți activi",
+      "ofStudents_other": "din {{count, number}} de studenți activi",
+      "recordingTime": "Durata totală a înregistrărilor",
+      "recordings_one": "în {{count, number}} înregistrare",
+      "recordings_few": "în {{count, number}} înregistrări",
+      "recordings_other": "în {{count, number}} de înregistrări",
+      "noRecordings": "Nicio înregistrare încă",
+      "documents": "Documente la cursuri",
+      "documentSize": "{{size}} în total",
+      "noDocuments": "Niciun document încă"
+    },
+    "courseStatus": {
+      "title": "Cursuri după stare",
+      "total": "Total",
+      "totalText": "Total cursuri: {{total}}",
+      "empty": "Niciun curs încă"
+    },
+    "courseSizes": {
+      "title": "Cursuri după numărul de studenți înscriși",
+      "bar": "Studenți: {{label}}, cursuri: {{value}}",
+      "empty": "Niciun curs publicat sau arhivat încă"
+    },
+    "topCourses": {
+      "title": "Top 5 cursuri",
+      "students_one": "{{count, number}} student",
+      "students_few": "{{count, number}} studenți",
+      "students_other": "{{count, number}} de studenți",
+      "empty": "Nicio înscriere încă"
+    },
+    "trend": {
+      "title": "Înscrieri la cursuri și conturi noi",
+      "enrollments": "Înscrieri la cursuri",
+      "registrations": "Conturi noi de studenți",
+      "weekOf": "Săptămâna din {{date}}",
+      "range": "Interval de timp",
+      "ranges": {
+        "Last30Days": "Ultimele 30 de zile",
+        "Last12Weeks": "Ultimele 12 săptămâni",
+        "Last12Months": "Ultimele 12 luni"
+      },
+      "empty": "Nicio înscriere și niciun cont nou în această perioadă"
+    }
   }
 }

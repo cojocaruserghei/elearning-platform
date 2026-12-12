@@ -1310,5 +1310,66 @@
       "title": "Education Platform: live online courses",
       "description": "Live online courses with real teachers. Browse open courses, create a free account and enroll in minutes."
     }
+  },
+  "adminDashboard": {
+    "title": "Platform overview",
+    "subtitle": "Courses, students and content across the whole platform",
+    "refresh": "Refresh",
+    "loadedAt": "Data loaded at {{time}}",
+    "loadError": "This section could not be loaded.",
+    "showTable": "Show as table",
+    "showChart": "Show as chart",
+    "duration": "{{hours}} h {{minutes}} min",
+    "keyFigures": "Key figures",
+    "columns": {
+      "status": "Status",
+      "courses": "Courses",
+      "share": "Share",
+      "students": "Students",
+      "period": "Period"
+    },
+    "figures": {
+      "enrolled": "Enrolled students",
+      "notEnrolled": "Not enrolled",
+      "ofStudents_one": "of {{count, number}} active student",
+      "ofStudents_other": "of {{count, number}} active students",
+      "recordingTime": "Total recording time",
+      "recordings_one": "across {{count, number}} recording",
+      "recordings_other": "across {{count, number}} recordings",
+      "noRecordings": "No recordings yet",
+      "documents": "Course documents",
+      "documentSize": "{{size}} in total",
+      "noDocuments": "No documents yet"
+    },
+    "courseStatus": {
+      "title": "Courses by status",
+      "total": "Total",
+      "totalText": "{{total}} courses in total",
+      "empty": "No courses yet"
+    },
+    "courseSizes": {
+      "title": "Courses by enrolled students",
+      "bar": "{{label}} students: {{value}} courses",
+      "empty": "No published or archived courses yet"
+    },
+    "topCourses": {
+      "title": "Top 5 courses",
+      "students_one": "{{count, number}} student",
+      "students_other": "{{count, number}} students",
+      "empty": "No enrollments yet"
+    },
+    "trend": {
+      "title": "Enrollments and registrations",
+      "enrollments": "Enrollments",
+      "registrations": "Student registrations",
+      "weekOf": "Week of {{date}}",
+      "range": "Time range",
+      "ranges": {
+        "Last30Days": "Last 30 days",
+        "Last12Weeks": "Last 12 weeks",
+        "Last12Months": "Last 12 months"
+      },
+      "empty": "No enrollments or registrations in this period"
+    }
   }
 }
