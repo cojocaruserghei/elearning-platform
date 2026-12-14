@@ -1,0 +1,6 @@
+{% assign student = latestStudentName %}{% if student == empty %}{% assign student = "A student" %}{% endif %}
+Hello {{ recipientName }},
+
+{% if count == 1 %}{% if latestIsFollowUp %}{{ student }} wrote back in {{ courseTitle }}{% else %}{{ student }} asked a question in {{ courseTitle }}{% endif %}{% else %}{{ count }} new messages from students in {{ courseTitle }}{% endif %}.
+
+Open the question: {{ appUrl }}/courses/{{ courseId }}?tab=questions&question={{ latestQuestionId }}

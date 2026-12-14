@@ -3,6 +3,7 @@ using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.Courses.Questions.Models;
 using EducationPlatform.Application.Courses.Questions.Services;
 using EducationPlatform.Application.Enrollments.Interfaces;
+using EducationPlatform.Application.Notifications.Interfaces;
 using EducationPlatform.Domain.Enums;
 using MediatR;
 
@@ -14,6 +15,7 @@ public sealed class SendReplyCommandHandler(
     ICourseQuestionRepository questions,
     IEnrollmentRepository enrollments,
     IUserProfileRepository userProfiles,
+    IQuestionNotifier notifier,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider) : IRequestHandler<SendReplyCommand, SendReplyResult>
 {
@@ -50,6 +52,7 @@ public sealed class SendReplyCommandHandler(
 
                 var message = question.AddReply(access.UserId, request.Text, timeProvider.GetUtcNow());
                 await questions.AddMessageAsync(message, ct);
+                await notifier.TeacherRepliedAsync(access.Course, question, ct);
                 await unitOfWork.SaveChangesAsync(ct);
 
                 var item = await questions.GetItemAsync(request.CourseId, request.QuestionId, ct);

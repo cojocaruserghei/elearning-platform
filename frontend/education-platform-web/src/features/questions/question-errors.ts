@@ -10,6 +10,8 @@ const keys: Record<string, string> = {
     TooManyInRow: 'questions.errors.tooManyInRow',
     NewMessage: 'questions.errors.newMessage',
     StudentNotEnrolled: 'questions.errors.studentLeft',
+    HasReply: 'questions.errors.hasReply',
+    NotYourReply: 'questions.errors.notYourReply',
     InvalidSource: 'questions.errors.invalidSource',
     InvalidSourceTime: 'questions.errors.sourceTimeTooLong',
 }

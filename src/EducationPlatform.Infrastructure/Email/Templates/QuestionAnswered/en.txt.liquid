@@ -1,0 +1,5 @@
+Hello {{ recipientName }},
+
+{% if count == 1 %}Your question in {{ courseTitle }} was answered{% else %}{{ count }} new replies to your question in {{ courseTitle }}{% endif %}.
+
+Open the question: {{ appUrl }}/courses/{{ courseId }}?tab=questions&question={{ questionId }}

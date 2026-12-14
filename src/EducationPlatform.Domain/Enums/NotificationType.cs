@@ -26,5 +26,11 @@ public enum NotificationType
     CourseAssigned = 12,
 
     /// <summary>027: an Admin moved the recipient's course to another teacher. Not a link: they lost access.</summary>
-    CourseUnassigned = 13
+    CourseUnassigned = 13,
+
+    /// <summary>029: a student asked or wrote again in the teacher's course. Combined per course within 5 minutes.</summary>
+    StudentQuestion = 14,
+
+    /// <summary>029: the teacher replied to the student's question. Combined per question within 5 minutes.</summary>
+    QuestionAnswered = 15
 }

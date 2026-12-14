@@ -25,6 +25,7 @@ public sealed class SendReplyCommandHandlerTests
         Assert.Equal("Ion Rusu", result.Message.AuthorName);
         Assert.True(result.Message.IsMine);
         Assert.Equal(1, kit.UnitOfWork.Saves);
+        Assert.Equal(("Replied", question.Id, null), Assert.Single(kit.Notifier.Calls));
     }
 
     [Fact]
@@ -78,6 +79,7 @@ public sealed class SendReplyCommandHandlerTests
     {
         Assert.Equal(expected, (await caller.ReplyAsync(question.Id)).Error);
         Assert.Equal(1, question.MessageCount);
+        Assert.Empty(kit.Notifier.Calls);
         Assert.Equal(0, kit.UnitOfWork.Saves);
     }
 }

@@ -37,6 +37,7 @@ public sealed class SendFollowUpCommandHandlerTests
         Assert.Equal("Ana Popescu", result.Message.AuthorName);
         Assert.True(result.Message.IsMine);
         Assert.Equal(1, kit.UnitOfWork.Saves);
+        Assert.Equal(("FollowUp", question.Id, "Ana Popescu"), Assert.Single(kit.Notifier.Calls));
     }
 
     [Fact]
@@ -101,6 +102,7 @@ public sealed class SendFollowUpCommandHandlerTests
     {
         Assert.Equal(expected, (await caller.FollowUpAsync(question.Id)).Error);
         Assert.Equal(1, question.MessageCount);
+        Assert.Empty(kit.Notifier.Calls);
         Assert.Equal(0, kit.UnitOfWork.Saves);
     }
 }

@@ -25,7 +25,9 @@ public sealed class QuestionPrivacyTests
         Read,
         Reply,
         FollowUp,
-        Resolve
+        Resolve,
+        Delete,
+        Correct
     }
 
     public static TheoryData<Person, Operation, bool> Matrix()
@@ -37,6 +39,8 @@ public sealed class QuestionPrivacyTests
             data.Add(person, Operation.Reply, person is Person.OwningTeacher);
             data.Add(person, Operation.FollowUp, person is Person.StudentWhoAsked);
             data.Add(person, Operation.Resolve, person is Person.StudentWhoAsked or Person.OwningTeacher);
+            data.Add(person, Operation.Delete, person is Person.StudentWhoAsked);
+            data.Add(person, Operation.Correct, person is Person.OwningTeacher);
         }
 
         return data;
@@ -50,8 +54,16 @@ public sealed class QuestionPrivacyTests
         var caller = CallerFor(kit, person);
         var question = kit.Seed(person == Person.WithdrawnStudent ? Withdrawn(kit) : null);
 
-        var real = await CallAsync(caller, operation, question.Id);
-        var madeUp = await CallAsync(caller, operation, Guid.NewGuid());
+        var messageId = Guid.NewGuid();
+        if (operation == Operation.Correct)
+        {
+            var reply = question.AddReply(kit.TeacherId, "Because.", QuestionTestKit.Now);
+            kit.Repository.Messages.Add(reply);
+            messageId = reply.Id;
+        }
+
+        var real = await CallAsync(caller, operation, question.Id, messageId);
+        var madeUp = await CallAsync(caller, operation, Guid.NewGuid(), messageId);
 
         Assert.Equal("NotFound", madeUp);
         Assert.Equal(allowed ? null : "NotFound", real);
@@ -148,13 +160,19 @@ public sealed class QuestionPrivacyTests
         return kit.StudentId;
     }
 
-    private static async Task<string?> CallAsync(QuestionTestKit.Caller caller, Operation operation, Guid questionId) =>
+    private static async Task<string?> CallAsync(
+        QuestionTestKit.Caller caller,
+        Operation operation,
+        Guid questionId,
+        Guid messageId) =>
         operation switch
         {
             Operation.Read => (await caller.ReadAsync(questionId)).Error?.ToString(),
             Operation.Reply => (await caller.ReplyAsync(questionId)).Error?.ToString(),
             Operation.FollowUp => (await caller.FollowUpAsync(questionId)).Error?.ToString(),
             Operation.Resolve => (await caller.ResolveAsync(questionId)).Error?.ToString(),
+            Operation.Delete => (await caller.DeleteAsync(questionId)).Error?.ToString(),
+            Operation.Correct => (await caller.CorrectAsync(questionId, messageId)).Error?.ToString(),
             _ => throw new ArgumentOutOfRangeException(nameof(operation))
         };
 }

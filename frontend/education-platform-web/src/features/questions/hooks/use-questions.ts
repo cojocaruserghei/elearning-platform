@@ -9,8 +9,10 @@ export const questionsQueryKeys = {
 
     course: (courseId: string) => [...questionsQueryKeys.all, courseId] as const,
 
+    lists: (courseId: string) => [...questionsQueryKeys.course(courseId), 'list'] as const,
+
     list: (courseId: string, pageNumber: number, status: QuestionStatus | null) =>
-        [...questionsQueryKeys.course(courseId), 'list', status, pageNumber] as const,
+        [...questionsQueryKeys.lists(courseId), status, pageNumber] as const,
 
     conversation: (courseId: string, questionId: string) =>
         [...questionsQueryKeys.course(courseId), 'conversation', questionId] as const,

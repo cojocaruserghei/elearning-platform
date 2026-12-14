@@ -31,4 +31,13 @@ public static class NotificationPayloads
 
     /// <summary>Like <see cref="Cut"/>, for a value that must be present.</summary>
     public static string CutRequired(string value, int maxLength) => Cut(value, maxLength) ?? string.Empty;
+
+    /// <summary>The count of a stored payload to combine with; a missing or broken one counts as 0.</summary>
+    public static int PreviousCount(JsonElement existing) =>
+        existing.ValueKind == JsonValueKind.Object &&
+        existing.TryGetProperty("count", out var value) &&
+        value.ValueKind == JsonValueKind.Number &&
+        value.TryGetInt32(out var count)
+            ? Math.Max(count, 0)
+            : 0;
 }

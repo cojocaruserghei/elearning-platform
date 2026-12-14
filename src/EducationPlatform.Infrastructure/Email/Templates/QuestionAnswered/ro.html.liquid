@@ -1,0 +1,4 @@
+{% assign tens = count | modulo: 100 %}
+<p>Bună ziua, {{ recipientName }},</p>
+<p>{% if count == 1 %}Ați primit un răspuns la întrebarea dvs. de la cursul {{ courseTitle }}{% else %}{% if tens >= 1 and tens <= 19 %}{{ count }} răspunsuri noi{% else %}{{ count }} de răspunsuri noi{% endif %} la întrebarea dvs. de la cursul {{ courseTitle }}{% endif %}.</p>
+<p><a href="{{ appUrl }}/courses/{{ courseId }}?tab=questions&amp;question={{ questionId }}" style="color:#1d4ed8;">Deschideți întrebarea</a></p>

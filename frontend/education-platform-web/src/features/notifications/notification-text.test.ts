@@ -27,6 +27,10 @@ const payloads: Record<string, Record<string, unknown>> = {
     StudentEnrolled: { courseId: 'c1', courseTitle: 'Algebra I', count: 1, latestStudentName: 'Ana', latestViaInvitation: false },
     CourseAssigned: { courseId: 'c1', courseTitle: 'Algebra I' },
     CourseUnassigned: { courseId: 'c1', courseTitle: 'Algebra I' },
+    StudentQuestion: {
+        courseId: 'c1', courseTitle: 'Algebra I', count: 1, latestStudentName: 'Ana', latestIsFollowUp: false, latestQuestionId: 'q1',
+    },
+    QuestionAnswered: { courseId: 'c1', courseTitle: 'Algebra I', questionId: 'q1', count: 1 },
 }
 
 const describeIn = (language: string, type: string, payload: Record<string, unknown>) =>
@@ -115,6 +119,40 @@ describe('describeNotification', () => {
             .toBe('A student enrolled in Algebra I')
         expect(describeIn('ru', 'StudentEnrolled', { ...payloads.StudentEnrolled, latestStudentName: '' }).title)
             .toBe('Новый студент на курсе Algebra I: Студент')
+    })
+
+    // 029 contracts/notifications.md "Text".
+    it.each([
+        ['en', { latestIsFollowUp: false }, 'Ana asked a question in Algebra I'],
+        ['en', { latestIsFollowUp: true }, 'Ana wrote back in Algebra I'],
+        ['en', { latestStudentName: '' }, 'A student asked a question in Algebra I'],
+        ['en', { count: 3 }, '3 new messages from students in Algebra I'],
+        ['ro', { latestIsFollowUp: false }, 'Ana a pus o întrebare la Algebra I'],
+        ['ro', { latestIsFollowUp: true }, 'Ana a scris din nou la Algebra I'],
+        ['ro', { count: 3 }, '3 mesaje noi de la studenți la Algebra I'],
+        ['ro', { count: 20 }, '20 de mesaje noi de la studenți la Algebra I'],
+        ['ru', { latestIsFollowUp: false }, 'Новый вопрос на курсе Algebra I: Ana'],
+        ['ru', { latestIsFollowUp: true }, 'Новое сообщение на курсе Algebra I: Ana'],
+        ['ru', { count: 3 }, '3 новых сообщения от студентов на курсе Algebra I'],
+        ['ru', { count: 5 }, '5 новых сообщений от студентов на курсе Algebra I'],
+        ['ru', { count: 21 }, '21 новое сообщение от студентов на курсе Algebra I'],
+    ])('tells the teacher about questions in %s (%j)', (language, changes, expected) => {
+        expect(describeIn(language as string, 'StudentQuestion', { ...payloads.StudentQuestion, ...changes as object }))
+            .toEqual({ title: expected })
+    })
+
+    it.each([
+        ['en', 1, 'Your question in Algebra I was answered'],
+        ['en', 3, '3 new replies to your question in Algebra I'],
+        ['ro', 1, 'Ai primit un răspuns la întrebarea ta de la Algebra I'],
+        ['ro', 3, '3 răspunsuri noi la întrebarea ta de la Algebra I'],
+        ['ro', 20, '20 de răspunsuri noi la întrebarea ta de la Algebra I'],
+        ['ru', 1, 'На ваш вопрос на курсе Algebra I ответили'],
+        ['ru', 2, '2 новых ответа на ваш вопрос на курсе Algebra I'],
+        ['ru', 5, '5 новых ответов на ваш вопрос на курсе Algebra I'],
+    ])('tells the student about answers in %s with a count of %s', (language, count, expected) => {
+        expect(describeIn(language as string, 'QuestionAnswered', { ...payloads.QuestionAnswered, count }).title)
+            .toBe(expected)
     })
 
     it('gives a type it does not know the generic text', () => {

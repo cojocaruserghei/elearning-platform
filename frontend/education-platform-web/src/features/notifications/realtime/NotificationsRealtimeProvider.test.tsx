@@ -3,6 +3,7 @@ import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { liveNowQueryKeys } from '../../live-now/hooks/use-live-now'
+import { questionsQueryKeys } from '../../questions/hooks/use-questions'
 import { notificationsApi } from '../api/notifications-api'
 import { notificationsQueryKeys } from '../hooks/use-unread-count'
 import { FakeHub, testMessage } from './fake-hub'
@@ -75,6 +76,19 @@ describe('NotificationsRealtimeProvider', () => {
             expect(listener).toHaveBeenCalledWith(message(), 'push')
         },
     )
+
+    // 029 research R14.
+    it.each(['StudentQuestion', 'QuestionAnswered', 'MaterialAdded'])('refreshes that course\'s questions for %s', async type => {
+        const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+        renderProvider()
+        await act(async () => undefined)
+
+        act(() => hub.emit('NotificationUpdated', message({ type, payload: { courseId: 'c1' } })))
+
+        const refreshed = invalidate.mock.calls.some(([filters]) =>
+            JSON.stringify(filters?.queryKey) === JSON.stringify(questionsQueryKeys.course('c1')))
+        expect(refreshed).toBe(type !== 'MaterialAdded')
+    })
 
     it('refreshes the notifications on NotificationsRead', async () => {
         const invalidate = vi.spyOn(queryClient, 'invalidateQueries')

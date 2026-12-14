@@ -23,6 +23,7 @@ public sealed class ResolveQuestionCommandHandlerTests
         Assert.Equal(QuestionStatus.Resolved, question.Status);
         Assert.Equal(asTeacher ? "Ana Popescu" : null, result.Question!.Student?.DisplayName);
         Assert.Equal(1, kit.UnitOfWork.Saves);
+        Assert.Empty(kit.Notifier.Calls);
     }
 
     [Fact]

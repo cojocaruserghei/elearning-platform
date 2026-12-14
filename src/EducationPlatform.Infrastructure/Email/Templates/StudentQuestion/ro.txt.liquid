@@ -1,0 +1,6 @@
+{% assign student = latestStudentName %}{% if student == empty %}{% assign student = "Un student" %}{% endif %}{% assign tens = count | modulo: 100 %}
+Bună ziua, {{ recipientName }},
+
+{% if count == 1 %}{% if latestIsFollowUp %}{{ student }} a scris din nou la cursul {{ courseTitle }}{% else %}{{ student }} a pus o întrebare la cursul {{ courseTitle }}{% endif %}{% else %}{% if tens >= 1 and tens <= 19 %}{{ count }} mesaje noi{% else %}{{ count }} de mesaje noi{% endif %} de la studenți la cursul {{ courseTitle }}{% endif %}.
+
+Deschideți întrebarea: {{ appUrl }}/courses/{{ courseId }}?tab=questions&question={{ latestQuestionId }}

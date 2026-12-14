@@ -3,6 +3,8 @@ using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.Courses.Questions.Models;
 using EducationPlatform.Application.Courses.Questions.Services;
 using EducationPlatform.Application.Courses.Questions.UseCases.Commands.AskQuestion;
+using EducationPlatform.Application.Courses.Questions.UseCases.Commands.CorrectReply;
+using EducationPlatform.Application.Courses.Questions.UseCases.Commands.DeleteQuestion;
 using EducationPlatform.Application.Courses.Questions.UseCases.Commands.ResolveQuestion;
 using EducationPlatform.Application.Courses.Questions.UseCases.Commands.SendFollowUp;
 using EducationPlatform.Application.Courses.Questions.UseCases.Commands.SendReply;
@@ -11,6 +13,7 @@ using EducationPlatform.Application.Courses.Questions.UseCases.Queries.GetQuesti
 using EducationPlatform.Application.Enrollments.Interfaces;
 using EducationPlatform.Application.LiveClassrooms.Access;
 using EducationPlatform.Application.LiveClassrooms.Interfaces;
+using EducationPlatform.Application.Notifications.Interfaces;
 using EducationPlatform.Application.Recordings.Interfaces;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Domain.Enums;
@@ -46,6 +49,7 @@ internal sealed class QuestionTestKit
             .ReturnsAsync((IReadOnlyCollection<Guid> ids, CancellationToken _) =>
                 Names.Where(pair => ids.Contains(pair.Key)).ToDictionary());
 
+        Notifier = new RecordingQuestionNotifier(UnitOfWork);
         Enroll(StudentId);
         Names[TeacherId] = "Ion Rusu";
         Names[StudentId] = "Ana Popescu";
@@ -62,6 +66,8 @@ internal sealed class QuestionTestKit
     public FakeUnitOfWork UnitOfWork { get; } = new();
 
     public FakeQuestionRepository Repository { get; }
+
+    public RecordingQuestionNotifier Notifier { get; }
 
     public Mock<ICourseRepository> Courses { get; } = new();
 
@@ -136,7 +142,14 @@ internal sealed class QuestionTestKit
             string text = "Why?",
             Guid? courseId = null,
             QuestionSourceChoice? source = null) =>
-            new AskQuestionCommandHandler(Access, kit.Sources, kit.Repository, kit.UnitOfWork, kit.Time)
+            new AskQuestionCommandHandler(
+                    Access,
+                    kit.Sources,
+                    kit.Repository,
+                    kit.Profiles.Object,
+                    kit.Notifier,
+                    kit.UnitOfWork,
+                    kit.Time)
                 .Handle(new AskQuestionCommand(courseId ?? kit.Course.Id, text, source), CancellationToken.None);
 
         public Task<SendReplyResult> ReplyAsync(Guid questionId, string text = "Because.") =>
@@ -145,12 +158,19 @@ internal sealed class QuestionTestKit
                     kit.Repository,
                     kit.Enrollments.Object,
                     kit.Profiles.Object,
+                    kit.Notifier,
                     kit.UnitOfWork,
                     kit.Time)
                 .Handle(new SendReplyCommand(kit.Course.Id, questionId, text), CancellationToken.None);
 
         public Task<SendFollowUpResult> FollowUpAsync(Guid questionId, string text = "And?") =>
-            new SendFollowUpCommandHandler(Access, kit.Repository, kit.Profiles.Object, kit.UnitOfWork, kit.Time)
+            new SendFollowUpCommandHandler(
+                    Access,
+                    kit.Repository,
+                    kit.Profiles.Object,
+                    kit.Notifier,
+                    kit.UnitOfWork,
+                    kit.Time)
                 .Handle(new SendFollowUpCommand(kit.Course.Id, questionId, text), CancellationToken.None);
 
         public Task<ResolveQuestionResult> ResolveAsync(Guid questionId, Guid? lastMessageId = null) =>
@@ -164,6 +184,20 @@ internal sealed class QuestionTestKit
                             ?? Guid.NewGuid()),
                     CancellationToken.None);
 
+        public Task<DeleteQuestionResult> DeleteAsync(Guid questionId) =>
+            new DeleteQuestionCommandHandler(Access, kit.Repository, kit.UnitOfWork)
+                .Handle(new DeleteQuestionCommand(kit.Course.Id, questionId), CancellationToken.None);
+
+        public Task<CorrectReplyResult> CorrectAsync(Guid questionId, Guid messageId, string text = "Corrected.") =>
+            new CorrectReplyCommandHandler(
+                    Access,
+                    kit.Repository,
+                    kit.Enrollments.Object,
+                    kit.Profiles.Object,
+                    kit.UnitOfWork,
+                    kit.Time)
+                .Handle(new CorrectReplyCommand(kit.Course.Id, questionId, messageId, text), CancellationToken.None);
+
         public Task<GetCourseQuestionsResult> ListAsync(QuestionStatus? status = null, Guid? courseId = null) =>
             new GetCourseQuestionsQueryHandler(Access, kit.Repository)
                 .Handle(new GetCourseQuestionsQuery(courseId ?? kit.Course.Id, status, 1, 20), CancellationToken.None);
@@ -173,16 +207,47 @@ internal sealed class QuestionTestKit
                 .Handle(new GetQuestionMessagesQuery(kit.Course.Id, questionId, before), CancellationToken.None);
     }
 
+    /// <summary>Who was told about what, and that it was before the save that stores the message.</summary>
+    internal sealed class RecordingQuestionNotifier(FakeUnitOfWork unitOfWork) : IQuestionNotifier
+    {
+        public List<(string Event, Guid QuestionId, string? StudentName)> Calls { get; } = [];
+
+        public Task StudentWroteAsync(
+            Course course,
+            CourseQuestion question,
+            string? studentName,
+            bool isFollowUp,
+            CancellationToken cancellationToken) =>
+            Record(isFollowUp ? "FollowUp" : "Asked", question, studentName);
+
+        public Task TeacherRepliedAsync(
+            Course course,
+            CourseQuestion question,
+            CancellationToken cancellationToken) =>
+            Record("Replied", question, null);
+
+        private Task Record(string name, CourseQuestion question, string? studentName)
+        {
+            Assert.True(unitOfWork.InTransaction);
+            Assert.False(unitOfWork.SavedInTransaction, "The notification must be saved with the message.");
+            Calls.Add((name, question.Id, studentName));
+            return Task.CompletedTask;
+        }
+    }
+
     internal sealed class FakeUnitOfWork : IUnitOfWork
     {
         public bool InTransaction { get; private set; }
 
         public int Saves { get; private set; }
 
+        public bool SavedInTransaction { get; private set; }
+
         public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         {
             Assert.True(InTransaction, "Question writes must be saved inside the transaction that holds the lock.");
             Saves++;
+            SavedInTransaction = true;
             return Task.FromResult(1);
         }
 
@@ -195,6 +260,7 @@ internal sealed class QuestionTestKit
             CancellationToken cancellationToken = default)
         {
             InTransaction = true;
+            SavedInTransaction = false;
             try
             {
                 return await work(cancellationToken);

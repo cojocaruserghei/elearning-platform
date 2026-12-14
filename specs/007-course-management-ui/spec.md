@@ -17,6 +17,7 @@ This is the frontend feature that [001 Gap 8](../001-course-management/spec.md#k
 - [003-course-sessions](../003-course-sessions/spec.md): planning, rescheduling and cancelling sessions (Sessions tab).
 - [008-course-invitations](../008-course-invitations/spec.md): Invitations tab.
 - [012-course-materials](../012-course-materials/spec.md): Materials and FAQ tabs.
+- [029-student-questions](../029-student-questions/spec.md): Questions tab, shown only to the course's teacher (hidden for Admins who don't teach it).
 
 ## Clarifications
 
@@ -132,7 +133,7 @@ The owner sees the roster, removes students or lifts a block, and manages invita
 - **FR-002**: Create MUST return the user to `/courses` with a toast.
 - **FR-003**: Course descriptions MUST be edited as Markdown with a preview, and rendered with a sanitizing Markdown renderer (no raw HTML) on every page that shows them.
 - **FR-004**: Client-side validation MUST match the API limits (title 1–200 after trimming, description ≤ 4000).
-- **FR-005**: The management page MUST be shown only to the owning teacher and Admins. Tabs not allowed for the viewer MUST be hidden (Invitations for Admins).
+- **FR-005**: The management page MUST be shown only to the owning teacher and Admins. Tabs not allowed for the viewer MUST be hidden (Invitations and, since [029](../029-student-questions/spec.md), Questions for Admins who don't teach the course).
 - **FR-006**: Every destructive or status-changing action MUST ask for confirmation.
 - **FR-007**: Delete MUST be offered only for Draft courses and MUST handle the 409 from 001 FR-014a.
 - **FR-008**: Session times MUST be entered and shown in browser local time and sent as UTC.

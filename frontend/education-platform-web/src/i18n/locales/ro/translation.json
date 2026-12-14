@@ -666,6 +666,19 @@
       },
       "CourseUnassigned": {
         "title": "{{course}} a fost mutat la alt profesor"
+      },
+      "StudentQuestion": {
+        "title": "{{student}} a pus o întrebare la {{course}}",
+        "followUp": "{{student}} a scris din nou la {{course}}",
+        "combined_one": "{{count}} mesaj nou de la studenți la {{course}}",
+        "combined_few": "{{count}} mesaje noi de la studenți la {{course}}",
+        "combined_other": "{{count}} de mesaje noi de la studenți la {{course}}"
+      },
+      "QuestionAnswered": {
+        "title": "Ai primit un răspuns la întrebarea ta de la {{course}}",
+        "combined_one": "{{count}} răspuns nou la întrebarea ta de la {{course}}",
+        "combined_few": "{{count}} răspunsuri noi la întrebarea ta de la {{course}}",
+        "combined_other": "{{count}} de răspunsuri noi la întrebarea ta de la {{course}}"
       }
     },
     "realtime": {
@@ -986,7 +999,9 @@
       "tooManyInRow": "Ai trimis 20 de mesaje la rând. Așteaptă un răspuns înainte de a scrie din nou.",
       "newMessage": "Există un mesaj nou. Citește-l, apoi marchează întrebarea ca rezolvată dacă nu mai e nevoie de nimic.",
       "invalidSource": "Acest element nu mai poate fi folosit. Alege altceva sau „Nimic anume”.",
-      "sourceTimeTooLong": "Acest moment este după sfârșitul înregistrării."
+      "sourceTimeTooLong": "Acest moment este după sfârșitul înregistrării.",
+      "hasReply": "Profesorul a răspuns deja, așa că această întrebare nu mai poate fi ștearsă. O poți marca drept rezolvată.",
+      "notYourReply": "Doar profesorul care a scris acest răspuns îl poate edita."
     },
     "filter": {
       "label": "Arată întrebările",
@@ -1031,6 +1046,19 @@
         "Faq": "FAQ: {{title}}",
         "ChatMessage": "Chat din {{title}}, {{sender}}: {{excerpt}}"
       }
+    },
+    "correct": {
+      "action": "Editează răspunsul",
+      "label": "Editează-ți răspunsul",
+      "done": "Răspunsul a fost actualizat",
+      "edited": "Editat"
+    },
+    "delete": {
+      "action": "Șterge întrebarea",
+      "title": "Ștergi această întrebare?",
+      "message": "Întrebarea și mesajele ei vor dispărea pentru tine și pentru profesor. Acțiunea nu poate fi anulată.",
+      "confirm": "Șterge",
+      "done": "Întrebarea a fost ștearsă"
     }
   },
   "recordings": {

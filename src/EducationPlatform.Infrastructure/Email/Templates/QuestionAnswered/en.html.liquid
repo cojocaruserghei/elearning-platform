@@ -1,0 +1,3 @@
+<p>Hello {{ recipientName }},</p>
+<p>{% if count == 1 %}Your question in {{ courseTitle }} was answered{% else %}{{ count }} new replies to your question in {{ courseTitle }}{% endif %}.</p>
+<p><a href="{{ appUrl }}/courses/{{ courseId }}?tab=questions&amp;question={{ questionId }}" style="color:#1d4ed8;">Open the question</a></p>

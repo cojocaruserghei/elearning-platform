@@ -8,6 +8,8 @@ interface QuestionTextFormProps {
     sendLabel: string
     limit: number
     rows: number
+    /** What is in the box at first. */
+    initialText?: string
     autoFocus?: boolean
     /** A translated error; it is announced and linked to the box. */
     error: string | null
@@ -27,11 +29,11 @@ interface QuestionTextFormProps {
  * (contracts/questions-ui.md "Keyboard and screen readers").
  */
 export function QuestionTextForm({
-    label, sendLabel, limit, rows, autoFocus, error, note, children, onCheck, onSend, onCancel,
+    label, sendLabel, limit, rows, initialText = '', autoFocus, error, note, children, onCheck, onSend, onCancel,
 }: QuestionTextFormProps) {
     const { t } = useTranslation()
     const id = useId()
-    const [text, setText] = useState('')
+    const [text, setText] = useState(initialText)
     const [sending, setSending] = useState(false)
     // State changes only after a render, too late for the second click of a double click.
     const busy = useRef(false)

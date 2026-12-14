@@ -7,6 +7,8 @@ import {
     CircleAlert,
     FileText,
     Mail,
+    MessageCircleQuestion,
+    MessageSquareReply,
     Radio,
     UserMinus,
     UserPlus,
@@ -29,4 +31,6 @@ export const notificationIcons: Record<string, LucideIcon> = {
     StudentEnrolled: UserPlus,
     CourseAssigned: BookUser,
     CourseUnassigned: UserMinus,
+    StudentQuestion: MessageCircleQuestion,
+    QuestionAnswered: MessageSquareReply,
 }

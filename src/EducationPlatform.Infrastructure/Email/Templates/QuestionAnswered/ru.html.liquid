@@ -1,0 +1,4 @@
+{% assign tens = count | modulo: 100 %}{% assign ones = count | modulo: 10 %}{% assign form = "many" %}{% if ones >= 2 and ones <= 4 %}{% assign form = "few" %}{% elsif ones == 1 %}{% assign form = "one" %}{% endif %}{% if tens >= 11 and tens <= 14 %}{% assign form = "many" %}{% endif %}
+<p>Здравствуйте, {{ recipientName }}!</p>
+<p>{% if count == 1 %}На ваш вопрос на курсе {{ courseTitle }} ответили{% else %}{% case form %}{% when "one" %}{{ count }} новый ответ{% when "few" %}{{ count }} новых ответа{% else %}{{ count }} новых ответов{% endcase %} на ваш вопрос на курсе {{ courseTitle }}{% endif %}.</p>
+<p><a href="{{ appUrl }}/courses/{{ courseId }}?tab=questions&amp;question={{ questionId }}" style="color:#1d4ed8;">Открыть вопрос</a></p>

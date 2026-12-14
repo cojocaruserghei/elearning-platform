@@ -44,6 +44,8 @@ public sealed class EmailTemplateSetTests
         Assert.Contains("FaqUpdated", Catalog.MessageTypes.Keys);
         Assert.Contains("CourseInvitation", Catalog.MessageTypes.Keys);
         Assert.Contains("StudentEnrolled", Catalog.MessageTypes.Keys);
+        Assert.Contains("StudentQuestion", Catalog.MessageTypes.Keys);
+        Assert.Contains("QuestionAnswered", Catalog.MessageTypes.Keys);
         Assert.Empty(Catalog.FindMissing());
     }
 
@@ -157,6 +159,73 @@ public sealed class EmailTemplateSetTests
 
         Assert.Contains(sentence, rendered.Text);
         Assert.DoesNotContain("  ", rendered.Subject);
+    }
+
+    [Theory]
+    [InlineData("en", 1, false, "Ana", "Ana asked a question in Algebra")]
+    [InlineData("en", 1, true, "Ana", "Ana wrote back in Algebra")]
+    [InlineData("en", 1, false, "", "A student asked a question in Algebra")]
+    [InlineData("en", 3, true, "Ana", "3 new messages from students in Algebra")]
+    [InlineData("ro", 1, false, "Ana", "Ana a pus o întrebare la cursul Algebra")]
+    [InlineData("ro", 1, true, "", "Un student a scris din nou la cursul Algebra")]
+    [InlineData("ro", 3, false, "Ana", "3 mesaje noi de la studenți la cursul Algebra")]
+    [InlineData("ro", 20, false, "Ana", "20 de mesaje noi de la studenți la cursul Algebra")]
+    [InlineData("ro", 101, false, "Ana", "101 mesaje noi de la studenți la cursul Algebra")]
+    [InlineData("ru", 1, false, "Ana", "Новый вопрос на курсе Algebra: Ana")]
+    [InlineData("ru", 1, true, "", "Новое сообщение на курсе Algebra: Студент")]
+    [InlineData("ru", 3, false, "Ana", "3 новых сообщения от студентов на курсе Algebra")]
+    [InlineData("ru", 5, false, "Ana", "5 новых сообщений от студентов на курсе Algebra")]
+    [InlineData("ru", 12, false, "Ana", "12 новых сообщений от студентов на курсе Algebra")]
+    [InlineData("ru", 21, false, "Ana", "21 новое сообщение от студентов на курсе Algebra")]
+    public void StudentQuestion_SaysTheSameInSubjectAndBody_AndLinksToTheQuestion(
+        string language, int count, bool isFollowUp, string student, string sentence)
+    {
+        var course = Guid.Parse("0195f0a0-0000-7000-8000-000000000003");
+        var question = Guid.Parse("0195f0a0-0000-7000-8000-000000000004");
+
+        AssertQuestionEmail(
+            new StudentQuestionEmail("Maria", course, "Algebra", count, student, isFollowUp, question),
+            "StudentQuestion",
+            language,
+            sentence,
+            $"https://app.example.com/courses/{course}?tab=questions&question={question}");
+    }
+
+    [Theory]
+    [InlineData("en", 1, "Your question in Algebra was answered")]
+    [InlineData("en", 3, "3 new replies to your question in Algebra")]
+    [InlineData("ro", 1, "Ați primit un răspuns la întrebarea dvs. de la cursul Algebra")]
+    [InlineData("ro", 3, "3 răspunsuri noi la întrebarea dvs. de la cursul Algebra")]
+    [InlineData("ro", 20, "20 de răspunsuri noi la întrebarea dvs. de la cursul Algebra")]
+    [InlineData("ru", 1, "На ваш вопрос на курсе Algebra ответили")]
+    [InlineData("ru", 2, "2 новых ответа на ваш вопрос на курсе Algebra")]
+    [InlineData("ru", 5, "5 новых ответов на ваш вопрос на курсе Algebra")]
+    public void QuestionAnswered_SaysTheSameInSubjectAndBody_AndLinksToTheQuestion(
+        string language, int count, string sentence)
+    {
+        var course = Guid.Parse("0195f0a0-0000-7000-8000-000000000003");
+        var question = Guid.Parse("0195f0a0-0000-7000-8000-000000000004");
+
+        AssertQuestionEmail(
+            new QuestionAnsweredEmail("Ana", course, "Algebra", question, count),
+            "QuestionAnswered",
+            language,
+            sentence,
+            $"https://app.example.com/courses/{course}?tab=questions&question={question}");
+    }
+
+    private static void AssertQuestionEmail(object model, string template, string language, string sentence, string link)
+    {
+        var json = JsonSerializer.Serialize(model, model.GetType(), EfEmailOutbox.ModelJsonOptions);
+
+        var rendered = Renderer().Render(template, language, json, null);
+
+        Assert.Equal(sentence, rendered.Subject);
+        Assert.Contains($"{sentence}.", rendered.Text);
+        // The encoder writes a Cyrillic fallback name as character references.
+        Assert.Contains($"{sentence}.", System.Net.WebUtility.HtmlDecode(rendered.Html));
+        Assert.Contains(link, rendered.Text);
+        Assert.Contains($"href=\"{link.Replace("&", "&amp;")}\"", rendered.Html);
     }
 
     private static EmailTemplateRenderer Renderer() =>

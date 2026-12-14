@@ -225,23 +225,23 @@ npm test
 
 ### Tests for User Story 5
 
-- [ ] T073 [P] [US5] Payload tests (counts add up, latest values win, broken or missing count) in tests/EducationPlatform.UnitTests/Application/Notifications/StudentQuestionPayloadTests.cs and QuestionAnsweredPayloadTests.cs
-- [ ] T074 [P] [US5] Notifier tests (recipient, combine key, no email at publish, follow-up job, no message text in the payload; an Admin who is the course's teacher is notified as the teacher, no other Admin is) in tests/EducationPlatform.UnitTests/Application/Notifications/QuestionNotifierTests.cs
-- [ ] T075 [P] [US5] Email job tests (preference on and off, notification gone, deactivated recipient, combined count; nothing sent to a former teacher, to a student without an Active enrollment, or when the latest question was deleted and none is waiting) in tests/EducationPlatform.UnitTests/Application/Notifications/SendStudentQuestionEmailJobHandlerTests.cs and SendQuestionAnsweredEmailJobHandlerTests.cs
-- [ ] T076 [P] [US5] Extend the ask, follow-up and reply handler tests: notifier called once before the save on success, never on failure; resolving never notifies; in tests/EducationPlatform.UnitTests/Application/Courses/Questions/
-- [ ] T077 [P] [US5] Add both template sets to tests/EducationPlatform.UnitTests/Infrastructure/Email/EmailTemplateSetTests.cs
+- [X] T073 [P] [US5] Payload tests (counts add up, latest values win, broken or missing count) in tests/EducationPlatform.UnitTests/Application/Notifications/StudentQuestionPayloadTests.cs and QuestionAnsweredPayloadTests.cs
+- [X] T074 [P] [US5] Notifier tests (recipient, combine key, no email at publish, follow-up job, no message text in the payload; an Admin who is the course's teacher is notified as the teacher, no other Admin is) in tests/EducationPlatform.UnitTests/Application/Notifications/QuestionNotifierTests.cs
+- [X] T075 [P] [US5] Email job tests (preference on and off, notification gone, deactivated recipient, combined count; nothing sent to a former teacher, to a student without an Active enrollment, or when the latest question was deleted and none is waiting) in tests/EducationPlatform.UnitTests/Application/Notifications/SendStudentQuestionEmailJobHandlerTests.cs and SendQuestionAnsweredEmailJobHandlerTests.cs
+- [X] T076 [P] [US5] Extend the ask, follow-up and reply handler tests: notifier called once before the save on success, never on failure; resolving never notifies; in tests/EducationPlatform.UnitTests/Application/Courses/Questions/
+- [X] T077 [P] [US5] Add both template sets to tests/EducationPlatform.UnitTests/Infrastructure/Email/EmailTemplateSetTests.cs
 
 ### Implementation for User Story 5
 
-- [ ] T078 [P] [US5] Add `StudentQuestion` and `QuestionAnswered` with the numbers in data-model.md "Notifications" to src/EducationPlatform.Domain/Enums/NotificationType.cs
-- [ ] T079 [P] [US5] Add `StudentQuestionPayload` per data-model.md `StudentQuestionPayload.courseId`, data-model.md `StudentQuestionPayload.courseTitle`, data-model.md `StudentQuestionPayload.count`, data-model.md `StudentQuestionPayload.latestStudentName`, data-model.md `StudentQuestionPayload.latestIsFollowUp` and data-model.md `StudentQuestionPayload.latestQuestionId`, and `QuestionAnsweredPayload` per data-model.md `QuestionAnsweredPayload.courseId`, data-model.md `QuestionAnsweredPayload.courseTitle`, data-model.md `QuestionAnsweredPayload.questionId` and data-model.md `QuestionAnsweredPayload.count`, in src/EducationPlatform.Application/Notifications/Payloads/StudentQuestionPayload.cs and QuestionAnsweredPayload.cs
-- [ ] T080 [P] [US5] Add the email models `StudentQuestionEmail` and `QuestionAnsweredEmail` in src/EducationPlatform.Application/Notifications/Emails/ and the templates src/EducationPlatform.Infrastructure/Email/Templates/StudentQuestion/{en,ro,ru}.{subject,txt,html}.liquid and src/EducationPlatform.Infrastructure/Email/Templates/QuestionAnswered/{en,ro,ru}.{subject,txt,html}.liquid, modelled on StudentEnrolled (contracts/notifications.md "Email")
-- [ ] T081 [US5] Create both email jobs in src/EducationPlatform.Application/Notifications/Jobs/SendStudentQuestionEmail/ and src/EducationPlatform.Application/Notifications/Jobs/SendQuestionAnsweredEmail/, with the access check of contracts/notifications.md "Email" that the 025 job doesn't have (FR-029; depends on T078–T080)
-- [ ] T082 [US5] Create `IQuestionNotifier` in src/EducationPlatform.Application/Notifications/Interfaces/IQuestionNotifier.cs and `QuestionNotifier` in src/EducationPlatform.Application/Notifications/Services/QuestionNotifier.cs; register it and both jobs (3 attempts) in src/EducationPlatform.Infrastructure/Notifications/NotificationServiceCollectionExtensions.cs (depends on T081)
-- [ ] T083 [US5] Call the notifier before the save in the `AskQuestion`, `SendFollowUp` and `SendReply` handlers in src/EducationPlatform.Application/Courses/Questions/UseCases/Commands/; pass the display name only, never the email address or user name (depends on T082)
-- [ ] T084 [P] [US5] Add both types in frontend/education-platform-web/src/features/notifications/types.ts, notification-text.ts, notification-target.ts and notification-icons.ts, with tests in notification-text.test.ts and notification-target.test.ts (contracts/notifications.md)
-- [ ] T085 [US5] Invalidate the course's question queries when either type arrives in frontend/education-platform-web/src/features/notifications/realtime/NotificationsRealtimeProvider.tsx, with a test in NotificationsRealtimeProvider.test.tsx (research R14; depends on T084)
-- [ ] T086 [US5] Add the notification keys with plural forms to frontend/education-platform-web/src/i18n/locales/{en,ro,ru}/translation.json
+- [X] T078 [P] [US5] Add `StudentQuestion` and `QuestionAnswered` with the numbers in data-model.md "Notifications" to src/EducationPlatform.Domain/Enums/NotificationType.cs
+- [X] T079 [P] [US5] Add `StudentQuestionPayload` per data-model.md `StudentQuestionPayload.courseId`, data-model.md `StudentQuestionPayload.courseTitle`, data-model.md `StudentQuestionPayload.count`, data-model.md `StudentQuestionPayload.latestStudentName`, data-model.md `StudentQuestionPayload.latestIsFollowUp` and data-model.md `StudentQuestionPayload.latestQuestionId`, and `QuestionAnsweredPayload` per data-model.md `QuestionAnsweredPayload.courseId`, data-model.md `QuestionAnsweredPayload.courseTitle`, data-model.md `QuestionAnsweredPayload.questionId` and data-model.md `QuestionAnsweredPayload.count`, in src/EducationPlatform.Application/Notifications/Payloads/StudentQuestionPayload.cs and QuestionAnsweredPayload.cs
+- [X] T080 [P] [US5] Add the email models `StudentQuestionEmail` and `QuestionAnsweredEmail` in src/EducationPlatform.Application/Notifications/Emails/ and the templates src/EducationPlatform.Infrastructure/Email/Templates/StudentQuestion/{en,ro,ru}.{subject,txt,html}.liquid and src/EducationPlatform.Infrastructure/Email/Templates/QuestionAnswered/{en,ro,ru}.{subject,txt,html}.liquid, modelled on StudentEnrolled (contracts/notifications.md "Email")
+- [X] T081 [US5] Create both email jobs in src/EducationPlatform.Application/Notifications/Jobs/SendStudentQuestionEmail/ and src/EducationPlatform.Application/Notifications/Jobs/SendQuestionAnsweredEmail/, with the access check of contracts/notifications.md "Email" that the 025 job doesn't have (FR-029; depends on T078–T080)
+- [X] T082 [US5] Create `IQuestionNotifier` in src/EducationPlatform.Application/Notifications/Interfaces/IQuestionNotifier.cs and `QuestionNotifier` in src/EducationPlatform.Application/Notifications/Services/QuestionNotifier.cs; register it and both jobs (3 attempts) in src/EducationPlatform.Infrastructure/Notifications/NotificationServiceCollectionExtensions.cs (depends on T081)
+- [X] T083 [US5] Call the notifier before the save in the `AskQuestion`, `SendFollowUp` and `SendReply` handlers in src/EducationPlatform.Application/Courses/Questions/UseCases/Commands/; pass the display name only, never the email address or user name (depends on T082)
+- [X] T084 [P] [US5] Add both types in frontend/education-platform-web/src/features/notifications/types.ts, notification-text.ts, notification-target.ts and notification-icons.ts, with tests in notification-text.test.ts and notification-target.test.ts (contracts/notifications.md)
+- [X] T085 [US5] Invalidate the course's question queries when either type arrives in frontend/education-platform-web/src/features/notifications/realtime/NotificationsRealtimeProvider.tsx, with a test in NotificationsRealtimeProvider.test.tsx (research R14; depends on T084)
+- [X] T086 [US5] Add the notification keys with plural forms to frontend/education-platform-web/src/i18n/locales/{en,ro,ru}/translation.json
 
 **Checkpoint**: quickstart S5 and S8 pass
 
@@ -255,18 +255,18 @@ npm test
 
 ### Tests for User Story 6
 
-- [ ] T087 [P] [US6] `DeleteQuestion` handler and endpoint tests (success; `NotFound` for the teacher; `HasReply`; `CourseArchived`; allowed when resolved without a reply; no notification) in tests/EducationPlatform.UnitTests/Application/Courses/Questions/DeleteQuestionCommandHandlerTests.cs and tests/EducationPlatform.UnitTests/Api/Endpoints/Questions/DeleteQuestionEndpointTests.cs
-- [ ] T088 [P] [US6] `CorrectReply` handler, validator and endpoint tests (success leaves the state; `NotYourReply`; `NotFound` for a student message; `CourseArchived`; `StudentNotEnrolled`; no notification) in tests/EducationPlatform.UnitTests/Application/Courses/Questions/CorrectReplyCommandHandlerTests.cs, CorrectReplyCommandValidatorTests.cs and tests/EducationPlatform.UnitTests/Api/Endpoints/Questions/CorrectReplyEndpointTests.cs
-- [ ] T089 [P] [US6] Integration test: a reply racing a delete ends in exactly one of the two outcomes of BR-002 and never in an unexpected error, in tests/EducationPlatform.IntegrationTests/Courses/QuestionConcurrencyTests.cs
-- [ ] T090 [P] [US6] Add both operations to the privacy matrix in tests/EducationPlatform.UnitTests/Application/Courses/Questions/QuestionPrivacyTests.cs
+- [X] T087 [P] [US6] `DeleteQuestion` handler and endpoint tests (success; `NotFound` for the teacher; `HasReply`; `CourseArchived`; allowed when resolved without a reply; no notification) in tests/EducationPlatform.UnitTests/Application/Courses/Questions/DeleteQuestionCommandHandlerTests.cs and tests/EducationPlatform.UnitTests/Api/Endpoints/Questions/DeleteQuestionEndpointTests.cs
+- [X] T088 [P] [US6] `CorrectReply` handler, validator and endpoint tests (success leaves the state; `NotYourReply`; `NotFound` for a student message; `CourseArchived`; `StudentNotEnrolled`; no notification) in tests/EducationPlatform.UnitTests/Application/Courses/Questions/CorrectReplyCommandHandlerTests.cs, CorrectReplyCommandValidatorTests.cs and tests/EducationPlatform.UnitTests/Api/Endpoints/Questions/CorrectReplyEndpointTests.cs
+- [X] T089 [P] [US6] Integration test: a reply racing a delete ends in exactly one of the two outcomes of BR-002 and never in an unexpected error, in tests/EducationPlatform.IntegrationTests/Courses/QuestionConcurrencyTests.cs
+- [X] T090 [P] [US6] Add both operations to the privacy matrix in tests/EducationPlatform.UnitTests/Application/Courses/Questions/QuestionPrivacyTests.cs
 
 ### Implementation for User Story 6
 
-- [ ] T091 [P] [US6] Create the `DeleteQuestion` use case in src/EducationPlatform.Application/Courses/Questions/UseCases/Commands/DeleteQuestion/ and the `DELETE` endpoint in src/EducationPlatform.Api/Endpoints/Questions/DeleteQuestionEndpoint.cs (contracts/questions-api.md §8)
-- [ ] T092 [P] [US6] Create the `CorrectReply` use case in src/EducationPlatform.Application/Courses/Questions/UseCases/Commands/CorrectReply/ and the `PUT` endpoint in src/EducationPlatform.Api/Endpoints/Questions/CorrectReplyEndpoint.cs (contracts/questions-api.md §6)
-- [ ] T093 [US6] Add both calls and mutations in frontend/education-platform-web/src/features/questions/api/questions-api.ts and hooks/use-question-mutations.ts (after T091, T092)
-- [ ] T094 [US6] Add delete with confirmation (back to the list) and correcting an own reply with the "Edited" mark to frontend/education-platform-web/src/features/questions/components/QuestionConversation.tsx, with tests in QuestionConversation.test.tsx (depends on T093)
-- [ ] T095 [US6] Add the delete, correct and "Edited" keys to frontend/education-platform-web/src/i18n/locales/{en,ro,ru}/translation.json
+- [X] T091 [P] [US6] Create the `DeleteQuestion` use case in src/EducationPlatform.Application/Courses/Questions/UseCases/Commands/DeleteQuestion/ and the `DELETE` endpoint in src/EducationPlatform.Api/Endpoints/Questions/DeleteQuestionEndpoint.cs (contracts/questions-api.md §8)
+- [X] T092 [P] [US6] Create the `CorrectReply` use case in src/EducationPlatform.Application/Courses/Questions/UseCases/Commands/CorrectReply/ and the `PUT` endpoint in src/EducationPlatform.Api/Endpoints/Questions/CorrectReplyEndpoint.cs (contracts/questions-api.md §6)
+- [X] T093 [US6] Add both calls and mutations in frontend/education-platform-web/src/features/questions/api/questions-api.ts and hooks/use-question-mutations.ts (after T091, T092)
+- [X] T094 [US6] Add delete with confirmation (back to the list) and correcting an own reply with the "Edited" mark to frontend/education-platform-web/src/features/questions/components/QuestionConversation.tsx, with tests in QuestionConversation.test.tsx (depends on T093)
+- [X] T095 [US6] Add the delete, correct and "Edited" keys to frontend/education-platform-web/src/i18n/locales/{en,ro,ru}/translation.json
 
 **Checkpoint**: all user stories work; quickstart S6 passes
 
@@ -276,13 +276,13 @@ npm test
 
 **Purpose**: Make sure the feature passes every gate in the constitution
 
-- [ ] T096 `dotnet format EducationPlatform.slnx --verify-no-changes` (pre-commit gate)
-- [ ] T097 `dotnet build EducationPlatform.slnx`, unit tests and integration tests (pre-push gate)
-- [ ] T098 Architecture tests: `dotnet test tests/EducationPlatform.ArchitectureTests/EducationPlatform.ArchitectureTests.csproj`
-- [ ] T099 [P] `npm run lint`, `npm run build` and `npm test` in frontend/education-platform-web
-- [ ] T100 [P] Check that every new key exists in en, ro and ru with its plural forms in frontend/education-platform-web/src/i18n/locales/
-- [ ] T101 Run specs/029-student-questions/quickstart.md S1 to S9 against the running stack, including the search for the marker texts (S8) and the keyboard check (S9)
-- [ ] T102 [P] Point to 029 for the new Questions tab in specs/021-student-course-view/spec.md FR-006 and for the tab in specs/007-course-management-ui/spec.md
+- [X] T096 `dotnet format EducationPlatform.slnx --verify-no-changes` (pre-commit gate)
+- [X] T097 `dotnet build EducationPlatform.slnx`, unit tests and integration tests (pre-push gate)
+- [X] T098 Architecture tests: `dotnet test tests/EducationPlatform.ArchitectureTests/EducationPlatform.ArchitectureTests.csproj`
+- [X] T099 [P] `npm run lint`, `npm run build` and `npm test` in frontend/education-platform-web
+- [X] T100 [P] Check that every new key exists in en, ro and ru with its plural forms in frontend/education-platform-web/src/i18n/locales/
+- [X] T101 Run specs/029-student-questions/quickstart.md S1 to S9 against the running stack, including the search for the marker texts (S8) and the keyboard check (S9)
+- [X] T102 [P] Point to 029 for the new Questions tab in specs/021-student-course-view/spec.md FR-006 and for the tab in specs/007-course-management-ui/spec.md
 
 ---
 

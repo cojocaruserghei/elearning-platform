@@ -2,6 +2,7 @@ using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.Courses.Questions.Models;
 using EducationPlatform.Application.Courses.Questions.Services;
+using EducationPlatform.Application.Notifications.Interfaces;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Domain.Enums;
 using MediatR;
@@ -13,6 +14,8 @@ public sealed class AskQuestionCommandHandler(
     CourseQuestionAccess questionAccess,
     QuestionSourceResolver sourceResolver,
     ICourseQuestionRepository questions,
+    IUserProfileRepository userProfiles,
+    IQuestionNotifier notifier,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider) : IRequestHandler<AskQuestionCommand, AskQuestionResult>
 {
@@ -64,6 +67,12 @@ public sealed class AskQuestionCommandHandler(
 
                 await questions.AddAsync(question, ct);
                 await questions.AddMessageAsync(message, ct);
+                await notifier.StudentWroteAsync(
+                    access.Course,
+                    question,
+                    await userProfiles.GetDisplayNameAsync(access.UserId, ct),
+                    isFollowUp: false,
+                    ct);
                 await unitOfWork.SaveChangesAsync(ct);
 
                 return AskQuestionResult.Success(

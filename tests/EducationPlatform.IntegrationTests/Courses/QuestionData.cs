@@ -1,10 +1,12 @@
 using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.Courses.Questions.Services;
 using EducationPlatform.Application.Courses.Questions.UseCases.Commands.AskQuestion;
+using EducationPlatform.Application.Courses.Questions.UseCases.Commands.DeleteQuestion;
 using EducationPlatform.Application.Courses.Questions.UseCases.Commands.SendFollowUp;
 using EducationPlatform.Application.Courses.Questions.UseCases.Commands.SendReply;
 using EducationPlatform.Application.Courses.Questions.UseCases.Queries.GetCourseQuestions;
 using EducationPlatform.Application.Courses.Questions.UseCases.Queries.GetQuestionMessages;
+using EducationPlatform.Application.Notifications.Interfaces;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Infrastructure.Persistence;
 using EducationPlatform.Infrastructure.Persistence.Repositories;
@@ -49,7 +51,14 @@ internal static class QuestionData
             new(new FixedUser(userId, role), new CourseRepository(context), new EnrollmentRepository(context));
 
         public Task<AskQuestionResult> AskAsync(Guid courseId, string text) =>
-            new AskQuestionCommandHandler(access, Sources(), questions, context, TimeProvider.System)
+            new AskQuestionCommandHandler(
+                    access,
+                    Sources(),
+                    questions,
+                    new UserProfileRepository(context),
+                    new SilentNotifier(),
+                    context,
+                    TimeProvider.System)
                 .Handle(new AskQuestionCommand(courseId, text), CancellationToken.None);
 
         /// <summary>For every source but a chat message, which also needs the classroom services.</summary>
@@ -68,6 +77,7 @@ internal static class QuestionData
                     questions,
                     new EnrollmentRepository(context),
                     new UserProfileRepository(context),
+                    new SilentNotifier(),
                     context,
                     TimeProvider.System)
                 .Handle(new SendReplyCommand(courseId, questionId, text), CancellationToken.None);
@@ -77,9 +87,14 @@ internal static class QuestionData
                     access,
                     questions,
                     new UserProfileRepository(context),
+                    new SilentNotifier(),
                     context,
                     TimeProvider.System)
                 .Handle(new SendFollowUpCommand(courseId, questionId, text), CancellationToken.None);
+
+        public Task<DeleteQuestionResult> DeleteAsync(Guid courseId, Guid questionId) =>
+            new DeleteQuestionCommandHandler(access, questions, context)
+                .Handle(new DeleteQuestionCommand(courseId, questionId), CancellationToken.None);
 
         public Task<GetCourseQuestionsResult> ListAsync(Guid courseId) =>
             new GetCourseQuestionsQueryHandler(access, questions)
@@ -88,6 +103,22 @@ internal static class QuestionData
         public Task<GetQuestionMessagesResult> ReadAsync(Guid courseId, Guid questionId) =>
             new GetQuestionMessagesQueryHandler(access, questions, new UserProfileRepository(context))
                 .Handle(new GetQuestionMessagesQuery(courseId, questionId, null), CancellationToken.None);
+    }
+
+    /// <summary>Notifications have their own tests.</summary>
+    private sealed class SilentNotifier : IQuestionNotifier
+    {
+        public Task StudentWroteAsync(
+            Course course,
+            CourseQuestion question,
+            string? studentName,
+            bool isFollowUp,
+            CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task TeacherRepliedAsync(
+            Course course,
+            CourseQuestion question,
+            CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     private sealed class FixedUser(Guid id, string role) : ICurrentUser

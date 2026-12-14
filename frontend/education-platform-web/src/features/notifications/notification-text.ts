@@ -8,10 +8,12 @@ import type {
     DailyDigestPayload,
     InvitationReceivedPayload,
     MaterialAddedPayload,
+    QuestionAnsweredPayload,
     RecordingAvailablePayload,
     SessionChangedPayload,
     SessionStartedPayload,
     StudentEnrolledPayload,
+    StudentQuestionPayload,
 } from './types'
 
 /** What a notification says. Every part is plain text, never HTML (research R4). */
@@ -149,6 +151,29 @@ function describe(
                 title: payload.latestViaInvitation === true
                     ? t('notifications.types.StudentEnrolled.invitation', values)
                     : t('notifications.types.StudentEnrolled.title', values),
+            }
+        }
+        case 'StudentQuestion': {
+            const payload = notification.payload as unknown as StudentQuestionPayload
+            const course = text(payload.courseTitle)
+            if (typeof payload.count === 'number' && payload.count > 1) {
+                return { title: t('notifications.types.StudentQuestion.combined', { course, count: payload.count }) }
+            }
+
+            const values = { course, student: text(payload.latestStudentName) || t('questions.aStudent') }
+            return {
+                title: payload.latestIsFollowUp === true
+                    ? t('notifications.types.StudentQuestion.followUp', values)
+                    : t('notifications.types.StudentQuestion.title', values),
+            }
+        }
+        case 'QuestionAnswered': {
+            const payload = notification.payload as unknown as QuestionAnsweredPayload
+            const course = text(payload.courseTitle)
+            return {
+                title: typeof payload.count === 'number' && payload.count > 1
+                    ? t('notifications.types.QuestionAnswered.combined', { course, count: payload.count })
+                    : t('notifications.types.QuestionAnswered.title', { course }),
             }
         }
         case 'CourseAssigned':

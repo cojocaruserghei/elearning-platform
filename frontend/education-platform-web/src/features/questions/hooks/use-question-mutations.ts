@@ -136,3 +136,51 @@ export function useResolveQuestion(course: QuestionCourse, questionId: string, r
         },
     })
 }
+
+/** The teacher's new text for a reply they wrote. The question itself doesn't change. */
+export function useCorrectReply(course: QuestionCourse, questionId: string) {
+    const queryClient = useQueryClient()
+    const afterNotFound = useAfterNotFound(course, 'teacher')
+
+    return useMutation({
+        mutationFn: ({ messageId, text }: { messageId: string; text: string }) =>
+            questionsApi.correctReply(course.id, questionId, messageId, text),
+        onSuccess: corrected => {
+            const queryKey = questionsQueryKeys.conversation(course.id, questionId)
+            queryClient.setQueryData<InfiniteData<QuestionMessagesResponse, string | null>>(queryKey, data => data && {
+                ...data,
+                pages: data.pages.map(page => ({
+                    ...page,
+                    messages: page.messages.map(message => message.id === corrected.id ? corrected : message),
+                })),
+            })
+            void queryClient.invalidateQueries({ queryKey })
+        },
+        onError: afterNotFound,
+    })
+}
+
+/** `onDeleted` leaves the conversation; its own query isn't read again, as it would only answer 404. */
+export function useDeleteQuestion(course: QuestionCourse, questionId: string, onDeleted: () => void) {
+    const queryClient = useQueryClient()
+    const afterNotFound = useAfterNotFound(course, 'student')
+
+    return useMutation({
+        mutationFn: () => questionsApi.deleteQuestion(course.id, questionId),
+        onSuccess: () => {
+            onDeleted()
+            void queryClient.invalidateQueries({
+                queryKey: questionsQueryKeys.conversation(course.id, questionId),
+                refetchType: 'none',
+            })
+            void queryClient.invalidateQueries({ queryKey: questionsQueryKeys.lists(course.id) })
+        },
+        onError: async error => {
+            if (getQuestionErrorCode(error) === 'HasReply') {
+                // Shows the reply that came first.
+                void queryClient.invalidateQueries({ queryKey: questionsQueryKeys.course(course.id) })
+            }
+            await afterNotFound(error)
+        },
+    })
+}

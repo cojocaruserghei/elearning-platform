@@ -28,6 +28,7 @@ public sealed class AskQuestionCommandHandlerTests
         Assert.Equal(question.Id, Assert.Single(kit.Repository.Messages).QuestionId);
         Assert.True(kit.Repository.StudentLocked);
         Assert.Equal(1, kit.UnitOfWork.Saves);
+        Assert.Equal(("Asked", question.Id, "Ana Popescu"), Assert.Single(kit.Notifier.Calls));
     }
 
     [Fact]
@@ -110,6 +111,7 @@ public sealed class AskQuestionCommandHandlerTests
         var refused = await kit.AsStudent().AskAsync();
         Assert.Equal(AskQuestionError.TooManyWaiting, refused.Error);
         Assert.Equal(20, kit.Repository.Questions.Count);
+        Assert.Empty(kit.Notifier.Calls);
         Assert.Equal(0, kit.UnitOfWork.Saves);
 
         kit.Repository.Questions[0].Resolve();
@@ -135,6 +137,7 @@ public sealed class AskQuestionCommandHandlerTests
     {
         Assert.Equal(expected, (await caller.AskAsync(source: source)).Error);
         Assert.Empty(kit.Repository.Questions);
+        Assert.Empty(kit.Notifier.Calls);
         Assert.Equal(0, kit.UnitOfWork.Saves);
     }
 }

@@ -660,6 +660,17 @@
       },
       "CourseUnassigned": {
         "title": "{{course}} was moved to another teacher"
+      },
+      "StudentQuestion": {
+        "title": "{{student}} asked a question in {{course}}",
+        "followUp": "{{student}} wrote back in {{course}}",
+        "combined_one": "{{count}} new message from students in {{course}}",
+        "combined_other": "{{count}} new messages from students in {{course}}"
+      },
+      "QuestionAnswered": {
+        "title": "Your question in {{course}} was answered",
+        "combined_one": "{{count}} new reply to your question in {{course}}",
+        "combined_other": "{{count}} new replies to your question in {{course}}"
       }
     },
     "realtime": {
@@ -977,7 +988,9 @@
       "tooManyInRow": "You've sent 20 messages in a row. Wait for a reply before writing again.",
       "newMessage": "There is a new message. Read it, then mark the question as resolved if nothing more is needed.",
       "invalidSource": "This can no longer be used. Choose something else, or \"Nothing specific\".",
-      "sourceTimeTooLong": "This time is after the end of the recording."
+      "sourceTimeTooLong": "This time is after the end of the recording.",
+      "hasReply": "The teacher has already replied, so this question can't be deleted. You can mark it as resolved.",
+      "notYourReply": "Only the teacher who wrote this reply can edit it."
     },
     "filter": {
       "label": "Show questions",
@@ -1022,6 +1035,19 @@
         "Faq": "FAQ: {{title}}",
         "ChatMessage": "Chat in {{title}}, {{sender}}: {{excerpt}}"
       }
+    },
+    "correct": {
+      "action": "Edit reply",
+      "label": "Edit your reply",
+      "done": "Reply updated",
+      "edited": "Edited"
+    },
+    "delete": {
+      "action": "Delete question",
+      "title": "Delete this question?",
+      "message": "The question and its messages will be gone for you and the teacher. This can't be undone.",
+      "confirm": "Delete",
+      "done": "Question deleted"
     }
   },
   "recordings": {

@@ -35,7 +35,7 @@ public sealed class NotificationTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(14)]
+    [InlineData(16)]
     public void Create_UndefinedType_Throws(int type)
     {
         Assert.Throws<ArgumentException>(

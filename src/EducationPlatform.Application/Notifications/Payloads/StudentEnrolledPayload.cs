@@ -27,15 +27,6 @@ public sealed record StudentEnrolledPayload(
             NotificationPayloads.Cut(latestStudentName, IdentityRules.MaxDisplayNameLength) ?? string.Empty,
             latestViaInvitation);
 
-    public object CombineWith(JsonElement existing)
-    {
-        var previous = existing.ValueKind == JsonValueKind.Object &&
-                       existing.TryGetProperty("count", out var value) &&
-                       value.ValueKind == JsonValueKind.Number &&
-                       value.TryGetInt32(out var count)
-            ? Math.Max(count, 0)
-            : 0;
-
-        return this with { Count = previous + Count };
-    }
+    public object CombineWith(JsonElement existing) =>
+        this with { Count = NotificationPayloads.PreviousCount(existing) + Count };
 }

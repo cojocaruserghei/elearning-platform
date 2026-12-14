@@ -167,7 +167,8 @@ offers the newest of each and that both actions work. With none of either, check
 
 - **FR-005**: An "About this course" card MUST show the course description with the formatting it has today.
 - **FR-006**: A tab card MUST offer four tabs in this order: Overview, Materials, Recordings and FAQ. Materials,
-  Recordings and FAQ MUST show their item count.
+  Recordings and FAQ MUST show their item count. A fifth tab, Questions, is added by
+  [029-student-questions](../029-student-questions/spec.md).
 - **FR-007**: Overview MUST list every session of the course with its title, date and time range, and status,
   with Join session on a Live session and View chat on a Completed session that has a chat, as today (017).
 - **FR-008**: Materials, Recordings and FAQ MUST show the same content, states and actions as today's sections

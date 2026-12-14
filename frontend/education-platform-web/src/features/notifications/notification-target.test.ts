@@ -22,6 +22,15 @@ describe('notificationTarget', () => {
         expect(notificationTarget({ type, payload: withCourse })).toBe(expected)
     })
 
+    it('opens the question, or the list without its ID (029)', () => {
+        expect(notificationTarget({ type: 'StudentQuestion', payload: { courseId: 'c1', latestQuestionId: 'q1' } }))
+            .toBe('/courses/c1?tab=questions&question=q1')
+        expect(notificationTarget({ type: 'QuestionAnswered', payload: { courseId: 'c1', questionId: 'q2' } }))
+            .toBe('/courses/c1?tab=questions&question=q2')
+        expect(notificationTarget({ type: 'QuestionAnswered', payload: withCourse })).toBe('/courses/c1?tab=questions')
+        expect(notificationTarget({ type: 'StudentQuestion', payload: { latestQuestionId: 'q1' } })).toBeNull()
+    })
+
     it('opens the player for a RecordingAvailable notification with its recording ID (013)', () => {
         expect(notificationTarget({ type: 'RecordingAvailable', payload: { courseId: 'c1', recordingId: 'r1' } }))
             .toBe('/recordings/r1')

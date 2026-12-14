@@ -7,6 +7,9 @@ import type { AppNotification } from './types'
 export function notificationTarget(notification: Pick<AppNotification, 'type' | 'payload'>): string | null {
     const courseId = typeof notification.payload.courseId === 'string' ? notification.payload.courseId : null
     const course = (tab: string) => (courseId ? `/courses/${courseId}?tab=${tab}` : null)
+    // 029: without the question's ID, the list.
+    const question = (id: unknown) =>
+        courseId && typeof id === 'string' ? `/courses/${courseId}?tab=questions&question=${id}` : course('questions')
 
     switch (notification.type) {
         case 'DailyDigest':
@@ -28,6 +31,10 @@ export function notificationTarget(notification: Pick<AppNotification, 'type' | 
             return course('faq')
         case 'StudentEnrolled':
             return course('students')
+        case 'StudentQuestion':
+            return question(notification.payload.latestQuestionId)
+        case 'QuestionAnswered':
+            return question(notification.payload.questionId)
         case 'CourseAssigned':
             // 027: the new teacher opens the course; the former teacher can no longer manage it, so no link.
             return courseId ? `/courses/${courseId}` : null

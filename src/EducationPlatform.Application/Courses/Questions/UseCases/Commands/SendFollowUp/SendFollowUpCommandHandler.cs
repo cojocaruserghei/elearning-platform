@@ -2,6 +2,7 @@ using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.Courses.Questions.Models;
 using EducationPlatform.Application.Courses.Questions.Services;
+using EducationPlatform.Application.Notifications.Interfaces;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Domain.Enums;
 using MediatR;
@@ -13,6 +14,7 @@ public sealed class SendFollowUpCommandHandler(
     CourseQuestionAccess questionAccess,
     ICourseQuestionRepository questions,
     IUserProfileRepository userProfiles,
+    IQuestionNotifier notifier,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider) : IRequestHandler<SendFollowUpCommand, SendFollowUpResult>
 {
@@ -45,10 +47,12 @@ public sealed class SendFollowUpCommandHandler(
 
                 var message = question.AddFollowUp(request.Text, timeProvider.GetUtcNow());
                 await questions.AddMessageAsync(message, ct);
+
+                var authorName = await userProfiles.GetDisplayNameAsync(access.UserId, ct);
+                await notifier.StudentWroteAsync(access.Course, question, authorName, isFollowUp: true, ct);
                 await unitOfWork.SaveChangesAsync(ct);
 
                 var item = await questions.GetItemAsync(request.CourseId, request.QuestionId, ct);
-                var authorName = await userProfiles.GetDisplayNameAsync(access.UserId, ct);
 
                 return SendFollowUpResult.Success(
                     item! with { Student = null },

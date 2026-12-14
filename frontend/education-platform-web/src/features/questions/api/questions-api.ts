@@ -1,6 +1,7 @@
 import { apiClient } from '../../../lib/api-client'
 import type {
     Question,
+    QuestionMessage,
     QuestionMessageSentResponse,
     QuestionMessagesResponse,
     QuestionSourceInput,
@@ -49,5 +50,16 @@ export const questionsApi = {
     /** `lastMessageId`: the newest message on the screen, so nobody closes a message they haven't seen. */
     resolveQuestion(courseId: string, questionId: string, lastMessageId: string): Promise<Question> {
         return apiClient.post<Question>(`${one(courseId, questionId)}/resolve`, { lastMessageId })
+    },
+
+    correctReply(courseId: string, questionId: string, messageId: string, text: string): Promise<QuestionMessage> {
+        return apiClient.put<QuestionMessage>(
+            `${one(courseId, questionId)}/replies/${encodeURIComponent(messageId)}`,
+            { text },
+        )
+    },
+
+    deleteQuestion(courseId: string, questionId: string): Promise<void> {
+        return apiClient.delete<void>(one(courseId, questionId))
     },
 }

@@ -229,6 +229,124 @@ describe('QuestionConversation', () => {
         expect(screen.queryByRole('textbox')).toBeNull()
     })
 
+    const reply = message('m2', { isReply: true, isMine: true, authorName: 'Ion Rusu', text: 'Networks fial.' })
+    const answered = { status: 'Answered', hasReply: true, student: ana } as const
+
+    it('lets the teacher correct only a reply of their own, and shows when', async () => {
+        const others = message('m3', { isReply: true, authorName: 'Former Teacher', text: 'Old reply' })
+        vi.mocked(questionsApi.getMessages).mockResolvedValue(conversation([asked, reply, others], answered))
+        const corrected = { ...reply, text: 'Networks fail.', editedAt: '2026-12-02T09:30:00Z' }
+        const correct = vi.spyOn(questionsApi, 'correctReply').mockImplementation(async () => {
+            vi.mocked(questionsApi.getMessages).mockResolvedValue(conversation([asked, corrected, others], answered))
+            return corrected
+        })
+        renderTab()
+
+        // One button for three messages.
+        fireEvent.click(await screen.findByRole('button', { name: 'Edit reply' }))
+        const text = screen.getByRole('textbox', { name: 'Edit your reply' })
+        expect(text).toHaveValue('Networks fial.')
+        expect(text).toHaveFocus()
+        fireEvent.change(text, { target: { value: ' Networks fail. ' } })
+        fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+        await waitFor(() => expect(messages()[1]).toHaveTextContent(/Edited .*2026.*Networks fail\./))
+        expect(screen.queryByRole('textbox', { name: 'Edit your reply' })).toBeNull()
+        expect(screen.getByRole('button', { name: 'Edit reply' })).toHaveFocus()
+        expect(screen.queryByText(/New message from/)).toBeNull()
+        expect(correct).toHaveBeenCalledExactlyOnceWith('c1', 'q1', 'm2', 'Networks fail.')
+    })
+
+    it('keeps the corrected text after a failure, and drops it on cancel', async () => {
+        vi.mocked(questionsApi.getMessages).mockResolvedValue(conversation([asked, reply], answered))
+        vi.spyOn(questionsApi, 'correctReply').mockRejectedValue(new ApiError('x', 403, { error: 'NotYourReply' }))
+        renderTab()
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Edit reply' }))
+        fireEvent.change(screen.getByRole('textbox', { name: 'Edit your reply' }), { target: { value: 'New text' } })
+        fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('Only the teacher who wrote this reply can edit it.')
+        expect(screen.getByRole('textbox', { name: 'Edit your reply' })).toHaveValue('New text')
+
+        fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+        expect(messages()[1]).toHaveTextContent('Networks fial.')
+    })
+
+    it('offers no correcting to the student, nor in an archived course', async () => {
+        vi.mocked(questionsApi.getMessages).mockResolvedValue(
+            conversation([{ ...asked, isMine: true }, { ...reply, isMine: false }], { ...answered, student: null }))
+        const view = render('student')
+        await waitFor(() => expect(messages()).toHaveLength(2))
+        expect(screen.queryByRole('button', { name: 'Edit reply' })).toBeNull()
+        view.unmount()
+
+        vi.mocked(questionsApi.getMessages).mockResolvedValue(conversation([asked, reply], answered))
+        renderTab('Archived')
+        await waitFor(() => expect(messages()).toHaveLength(2))
+        expect(screen.queryByRole('button', { name: 'Edit reply' })).toBeNull()
+    })
+
+    it('deletes a question without a reply after confirming, and goes back to the list', async () => {
+        vi.mocked(questionsApi.getMessages).mockResolvedValue(conversation([asked]))
+        const remove = vi.spyOn(questionsApi, 'deleteQuestion').mockResolvedValue(undefined)
+        render('student')
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Delete question' }))
+        const dialog = within(screen.getByRole('dialog', { name: 'Delete this question?' }))
+        expect(remove).not.toHaveBeenCalled()
+        const reads = vi.mocked(questionsApi.getMessages).mock.calls.length
+        fireEvent.click(dialog.getByRole('button', { name: 'Delete' }))
+
+        expect(await screen.findByText('Question deleted')).toBeInTheDocument()
+        await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/courses/c1?tab=questions'))
+        expect(screen.queryByText('This question is no longer available.')).toBeNull()
+        expect(remove).toHaveBeenCalledExactlyOnceWith('c1', 'q1')
+        expect(questionsApi.getMessages).toHaveBeenCalledTimes(reads)
+    })
+
+    it('says why when a reply came first, and then offers no deleting', async () => {
+        vi.mocked(questionsApi.getMessages).mockResolvedValue(conversation([asked]))
+        vi.spyOn(questionsApi, 'deleteQuestion').mockImplementation(() => {
+            vi.mocked(questionsApi.getMessages).mockResolvedValue(
+                conversation([asked, { ...reply, isMine: false }], { ...answered, student: null }))
+            return Promise.reject(new ApiError('x', 409, { error: 'HasReply' }))
+        })
+        render('student')
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Delete question' }))
+        const dialog = within(screen.getByRole('dialog'))
+        fireEvent.click(dialog.getByRole('button', { name: 'Delete' }))
+
+        expect(await dialog.findByRole('alert')).toHaveTextContent(/already replied/)
+        await waitFor(() => expect(messages()).toHaveLength(2))
+        expect(dialog.getByRole('button', { name: 'Delete' })).toBeDisabled()
+        fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+        expect(screen.queryByRole('button', { name: 'Delete question' })).toBeNull()
+    })
+
+    it('says why when a reply arrives while the dialog is open', async () => {
+        vi.mocked(questionsApi.getMessages).mockResolvedValue(conversation([asked]))
+        render('student')
+        fireEvent.click(await screen.findByRole('button', { name: 'Delete question' }))
+
+        vi.mocked(questionsApi.getMessages).mockResolvedValue(
+            conversation([asked, { ...reply, isMine: false }], { ...answered, student: null }))
+        // Reads the conversation again, as the notification does.
+        fireEvent(window, new Event('visibilitychange'))
+
+        const dialog = within(screen.getByRole('dialog'))
+        expect(await dialog.findByRole('alert')).toHaveTextContent(/already replied/)
+        expect(dialog.getByRole('button', { name: 'Delete' })).toBeDisabled()
+    })
+
+    it('offers the teacher no deleting', async () => {
+        renderTab()
+
+        expect(await screen.findByRole('button', { name: 'Mark as resolved' })).toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: 'Delete question' })).toBeNull()
+    })
+
     it('goes back to the list', async () => {
         renderTab()
 

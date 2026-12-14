@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { liveNowQueryKeys } from '../../live-now/hooks/use-live-now'
+import { questionsQueryKeys } from '../../questions/hooks/use-questions'
 import { notificationsApi } from '../api/notifications-api'
 import { notificationsQueryKeys } from '../hooks/use-unread-count'
 import type { NotificationMessage } from '../types'
@@ -70,12 +71,19 @@ export function NotificationsRealtimeProvider({
                 void queryClient.invalidateQueries({ queryKey: liveNowQueryKeys.all })
             }
 
+            // 029 research R14: the Questions tab and its number, if they are open.
+            const { courseId } = message.payload
+            if ((message.type === 'StudentQuestion' || message.type === 'QuestionAnswered') && typeof courseId === 'string') {
+                void queryClient.invalidateQueries({ queryKey: questionsQueryKeys.course(courseId) })
+            }
+
             emit(message, 'push')
         }
 
         const catchUp = async () => {
             refresh()
             void queryClient.invalidateQueries({ queryKey: liveNowQueryKeys.all })
+            void queryClient.invalidateQueries({ queryKey: questionsQueryKeys.all })
 
             try {
                 const page = await queryClient.fetchQuery({

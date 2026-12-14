@@ -1,4 +1,6 @@
 using EducationPlatform.Application.Courses.Questions.UseCases.Commands.AskQuestion;
+using EducationPlatform.Application.Courses.Questions.UseCases.Commands.DeleteQuestion;
+using EducationPlatform.Application.Courses.Questions.UseCases.Commands.SendReply;
 using EducationPlatform.Domain.Entities;
 using EducationPlatform.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -95,5 +97,46 @@ public sealed class QuestionConcurrencyTests(PostgresFixture fixture)
         Assert.Equal(7, messages.Select(m => m.SentAt).Distinct().Count());
         Assert.Equal(messages[^1].Id, question.LastMessageId);
         Assert.Equal(messages[^1].IsReply ? QuestionStatus.Answered : QuestionStatus.Waiting, question.Status);
+    }
+
+    [Fact]
+    public async Task AReplyAndADeleteAtOnce_EndInExactlyOneOfTheTwo()
+    {
+        var connectionString = await fixture.CreateDatabaseAsync();
+        var (courseId, teacherId, studentId) = await QuestionData.SeedCourseAsync(connectionString);
+
+        for (var round = 0; round < 10; round++)
+        {
+            Guid questionId;
+            await using (var context = PostgresFixture.CreateDbContext(connectionString))
+            {
+                questionId = QuestionData.AddQuestion(context, courseId, studentId, ContentData.Now).Id;
+                await context.SaveChangesAsync();
+            }
+
+            await using var teacherContext = PostgresFixture.CreateDbContext(connectionString);
+            await using var studentContext = PostgresFixture.CreateDbContext(connectionString);
+            var replying = new QuestionData.Handlers(teacherContext, teacherId, "Teacher")
+                .ReplyAsync(courseId, questionId, "Because.");
+            var deleting = new QuestionData.Handlers(studentContext, studentId, "Student")
+                .DeleteAsync(courseId, questionId);
+            await Task.WhenAll(replying, deleting);
+            var reply = await replying;
+            var delete = await deleting;
+
+            await using var verify = PostgresFixture.CreateDbContext(connectionString);
+            var messages = await verify.CourseQuestionMessages.CountAsync(m => m.QuestionId == questionId);
+            if (delete.Succeeded)
+            {
+                Assert.Equal(SendReplyError.NotFound, reply.Error);
+                Assert.Equal(0, messages);
+            }
+            else
+            {
+                Assert.Equal(DeleteQuestionError.HasReply, delete.Error);
+                Assert.True(reply.Succeeded);
+                Assert.Equal(2, messages);
+            }
+        }
     }
 }
