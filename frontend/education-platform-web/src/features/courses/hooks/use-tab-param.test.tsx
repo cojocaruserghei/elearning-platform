@@ -2,17 +2,19 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 
-import { useTabParam } from './use-tab-param'
+import { revealTab, useTabParam } from './use-tab-param'
 
 // 021 research R2.
 
 const TABS = ['one', 'two', 'three'] as const
 type Tab = (typeof TABS)[number]
 
+const TAB_PARAMS = ['item'] as const
+
 const parse = (value: string | null): Tab => (value === 'two' || value === 'three' ? value : 'one')
 
 function Harness() {
-    const { active, select, onKeyDown, tabRef } = useTabParam({ tabs: TABS, parse, defaultTab: 'one' })
+    const { active, select, onKeyDown, tabRef } = useTabParam({ tabs: TABS, parse, defaultTab: 'one', tabParams: TAB_PARAMS })
     const location = useLocation()
 
     return (
@@ -48,7 +50,35 @@ function renderAt(entry: string) {
 
 const selected = () => screen.getByRole('tab', { selected: true }).textContent
 
+describe('revealTab', () => {
+    const box = (left: number, right: number) => () => ({ left, right }) as DOMRect
+
+    it.each([
+        ['hidden on the right', 250, 340, 100, 140],
+        ['hidden on the left', -30, 60, 100, 70],
+        ['in view', 10, 90, 100, 100],
+    ])('scrolls only the row for a tab %s', (_, left, right, before, after) => {
+        const row = document.createElement('div')
+        const tab = document.createElement('button')
+        row.append(tab)
+        row.getBoundingClientRect = box(0, 300)
+        tab.getBoundingClientRect = box(left, right)
+        row.scrollLeft = before
+
+        revealTab(tab)
+
+        expect(row.scrollLeft).toBe(after)
+    })
+})
+
 describe('useTabParam', () => {
+    it("removes a tab's own parameter when a tab is chosen, and keeps the others", () => {
+        renderAt('/x?tab=two&item=5&other=1')
+
+        fireEvent.click(screen.getByRole('tab', { name: 'three' }))
+
+        expect(screen.getByTestId('search').textContent).toBe('?tab=three&other=1')
+    })
     it('reads the tab from the address through the parser', () => {
         renderAt('/x?tab=three')
         expect(selected()).toBe('three')

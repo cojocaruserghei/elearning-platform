@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import '../../../i18n'
@@ -14,11 +15,13 @@ function item(id: string, question: string, answer: string, sortOrder: number): 
     return { id, question, answer, sortOrder, updatedAt: '2026-12-06T09:00:00Z' }
 }
 
-function renderSection() {
+function renderSection(search = '') {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     return render(
         <QueryClientProvider client={client}>
-            <FaqSection courseId="c1" />
+            <MemoryRouter initialEntries={[`/courses/c1${search}`]}>
+                <FaqSection courseId="c1" />
+            </MemoryRouter>
         </QueryClientProvider>,
     )
 }
@@ -54,6 +57,25 @@ describe('FaqSection', () => {
         expect(details.open).toBe(true)
         expect(details.querySelector('strong')).toHaveTextContent('Materials')
         expect(screen.queryByRole('button', { name: /Delete|Edit|Move/ })).toBeNull()
+    })
+
+    it('opens and focuses only the entry that a link names (029)', async () => {
+        vi.spyOn(faqApi, 'getFaq').mockResolvedValue({
+            items: [item('a', 'First?', 'One.', 0), item('b', 'Second?', 'Two.', 1)],
+        })
+        renderSection('?tab=faq&item=b')
+
+        const linked = await screen.findByText('Second?')
+        expect(linked.closest('details')!.open).toBe(true)
+        expect(linked).toHaveFocus()
+        expect(screen.getByText('First?').closest('details')!.open).toBe(false)
+    })
+
+    it('opens nothing when the linked entry is gone (029)', async () => {
+        vi.spyOn(faqApi, 'getFaq').mockResolvedValue({ items: [item('a', 'First?', 'One.', 0)] })
+        renderSection('?tab=faq&item=gone')
+
+        expect((await screen.findByText('First?')).closest('details')!.open).toBe(false)
     })
 
     it('shows an error with Try again', async () => {

@@ -53,8 +53,10 @@ vi.mock('hls.js', () => ({ default: FakeHls }))
 const first: RecordingPlayback = { playlistUrl: 'http://api.test/p.m3u8?token=1', expiresAt: '', startedAt: '' }
 const second: RecordingPlayback = { playlistUrl: 'http://api.test/p.m3u8?token=2', expiresAt: '', startedAt: '' }
 
-function renderPlayer(refresh: () => Promise<RecordingPlayback>) {
-    return render(<RecordingPlayer playback={first} refreshPlayback={refresh} onTimeUpdate={() => {}} label="Recording" />)
+function renderPlayer(refresh: () => Promise<RecordingPlayback>, startAt?: number) {
+    return render(
+        <RecordingPlayer playback={first} refreshPlayback={refresh} onTimeUpdate={() => {}} label="Recording" startAt={startAt} />,
+    )
 }
 
 describe('RecordingPlayer', () => {
@@ -110,6 +112,27 @@ describe('RecordingPlayer', () => {
         act(() => instances[1]!.emit(FakeHls.Events.MANIFEST_PARSED))
 
         expect(play).not.toHaveBeenCalled()
+    })
+
+    it('starts at the given time without playing (029)', () => {
+        const { container } = renderPlayer(vi.fn(), 90)
+        const video = container.querySelector('video')!
+        const play = vi.spyOn(video, 'play').mockResolvedValue(undefined)
+
+        act(() => instances[0]!.emit(FakeHls.Events.MANIFEST_PARSED))
+
+        expect(video.currentTime).toBe(90)
+        expect(play).not.toHaveBeenCalled()
+    })
+
+    it('starts at the given time also when the first link had expired (029)', async () => {
+        const { container } = renderPlayer(vi.fn().mockResolvedValue(second), 90)
+
+        await act(async () => instances[0]!.emit(FakeHls.Events.ERROR, { response: { code: 403 } }))
+        await waitFor(() => expect(instances).toHaveLength(2))
+        act(() => instances[1]!.emit(FakeHls.Events.MANIFEST_PARSED))
+
+        expect(container.querySelector('video')!.currentTime).toBe(90)
     })
 
     it('stops after a second failure in a row', async () => {

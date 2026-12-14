@@ -61,6 +61,42 @@ public sealed class ClassroomMessageRepositoryTests(PostgresFixture fixture)
     }
 
     [Fact]
+    public async Task GetPositionAsync_MatchesTheOrderOfThePages_AlsoForMessagesSentAtOnce()
+    {
+        // 029 research R8
+        var connectionString = await fixture.CreateDatabaseAsync();
+        await using var context = PostgresFixture.CreateDbContext(connectionString);
+        var teacher = ContentData.AddUser(context);
+        var course = ContentData.AddCourse(context, teacher.Id);
+        var classroom = AddClassroom(context, course.Id);
+        var otherClassroom = AddClassroom(context, course.Id);
+        for (var i = 0; i < 12; i++)
+        {
+            // Four at each time, so their IDs decide.
+            context.ClassroomMessages.Add(
+                ClassroomMessage.Create(classroom.Id, teacher.Id, "Ana", $"{i}", Now.AddMinutes(i % 3)));
+        }
+
+        var elsewhere = ClassroomMessage.Create(otherClassroom.Id, teacher.Id, "Ana", "Elsewhere", Now);
+        context.ClassroomMessages.Add(elsewhere);
+        await context.SaveChangesAsync();
+
+        await using var read = PostgresFixture.CreateDbContext(connectionString);
+        var repository = new ClassroomMessageRepository(read);
+        var (inOrder, _) = await repository.GetPageAsync(classroom.Id, 1, 50);
+
+        Assert.Equal(12, inOrder.Count);
+        foreach (var (index, message) in inOrder.Index())
+        {
+            Assert.Equal(index, await repository.GetPositionAsync(classroom.Id, message.Id));
+        }
+
+        Assert.Null(await repository.GetPositionAsync(classroom.Id, elsewhere.Id));
+        Assert.Null(await repository.GetPositionAsync(classroom.Id, Guid.NewGuid()));
+        Assert.Equal("Elsewhere", (await repository.GetByIdAsync(elsewhere.Id))!.Content);
+    }
+
+    [Fact]
     public async Task GetForReplayAsync_ReturnsTheFirstMessagesOldestFirst_ForOneClassroom()
     {
         // Arrange (013 research R9)

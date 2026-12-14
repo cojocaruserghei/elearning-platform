@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import type { KeyboardEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
@@ -7,6 +7,32 @@ interface UseTabParamOptions<T extends string> {
     parse: (value: string | null) => T
     defaultTab: T
     param?: string
+    /** Parameters that belong to one tab; choosing a tab removes them. */
+    tabParams?: readonly string[]
+    /** Changes when the tabs get wider or narrower, with the language or when a number on one loads. */
+    widthKey?: string
+}
+
+const NO_PARAMS: readonly string[] = []
+
+/**
+ * Scrolls a row of tabs sideways until the tab is in view, for rows wider than the screen (029). The page
+ * itself doesn't move, as it would with `scrollIntoView`.
+ */
+export function revealTab(tab: HTMLElement | null | undefined) {
+    const row = tab?.parentElement
+    if (!tab || !row) {
+        return
+    }
+
+    const rowBox = row.getBoundingClientRect()
+    const tabBox = tab.getBoundingClientRect()
+
+    if (tabBox.left < rowBox.left) {
+        row.scrollLeft -= rowBox.left - tabBox.left
+    } else if (tabBox.right > rowBox.right) {
+        row.scrollLeft += tabBox.right - rowBox.right
+    }
 }
 
 /**
@@ -14,10 +40,14 @@ interface UseTabParamOptions<T extends string> {
  * the history entry, and ArrowLeft, ArrowRight (wrapping), Home and End move and focus the selected tab,
  * as on the management view.
  */
-export function useTabParam<T extends string>({ tabs, parse, defaultTab, param = 'tab' }: UseTabParamOptions<T>) {
+export function useTabParam<T extends string>({
+    tabs, parse, defaultTab, param = 'tab', tabParams = NO_PARAMS, widthKey,
+}: UseTabParamOptions<T>) {
     const [searchParams, setSearchParams] = useSearchParams()
     const active = parse(searchParams.get(param))
     const refs = useRef<Partial<Record<T, HTMLButtonElement | null>>>({})
+
+    useEffect(() => revealTab(refs.current[active]), [active, widthKey])
 
     const select = useCallback((tab: T) => {
         setSearchParams(params => {
@@ -29,9 +59,11 @@ export function useTabParam<T extends string>({ tabs, parse, defaultTab, param =
                 next.set(param, tab)
             }
 
+            tabParams.forEach(name => next.delete(name))
+
             return next
         }, { replace: true })
-    }, [defaultTab, param, setSearchParams])
+    }, [defaultTab, param, setSearchParams, tabParams])
 
     const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
         const index = tabs.indexOf(active)

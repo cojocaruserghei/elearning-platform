@@ -1,4 +1,4 @@
-import { CalendarDays, Folder, HelpCircle, Video } from 'lucide-react'
+import { CalendarDays, Folder, HelpCircle, MessageCircleQuestion, Video } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -6,6 +6,7 @@ import { useSearchParams } from 'react-router-dom'
 
 import { FaqSection } from '../../../faq/components/FaqSection'
 import { MaterialsSection } from '../../../materials/components/MaterialsSection'
+import { StudentQuestionsSection } from '../../../questions/components/StudentQuestionsSection'
 import { RecordingsSection } from '../../../recordings/components/RecordingsSection'
 import {
     DEFAULT_ENROLLED_COURSE_TAB,
@@ -15,6 +16,7 @@ import {
     type EnrolledCourseTab,
 } from '../../enrolled-course'
 import { useTabParam } from '../../hooks/use-tab-param'
+import type { Course } from '../../types'
 import { SessionsOverview } from './SessionsOverview'
 
 const ICONS: Record<EnrolledCourseTab, LucideIcon> = {
@@ -22,31 +24,41 @@ const ICONS: Record<EnrolledCourseTab, LucideIcon> = {
     materials: Folder,
     recordings: Video,
     faq: HelpCircle,
+    questions: MessageCircleQuestion,
 }
+
+/** 029: the open conversation and the linked FAQ entry. */
+const TAB_PARAMS = ['question', 'item'] as const
 
 function tabCount(tab: EnrolledCourseTab, counts: CourseCounts): number | null {
     if (tab === 'materials') return counts.materials
     if (tab === 'recordings') return counts.recordings
     if (tab === 'faq') return counts.faq
+    if (tab === 'questions') return counts.questions
     return null
 }
 
 /**
- * Overview, Materials, Recordings and FAQ in one card, kept in `?tab=` (021 FR-006–FR-010, research R2,
- * R3). Only the selected panel is mounted; the queries stay cached, so switching tabs does not refetch.
+ * Overview, Materials, Recordings, FAQ and Questions (029) in one card, kept in `?tab=` (021 FR-006–FR-010,
+ * research R2, R3). Only the selected panel is mounted; the queries stay cached, so switching tabs does not
+ * refetch.
  */
-export function EnrolledCourseTabs({ courseId, counts }: { courseId: string; counts: CourseCounts }) {
-    const { t } = useTranslation()
+export function EnrolledCourseTabs({ course, counts }: { course: Course; counts: CourseCounts }) {
+    const courseId = course.id
+    const { t, i18n } = useTranslation()
     const [searchParams] = useSearchParams()
     const { active, select, onKeyDown, tabRef } = useTabParam({
         tabs: ENROLLED_COURSE_TABS,
         parse: parseEnrolledCourseTab,
         defaultTab: DEFAULT_ENROLLED_COURSE_TAB,
+        tabParams: TAB_PARAMS,
+        widthKey: [i18n.language, ...ENROLLED_COURSE_TABS.map(tab => tabCount(tab, counts))].join(),
     })
     const card = useRef<HTMLElement>(null)
 
     // A link that names a tab (a notification, the recording page) brings the card into view once.
-    const linkedTab = useRef(searchParams.has('tab'))
+    // One that names an FAQ entry too goes to the entry instead.
+    const linkedTab = useRef(searchParams.has('tab') && !searchParams.has('item'))
     useEffect(() => {
         if (linkedTab.current) {
             linkedTab.current = false
@@ -106,6 +118,7 @@ export function EnrolledCourseTabs({ courseId, counts }: { courseId: string; cou
                 {active === 'materials' && <MaterialsSection courseId={courseId} asTab />}
                 {active === 'recordings' && <RecordingsSection courseId={courseId} asTab />}
                 {active === 'faq' && <FaqSection courseId={courseId} asTab />}
+                {active === 'questions' && <StudentQuestionsSection course={course} />}
             </div>
         </section>
     )

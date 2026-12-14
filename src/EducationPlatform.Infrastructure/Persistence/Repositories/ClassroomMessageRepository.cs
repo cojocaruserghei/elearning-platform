@@ -19,6 +19,30 @@ public sealed class ClassroomMessageRepository(
             cancellationToken);
     }
 
+    public Task<ClassroomMessage?> GetByIdAsync(Guid messageId, CancellationToken cancellationToken = default) =>
+        dbContext.ClassroomMessages
+            .AsNoTracking()
+            .SingleOrDefaultAsync(message => message.Id == messageId, cancellationToken);
+
+    public async Task<int?> GetPositionAsync(
+        Guid classroomId,
+        Guid messageId,
+        CancellationToken cancellationToken = default)
+    {
+        var target = await GetByIdAsync(messageId, cancellationToken);
+        if (target is null || target.ClassroomId != classroomId)
+        {
+            return null;
+        }
+
+        return await dbContext.ClassroomMessages.CountAsync(
+            message =>
+                message.ClassroomId == classroomId &&
+                (message.SentAt < target.SentAt ||
+                    (message.SentAt == target.SentAt && message.Id.CompareTo(target.Id) < 0)),
+            cancellationToken);
+    }
+
     public async Task<IReadOnlyDictionary<Guid, SharedMaterialCard>> GetSharedMaterialCardsAsync(
         IReadOnlyCollection<Guid> materialIds,
         CancellationToken cancellationToken = default)

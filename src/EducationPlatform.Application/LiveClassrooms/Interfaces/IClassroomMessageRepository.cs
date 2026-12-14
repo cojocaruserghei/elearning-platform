@@ -21,6 +21,18 @@ public interface IClassroomMessageRepository
         int pageSize,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Not tracked. One message of any classroom (029).</summary>
+    Task<ClassroomMessage?> GetByIdAsync(Guid messageId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// How many messages of the classroom come before this one in the order of <see cref="GetPageAsync"/>, or
+    /// null when it isn't in the classroom (029 research R8).
+    /// </summary>
+    Task<int?> GetPositionAsync(
+        Guid classroomId,
+        Guid messageId,
+        CancellationToken cancellationToken = default);
+
     /// <summary>The cards of the given materials that still exist, by material ID (017).</summary>
     Task<IReadOnlyDictionary<Guid, SharedMaterialCard>> GetSharedMaterialCardsAsync(
         IReadOnlyCollection<Guid> materialIds,

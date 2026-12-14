@@ -13,6 +13,8 @@ interface RecordingPlayerProps {
     refreshPlayback: () => Promise<RecordingPlayback>
     onTimeUpdate: (seconds: number) => void
     label: string
+    /** Where the video starts, in seconds (029). */
+    startAt?: number
 }
 
 /**
@@ -20,7 +22,7 @@ interface RecordingPlayerProps {
  * expired link (401 or 403) is refreshed once and playback resumes where it was, playing again if it was
  * playing; a second failure in a row stops. No download controls, picture-in-picture or context menu.
  */
-export function RecordingPlayer({ playback, refreshPlayback, onTimeUpdate, label }: RecordingPlayerProps) {
+export function RecordingPlayer({ playback, refreshPlayback, onTimeUpdate, label, startAt = 0 }: RecordingPlayerProps) {
     const { t } = useTranslation()
     const videoRef = useRef<HTMLVideoElement>(null)
     const refreshRef = useRef(refreshPlayback)
@@ -55,7 +57,8 @@ export function RecordingPlayer({ playback, refreshPlayback, onTimeUpdate, label
 
             refreshing = true
             // Read both before the new source resets the element: it would come back paused at 0.
-            const position = video.currentTime
+            // Before the video has loaded, where it was to start.
+            const position = video.readyState === 0 ? video.currentTime || startAt : video.currentTime
             const resume = !video.paused
             try {
                 const next = await refreshRef.current()
@@ -113,7 +116,7 @@ export function RecordingPlayer({ playback, refreshPlayback, onTimeUpdate, label
         video.addEventListener('error', onNativeError)
         video.addEventListener('canplay', onNativeLoaded)
 
-        load(initialUrl, 0, false)
+        load(initialUrl, startAt, false)
 
         return () => {
             disposed = true
@@ -121,7 +124,7 @@ export function RecordingPlayer({ playback, refreshPlayback, onTimeUpdate, label
             video.removeEventListener('canplay', onNativeLoaded)
             hls?.destroy()
         }
-    }, [initialUrl])
+    }, [initialUrl, startAt])
 
     if (problem) {
         return (

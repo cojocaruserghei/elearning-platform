@@ -138,7 +138,8 @@
         "invitations": "Invitații",
         "materials": "Materiale",
         "faq": "Întrebări frecvente",
-        "recordings": "Înregistrări"
+        "recordings": "Înregistrări",
+        "questions": "Întrebările studenților"
       },
       "readOnly": "Acest curs este arhivat și nu poate fi modificat.",
       "saved": "Modificările au fost salvate",
@@ -207,7 +208,8 @@
         "overview": "Prezentare",
         "materials": "Materiale",
         "recordings": "Înregistrări",
-        "faq": "Întrebări frecvente"
+        "faq": "Întrebări frecvente",
+        "questions": "Întrebările mele"
       },
       "counts": {
         "sessions_one": "{{count}} sesiune",
@@ -927,6 +929,110 @@
       "orderMismatch": "Lista s-a schimbat între timp. A fost reîncărcată; încearcă din nou."
     }
   },
+  "questions": {
+    "heading": "Întrebări",
+    "back": "Toate întrebările",
+    "aStudent": "Un student",
+    "teacher": "Profesor",
+    "noLongerEnrolled": "Nu mai este înscris",
+    "waitingLabel": "în așteptare",
+    "loadError": "Nu am putut încărca întrebările.",
+    "sending": "Se trimite…",
+    "status": {
+      "waiting": "Așteaptă răspuns",
+      "answered": "Cu răspuns",
+      "resolved": "Rezolvată"
+    },
+    "empty": {
+      "student": "Nu ai pus încă nicio întrebare la acest curs",
+      "teacher": "Încă nu există întrebări",
+      "waiting": "Nicio întrebare nu așteaptă răspuns",
+      "answered": "Nicio întrebare cu răspuns",
+      "resolved": "Nicio întrebare rezolvată"
+    },
+    "ask": {
+      "open": "Pune o întrebare",
+      "label": "Întrebarea ta",
+      "send": "Trimite întrebarea",
+      "privacy": "Doar tu și profesorul acestui curs puteți citi asta. Dacă cursul primește un profesor nou, o poate citi și el. Ceilalți studenți și administratorii nu o pot citi."
+    },
+    "askingOff": {
+      "notPublished": "Acest curs nu este publicat, așa că nu poți pune întrebări noi acum.",
+      "archived": "Acest curs este arhivat, așa că nu poți pune întrebări noi."
+    },
+    "reply": {
+      "label": "Răspunsul tău",
+      "send": "Trimite răspunsul"
+    },
+    "writingOff": {
+      "notPublished": "Acest curs nu este publicat, așa că nu poți scrie acum.",
+      "archived": "Acest curs este arhivat, așa că aici nu se mai poate scrie.",
+      "studentLeft": "Studentul nu mai este înscris la acest curs, așa că nu poți răspunde."
+    },
+    "conversation": {
+      "heading": "Întrebare",
+      "messages": "Mesaje",
+      "showEarlier": "Arată mesajele anterioare",
+      "loadError": "Nu am putut încărca mesajele.",
+      "newMessage": "Mesaj nou de la {{name}}: {{text}}"
+    },
+    "errors": {
+      "gone": "Această întrebare nu mai este disponibilă.",
+      "notEnrolled": "Nu mai ești înscris la acest curs.",
+      "notPublished": "Acest curs nu este publicat, așa că nu poți scrie acum.",
+      "archived": "Acest curs este arhivat, așa că întrebările pot fi doar citite.",
+      "tooManyWaiting": "Ai deja 20 de întrebări care așteaptă răspuns la acest curs. Așteaptă un răspuns înainte de a pune alta.",
+      "studentLeft": "Studentul nu mai este înscris la acest curs, așa că modificarea nu a fost salvată.",
+      "tooManyInRow": "Ai trimis 20 de mesaje la rând. Așteaptă un răspuns înainte de a scrie din nou.",
+      "newMessage": "Există un mesaj nou. Citește-l, apoi marchează întrebarea ca rezolvată dacă nu mai e nevoie de nimic.",
+      "invalidSource": "Acest element nu mai poate fi folosit. Alege altceva sau „Nimic anume”.",
+      "sourceTimeTooLong": "Acest moment este după sfârșitul înregistrării."
+    },
+    "filter": {
+      "label": "Arată întrebările",
+      "all": "Toate",
+      "waiting": "Așteaptă răspuns",
+      "answered": "Cu răspuns",
+      "resolved": "Rezolvate"
+    },
+    "followUp": {
+      "label": "Mesajul tău",
+      "send": "Trimite mesajul"
+    },
+    "resolve": {
+      "action": "Marchează ca rezolvată",
+      "done": "Întrebarea a fost marcată ca rezolvată",
+      "reopens": "Un mesaj nou redeschide această întrebare."
+    },
+    "source": {
+      "kindLabel": "La ce se referă? (opțional)",
+      "none": "Nimic anume",
+      "notAvailable": "{{kind}} (nu există)",
+      "choose": "Alege…",
+      "kinds": {
+        "Recording": "Înregistrare",
+        "Document": "Document",
+        "Faq": "Intrare FAQ",
+        "ChatMessage": "Mesaj din chat"
+      },
+      "session": "Sesiune",
+      "message": "Mesaj",
+      "chosen": "Ales: {{message}}",
+      "time": "Momentul (opțional)",
+      "timeHint": "De exemplu 12:40 sau 1:02:30. Înregistrarea durează {{duration}}.",
+      "timeFormat": "Scrie momentul ca 12:40 sau 1:02:30.",
+      "missingItem": "Alege un element sau alege „Nimic anume”.",
+      "loadError": "Nu am putut încărca lista.",
+      "gone": "Nu mai este disponibil",
+      "about": {
+        "Recording": "Înregistrare: {{title}}",
+        "RecordingAt": "Înregistrare: {{title}}, {{time}}",
+        "Document": "Document: {{title}}",
+        "Faq": "FAQ: {{title}}",
+        "ChatMessage": "Chat din {{title}}, {{sender}}: {{excerpt}}"
+      }
+    }
+  },
   "recordings": {
     "heading": "Înregistrări",
     "empty": "Încă nu există înregistrări.",
@@ -1199,7 +1305,8 @@
       "title": "Chat: {{session}}",
       "pages": "Paginile chatului",
       "earlier": "Mai vechi",
-      "later": "Mai noi"
+      "later": "Mai noi",
+      "linked": "Mesajul din link"
     },
     "attachment": {
       "checking": "Se verifică…",

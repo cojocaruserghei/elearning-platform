@@ -38,16 +38,23 @@ public sealed class GetClassroomChatHistoryQueryHandler(
             return GetClassroomChatHistoryResult.Failure(GetClassroomChatHistoryError.Forbidden);
         }
 
+        var pageNumber = request.PageNumber;
+        if (request.MessageId is { } messageId &&
+            await messageRepository.GetPositionAsync(access.Classroom.Id, messageId, cancellationToken) is { } position)
+        {
+            pageNumber = (position / request.PageSize) + 1;
+        }
+
         var (messages, totalCount) = await messageRepository.GetPageAsync(
             access.Classroom.Id,
-            request.PageNumber,
+            pageNumber,
             request.PageSize,
             cancellationToken);
 
         return GetClassroomChatHistoryResult.Success(
             await ClassroomChatMessage.FromAsync(messages, messageRepository, cancellationToken),
             totalCount,
-            request.PageNumber,
+            pageNumber,
             request.PageSize);
     }
 }

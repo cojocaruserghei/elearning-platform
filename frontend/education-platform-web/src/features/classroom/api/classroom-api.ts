@@ -16,8 +16,17 @@ export const classroomApi = {
         return apiClient.get<ClassroomDetails>(`/api/classrooms/${classroomId}`)
     },
 
-    getClassroomMessages(classroomId: string, pageNumber: number, pageSize: number): Promise<ClassroomChatPage> {
+    /** With `messageId`, the page that has that message, if it is in this chat (029). */
+    getClassroomMessages(
+        classroomId: string,
+        pageNumber: number,
+        pageSize: number,
+        messageId: string | null = null,
+    ): Promise<ClassroomChatPage> {
         const searchParams = new URLSearchParams({ pageNumber: String(pageNumber), pageSize: String(pageSize) })
+        if (messageId) {
+            searchParams.set('messageId', messageId)
+        }
 
         return apiClient.get<ClassroomChatPage>(`/api/classrooms/${classroomId}/messages?${searchParams.toString()}`)
     },

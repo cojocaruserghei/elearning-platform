@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import '../../../i18n'
@@ -18,14 +19,16 @@ function item(id: string, question: string, sortOrder: number): FaqItem {
 
 const three = [item('a', 'First?', 0), item('b', 'Second?', 1), item('c', 'Third?', 2)]
 
-function renderTab(items: FaqItem[], status: 'Draft' | 'Published' | 'Archived' = 'Published') {
+function renderTab(items: FaqItem[], status: 'Draft' | 'Published' | 'Archived' = 'Published', search = '') {
     vi.spyOn(faqApi, 'getFaq').mockResolvedValue({ items })
     const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
 
     return render(
         <QueryClientProvider client={client}>
             <ToastProvider>
-                <FaqTab courseId="c1" courseStatus={status} />
+                <MemoryRouter initialEntries={[`/courses/c1${search}`]}>
+                    <FaqTab courseId="c1" courseStatus={status} />
+                </MemoryRouter>
             </ToastProvider>
         </QueryClientProvider>,
     )
@@ -39,6 +42,12 @@ describe('FaqTab', () => {
     beforeEach(async () => {
         vi.restoreAllMocks()
         await i18n.changeLanguage('en')
+    })
+
+    it('focuses the entry that a link names (029)', async () => {
+        renderTab(three, 'Published', '?tab=faq&item=b')
+
+        expect((await screen.findByText('Second?')).closest('li')).toHaveFocus()
     })
 
     it('hides Move up on the first entry and Move down on the last', async () => {

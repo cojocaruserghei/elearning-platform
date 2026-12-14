@@ -18,7 +18,11 @@ public sealed class GetClassroomChatHistoryEndpoint(ISender sender)
     public override async Task HandleAsync(GetClassroomChatHistoryRequest request, CancellationToken ct)
     {
         var result = await sender.Send(
-            new GetClassroomChatHistoryQuery(request.ClassroomId, request.PageNumber, request.PageSize),
+            new GetClassroomChatHistoryQuery(
+                request.ClassroomId,
+                request.PageNumber,
+                request.PageSize,
+                request.MessageId),
             ct);
 
         if (!result.Succeeded)

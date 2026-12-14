@@ -108,12 +108,20 @@ public sealed class ClassroomEndpointTests
     {
         var message = new ClassroomChatMessage(Guid.NewGuid(), Guid.NewGuid(), "Sam", "Hi", Now);
         sender
-            .Setup(s => s.Send(new GetClassroomChatHistoryQuery(classroomId, 2, 10), It.IsAny<CancellationToken>()))
+            .Setup(s => s.Send(
+                new GetClassroomChatHistoryQuery(classroomId, 2, 10, message.Id),
+                It.IsAny<CancellationToken>()))
             .ReturnsAsync(GetClassroomChatHistoryResult.Success([message], 11, 2, 10));
         var endpoint = CreateEndpoint<GetClassroomChatHistoryEndpoint>();
 
         await endpoint.HandleAsync(
-            new GetClassroomChatHistoryRequest { ClassroomId = classroomId, PageNumber = 2, PageSize = 10 },
+            new GetClassroomChatHistoryRequest
+            {
+                ClassroomId = classroomId,
+                PageNumber = 2,
+                PageSize = 10,
+                MessageId = message.Id
+            },
             CancellationToken.None);
 
         Assert.Equal(StatusCodes.Status200OK, endpoint.HttpContext.Response.StatusCode);

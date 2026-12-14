@@ -13,6 +13,8 @@ import type { Enrollment, EnrollmentStatus } from '../../../enrollments/types'
 import { faqApi } from '../../../faq/api/faq-api'
 import { materialsApi } from '../../../materials/api/materials-api'
 import type { Material } from '../../../materials/types'
+import { questionsApi } from '../../../questions/api/questions-api'
+import { conversation, message, question, questionsPage } from '../../../questions/components/question-test-utils'
 import { recordingsApi } from '../../../recordings/api/recordings-api'
 import type { RecordingListItem, RecordingStatus } from '../../../recordings/types'
 import type { Course } from '../../types'
@@ -84,6 +86,7 @@ export interface Data {
     materials?: Material[] | 'error'
     recordings?: RecordingListItem[] | 'error'
     faq?: number | 'error'
+    questions?: number | 'error'
 }
 
 const never = () => new Promise<never>(() => {})
@@ -113,6 +116,14 @@ export function stubApis(data: Data = {}) {
 
     vi.spyOn(recordingsApi, 'getCourseRecordings').mockImplementation(() =>
         data.recordings === 'error' ? fail() : Promise.resolve({ recordings: data.recordings ?? [] }))
+
+    const questionCount = data.questions === 'error' ? 0 : data.questions ?? 0
+    vi.spyOn(questionsApi, 'getQuestions').mockImplementation(() =>
+        data.questions === 'error'
+            ? fail()
+            : Promise.resolve(questionsPage(Array.from({ length: questionCount }, (_, index) =>
+                question({ id: `q${index}`, text: `Asked ${index + 1}` })))))
+    vi.spyOn(questionsApi, 'getMessages').mockImplementation(() => Promise.resolve(conversation([message('m1')])))
 
     const faqCount = data.faq === 'error' ? 0 : data.faq ?? 0
     vi.spyOn(faqApi, 'getFaq').mockImplementation(() =>

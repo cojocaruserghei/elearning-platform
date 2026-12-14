@@ -1,14 +1,16 @@
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router-dom'
 
 import { useFaq } from '../hooks/use-faq'
 import { FaqAccordion } from './FaqAccordion'
 
 /**
  * The student's FAQ section (012 US4). In a tab (021) the heading is for screen readers only and the `#faq`
- * scroll target is dropped.
+ * scroll target is dropped. `?item=` opens that entry (029).
  */
 export function FaqSection({ courseId, asTab = false }: { courseId: string; asTab?: boolean }) {
     const { t } = useTranslation()
+    const [searchParams] = useSearchParams()
     const { data, isLoading, isError, refetch } = useFaq(courseId)
 
     return (
@@ -34,7 +36,7 @@ export function FaqSection({ courseId, asTab = false }: { courseId: string; asTa
 
             {data && (data.items.length === 0
                 ? <p className="text-sm text-slate-500">{t('faq.empty')}</p>
-                : <FaqAccordion items={data.items} />)}
+                : <FaqAccordion items={data.items} linkedId={searchParams.get('item')} />)}
         </section>
     )
 }

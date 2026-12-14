@@ -26,6 +26,11 @@ export function formatTimeOfDay(iso: string, language: string): string {
     }).format(new Date(iso))
 }
 
+/** Formats a date with the time of day, for messages. */
+export function formatDateTime(iso: string, language: string): string {
+    return new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso))
+}
+
 /** Formats a date without the time, for enrollment dates. */
 export function formatDate(iso: string, language: string): string {
     return new Intl.DateTimeFormat(language, { dateStyle: 'medium' }).format(new Date(iso))

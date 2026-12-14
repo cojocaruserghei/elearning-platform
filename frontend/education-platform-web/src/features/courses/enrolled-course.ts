@@ -3,7 +3,7 @@ import type { Material } from '../materials/types'
 import type { RecordingListItem } from '../recordings/types'
 
 /** The tabs of the enrolled Student's course view (021 data-model.md "EnrolledCourseTab"). */
-export const ENROLLED_COURSE_TABS = ['overview', 'materials', 'recordings', 'faq'] as const
+export const ENROLLED_COURSE_TABS = ['overview', 'materials', 'recordings', 'faq', 'questions'] as const
 
 export type EnrolledCourseTab = (typeof ENROLLED_COURSE_TABS)[number]
 
@@ -14,7 +14,7 @@ export const DEFAULT_ENROLLED_COURSE_TAB: EnrolledCourseTab = 'overview'
  * Overview too (021 research R3).
  */
 export function parseEnrolledCourseTab(value: string | null): EnrolledCourseTab {
-    return value === 'materials' || value === 'recordings' || value === 'faq' ? value : 'overview'
+    return ENROLLED_COURSE_TABS.find(tab => tab === value) ?? DEFAULT_ENROLLED_COURSE_TAB
 }
 
 const byStart = (a: CourseSession, b: CourseSession) => Date.parse(a.startsAt) - Date.parse(b.startsAt)
@@ -40,6 +40,8 @@ export interface CourseCounts {
     readyRecordings: number | null
     recordings: number | null
     faq: number | null
+    /** The student's own questions (029). */
+    questions: number | null
 }
 
 export interface CourseCountSources {
@@ -47,15 +49,18 @@ export interface CourseCountSources {
     materials?: readonly Material[]
     recordings?: readonly RecordingListItem[]
     faq?: readonly unknown[]
+    /** Read in pages, so only their total is known. */
+    questions?: number
 }
 
-export function courseCounts({ sessions, materials, recordings, faq }: CourseCountSources): CourseCounts {
+export function courseCounts({ sessions, materials, recordings, faq, questions }: CourseCountSources): CourseCounts {
     return {
         sessions: sessions ? sessions.length : null,
         materials: materials ? materials.length : null,
         readyRecordings: recordings ? recordings.filter(recording => recording.status === 'Ready').length : null,
         recordings: recordings ? recordings.length : null,
         faq: faq ? faq.length : null,
+        questions: questions ?? null,
     }
 }
 

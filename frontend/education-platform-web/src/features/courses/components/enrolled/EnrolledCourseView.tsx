@@ -4,6 +4,7 @@ import { MarkdownContent } from '../../../../components/ui/MarkdownContent'
 import { useCourseSessions } from '../../../course-sessions/hooks/use-course-sessions'
 import { useFaq } from '../../../faq/hooks/use-faq'
 import { useMaterials } from '../../../materials/hooks/use-materials'
+import { useQuestions } from '../../../questions/hooks/use-questions'
 import { useCourseRecordings } from '../../../recordings/hooks/use-recordings'
 import { courseCounts } from '../../enrolled-course'
 import type { Course } from '../../types'
@@ -24,12 +25,14 @@ export function EnrolledCourseView({ course }: { course: Course }) {
     const materials = useMaterials(course.id)
     const recordings = useCourseRecordings(course.id)
     const faq = useFaq(course.id)
+    const questions = useQuestions(course.id)
 
     const counts = courseCounts({
         sessions: sessions.isError ? undefined : sessions.data,
         materials: materials.isError ? undefined : materials.data?.materials,
         recordings: recordings.isError ? undefined : recordings.data?.recordings,
         faq: faq.isError ? undefined : faq.data?.items,
+        questions: questions.isError ? undefined : questions.data?.totalCount,
     })
 
     return (
@@ -45,7 +48,7 @@ export function EnrolledCourseView({ course }: { course: Course }) {
                             : <p className="text-sm text-slate-500">{t('courses.noDescription')}</p>}
                     </section>
 
-                    <EnrolledCourseTabs courseId={course.id} counts={counts} />
+                    <EnrolledCourseTabs course={course} counts={counts} />
                 </div>
 
                 <aside className="space-y-6 lg:sticky lg:top-6 lg:col-span-4">

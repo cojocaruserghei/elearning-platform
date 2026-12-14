@@ -1,11 +1,13 @@
 import { ChevronDown, ChevronUp, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router-dom'
 
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog'
 import { MarkdownContent } from '../../../components/ui/MarkdownContent'
 import { useToast } from '../../../components/ui/Toast'
 import { getContentProblemKey } from '../../../lib/problem-messages'
+import { showLinked } from '../../../lib/show-linked'
 import type { CourseStatus } from '../../courses/types'
 import { useFaq } from '../hooks/use-faq'
 import { useAddFaqItem, useDeleteFaqItem, useReorderFaq, useUpdateFaqItem } from '../hooks/use-faq-mutations'
@@ -19,10 +21,15 @@ interface FaqTabProps {
 
 type Editing = { mode: 'add' } | { mode: 'edit'; item: FaqItem } | null
 
-/** The owner's and Admin's FAQ tab (012 US4; contracts/course-content-ui.md, FAQ staff). */
+/**
+ * The owner's and Admin's FAQ tab (012 US4; contracts/course-content-ui.md, FAQ staff). `?item=` scrolls to
+ * that entry and marks it (029).
+ */
 export function FaqTab({ courseId, courseStatus }: FaqTabProps) {
     const { t } = useTranslation()
     const { showToast } = useToast()
+    const [searchParams] = useSearchParams()
+    const linkedId = searchParams.get('item')
     const { data, isLoading, isError, refetch } = useFaq(courseId)
     const add = useAddFaqItem(courseId)
     const update = useUpdateFaqItem(courseId)
@@ -134,7 +141,12 @@ export function FaqTab({ courseId, courseStatus }: FaqTabProps) {
                 : (
                     <ol className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
                         {items.map((item, index) => (
-                            <li key={item.id} className="p-4">
+                            <li
+                                key={item.id}
+                                ref={item.id === linkedId ? showLinked : undefined}
+                                tabIndex={item.id === linkedId ? -1 : undefined}
+                                className={`p-4 ${item.id === linkedId ? 'bg-amber-50' : ''}`}
+                            >
                                 {editing?.mode === 'edit' && editing.item.id === item.id
                                     ? (
                                         <FaqItemForm

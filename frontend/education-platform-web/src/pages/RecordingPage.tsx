@@ -1,9 +1,10 @@
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 
 import { ApiError } from '../lib/api-client'
 import { formatSessionTime } from '../lib/date-time'
+import { parseStartTime } from '../features/questions/recording-time'
 import { recordingsApi } from '../features/recordings/api/recordings-api'
 import { RecordingPlayer } from '../features/recordings/components/RecordingPlayer'
 import { RecordingStatusBadge } from '../features/recordings/components/RecordingStatusBadge'
@@ -11,10 +12,11 @@ import { ReplayChat } from '../features/recordings/components/ReplayChat'
 import { useRecording, useRecordingChat, useRecordingPlayback } from '../features/recordings/hooks/use-recordings'
 import { formatDuration } from '../features/recordings/replay'
 
-/** `/recordings/:recordingId` (spec 013 US2, contracts/recordings-ui.md "Player page"). */
+/** `/recordings/:recordingId` (spec 013 US2, contracts/recordings-ui.md "Player page"); `?t=` starts there (029). */
 export default function RecordingPage() {
     const { t, i18n } = useTranslation()
     const { recordingId = '' } = useParams()
+    const [searchParams] = useSearchParams()
     const recording = useRecording(recordingId)
     const ready = recording.data?.status === 'Ready'
     const playback = useRecordingPlayback(recordingId, ready)
@@ -66,6 +68,7 @@ export default function RecordingPage() {
                                 refreshPlayback={refreshPlayback}
                                 onTimeUpdate={setCurrentTime}
                                 label={t('recordings.player.videoLabel', { session: item.sessionTitle })}
+                                startAt={parseStartTime(searchParams.get('t'), item.durationSeconds)}
                             />
                         )}
                         {playback.isLoading && <div className="aspect-video animate-pulse rounded-xl bg-slate-200" aria-busy="true" />}

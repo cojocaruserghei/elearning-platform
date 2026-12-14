@@ -43,6 +43,7 @@ describe('parseEnrolledCourseTab', () => {
         ['materials', 'materials'],
         ['recordings', 'recordings'],
         ['faq', 'faq'],
+        ['questions', 'questions'],
         ['overview', 'overview'],
         ['sessions', 'overview'],
         ['bogus', 'overview'],
@@ -95,13 +96,16 @@ describe('courseCounts', () => {
                 recording('r2', 'Processing', '2026-12-02T08:00:00Z'),
             ],
             faq: [{}, {}, {}],
+            questions: 0,
         })
 
-        expect(counts).toEqual({ sessions: 2, materials: 1, readyRecordings: 1, recordings: 2, faq: 3 })
+        expect(counts).toEqual({ sessions: 2, materials: 1, readyRecordings: 1, recordings: 2, faq: 3, questions: 0 })
     })
 
     it('is null for a part that has not loaded', () => {
-        expect(courseCounts({})).toEqual({ sessions: null, materials: null, readyRecordings: null, recordings: null, faq: null })
+        expect(courseCounts({})).toEqual({
+            sessions: null, materials: null, readyRecordings: null, recordings: null, faq: null, questions: null,
+        })
     })
 })
 

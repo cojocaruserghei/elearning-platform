@@ -45,6 +45,18 @@ describe('EnrolledCourseView', () => {
         expect(counts).not.toHaveTextContent('recording')
     })
 
+    it("shows the total of the student's questions on their tab, or no number after an error", async () => {
+        stubApis({ questions: 2 })
+        const { unmount } = renderAt(<EnrolledCourseView course={course()} />)
+        await waitFor(() => expect(screen.getByRole('tab', { name: /Questions/ })).toHaveTextContent('Questions2'))
+        unmount()
+
+        stubApis({ questions: 'error', faq: 1 })
+        renderAt(<EnrolledCourseView course={course()} />)
+        await waitFor(() => expect(screen.getByRole('tab', { name: /FAQ/ })).toHaveTextContent('FAQ1'))
+        expect(screen.getByRole('tab', { name: /Questions/ }).textContent).toBe('Questions')
+    })
+
     it('shows the description, or says there is none', async () => {
         stubApis()
 

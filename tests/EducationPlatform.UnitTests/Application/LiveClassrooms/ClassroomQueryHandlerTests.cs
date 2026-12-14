@@ -135,6 +135,58 @@ public sealed class ClassroomQueryHandlerTests
         Assert.Equal(2, result.TotalPages);
     }
 
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(9, 1)]
+    [InlineData(10, 2)]
+    [InlineData(25, 3)]
+    public async Task GetClassroomChatHistory_WithAMessage_ReturnsThePageThatContainsIt(int position, int expectedPage)
+    {
+        // 029 contracts/questions-api.md section 9.
+        var message = ClassroomMessage.Create(fixture.Classroom.Id, fixture.StudentId, "Sam", "Hi", ClassroomAccessFixture.Now);
+        messages
+            .Setup(r => r.GetPositionAsync(fixture.Classroom.Id, message.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(position);
+        messages
+            .Setup(r => r.GetPageAsync(fixture.Classroom.Id, expectedPage, 10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(([message], 30));
+
+        var result = await HistoryHandler().Handle(
+            new GetClassroomChatHistoryQuery(fixture.Classroom.Id, 7, 10, message.Id),
+            CancellationToken.None);
+
+        Assert.Equal(expectedPage, result.PageNumber);
+        Assert.Equal(message.Id, Assert.Single(result.Items!).Id);
+    }
+
+    [Fact]
+    public async Task GetClassroomChatHistory_WithAnUnknownMessage_ReturnsTheRequestedPage()
+    {
+        messages
+            .Setup(r => r.GetPageAsync(fixture.Classroom.Id, 2, 10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(([], 11));
+
+        var result = await HistoryHandler().Handle(
+            new GetClassroomChatHistoryQuery(fixture.Classroom.Id, 2, 10, Guid.NewGuid()),
+            CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(2, result.PageNumber);
+    }
+
+    [Fact]
+    public async Task GetClassroomChatHistory_WithAMessage_ChecksAccessFirst()
+    {
+        fixture.Refuse(ClassroomAccessError.Forbidden);
+
+        var result = await HistoryHandler().Handle(
+            new GetClassroomChatHistoryQuery(fixture.Classroom.Id, MessageId: Guid.NewGuid()),
+            CancellationToken.None);
+
+        Assert.Equal(GetClassroomChatHistoryError.Forbidden, result.Error);
+        messages.VerifyNoOtherCalls();
+    }
+
     [Fact]
     public async Task GetClassroomChatHistory_RemovedStudent_IsForbidden()
     {

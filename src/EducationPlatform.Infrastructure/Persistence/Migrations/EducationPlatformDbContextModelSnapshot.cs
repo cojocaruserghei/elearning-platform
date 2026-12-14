@@ -16,13 +16,13 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209033608_AddCourseTeacherChanges";
+    public override string LastMigrationId => "20261213212343_AddCourseQuestions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
-            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "unaccent");
@@ -285,6 +285,90 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("CK_CourseMaterials_SizeBytes", "\"SizeBytes\" > 0");
                     });
+            });
+
+        modelBuilder.Entity("EducationPlatform.Domain.Entities.CourseQuestion", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("CourseId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<bool>("HasReply")
+                    .HasColumnType("boolean");
+
+                b.Property<DateTimeOffset>("LastMessageAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("LastMessageId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("MessageCount")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Status")
+                    .HasColumnType("integer");
+
+                b.Property<Guid>("StudentId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("StudentMessagesInRow")
+                    .HasColumnType("integer");
+
+                b.Property<DateTimeOffset?>("WaitingSince")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("Id");
+
+                b.HasIndex("StudentId");
+
+                b.HasIndex("CourseId", "Status", "WaitingSince");
+
+                b.HasIndex("CourseId", "StudentId", "LastMessageAt");
+
+                b.ToTable("CourseQuestions", t =>
+                    {
+                        t.HasCheckConstraint("CK_CourseQuestions_Status", "\"Status\" IN (1, 2, 3)");
+
+                        t.HasCheckConstraint("CK_CourseQuestions_WaitingSince", "(\"Status\" = 1) = (\"WaitingSince\" IS NOT NULL)");
+                    });
+            });
+
+        modelBuilder.Entity("EducationPlatform.Domain.Entities.CourseQuestionMessage", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("AuthorId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset?>("EditedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<bool>("IsReply")
+                    .HasColumnType("boolean");
+
+                b.Property<Guid>("QuestionId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("SentAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Text")
+                    .IsRequired()
+                    .HasColumnType("varchar(4000)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AuthorId");
+
+                b.HasIndex("QuestionId", "SentAt", "Id");
+
+                b.ToTable("CourseQuestionMessages");
             });
 
         modelBuilder.Entity("EducationPlatform.Domain.Entities.CourseSession", b =>
@@ -959,6 +1043,80 @@ partial class EducationPlatformDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("UploadedById")
                     .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("EducationPlatform.Domain.Entities.CourseQuestion", b =>
+            {
+                b.HasOne("EducationPlatform.Domain.Entities.Course", null)
+                    .WithMany()
+                    .HasForeignKey("CourseId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("EducationPlatform.Infrastructure.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("StudentId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.OwnsOne("EducationPlatform.Domain.Entities.QuestionSource", "Source", b1 =>
+                    {
+                        b1.Property<Guid>("CourseQuestionId")
+                            .HasColumnType("uuid");
+
+                        b1.Property<Guid?>("ClassroomId")
+                            .HasColumnType("uuid")
+                            .HasColumnName("SourceClassroomId");
+
+                        b1.Property<string>("Excerpt")
+                            .HasColumnType("varchar(100)")
+                            .HasColumnName("SourceExcerpt");
+
+                        b1.Property<Guid>("ItemId")
+                            .HasColumnType("uuid")
+                            .HasColumnName("SourceItemId");
+
+                        b1.Property<int>("Kind")
+                            .HasColumnType("integer")
+                            .HasColumnName("SourceKind");
+
+                        b1.Property<string>("SenderName")
+                            .HasColumnType("varchar(256)")
+                            .HasColumnName("SourceSenderName");
+
+                        b1.Property<int?>("TimeSeconds")
+                            .HasColumnType("integer")
+                            .HasColumnName("SourceTimeSeconds");
+
+                        b1.Property<string>("Title")
+                            .IsRequired()
+                            .HasColumnType("varchar(300)")
+                            .HasColumnName("SourceTitle");
+
+                        b1.HasKey("CourseQuestionId");
+
+                        b1.ToTable("CourseQuestions");
+
+                        b1.WithOwner()
+                            .HasForeignKey("CourseQuestionId");
+                    });
+
+                b.Navigation("Source");
+            });
+
+        modelBuilder.Entity("EducationPlatform.Domain.Entities.CourseQuestionMessage", b =>
+            {
+                b.HasOne("EducationPlatform.Infrastructure.Identity.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("AuthorId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("EducationPlatform.Domain.Entities.CourseQuestion", null)
+                    .WithMany()
+                    .HasForeignKey("QuestionId")
+                    .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 

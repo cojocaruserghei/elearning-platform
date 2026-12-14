@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 
 import { PageContainer } from '../components/ui/PageContainer'
@@ -15,18 +15,25 @@ const SESSION_CHAT_PAGE_SIZE = 50
  * The read-only chat of a finished session (017 FR-011a, research R7; contracts/classroom-ui.md "Session
  * chat page"): titles, date, and the messages oldest first, a page at a time. Access is checked by the
  * history call, so it works the same for the teacher, Admins and the course's Active students.
+ * `?message=` opens the page with that message and marks it (029).
  */
-function SessionChat({ classroomId }: { classroomId: string }) {
+function SessionChat({ classroomId, messageId }: { classroomId: string; messageId: string | null }) {
     const { t, i18n } = useTranslation()
-    const [pageNumber, setPageNumber] = useState(1)
+    // Null until a page is chosen here: the one with the linked message, which the API finds, or the first.
+    const [chosenPage, setChosenPage] = useState<number | null>(null)
     const details = useQuery({
         queryKey: classroomQueryKeys.detail(classroomId),
         queryFn: () => classroomApi.getClassroom(classroomId),
         retry: false,
     })
     const messages = useQuery({
-        queryKey: [...classroomQueryKeys.detail(classroomId), 'messages', pageNumber],
-        queryFn: () => classroomApi.getClassroomMessages(classroomId, pageNumber, SESSION_CHAT_PAGE_SIZE),
+        queryKey: [...classroomQueryKeys.detail(classroomId), 'messages', chosenPage ?? { messageId }],
+        queryFn: () => classroomApi.getClassroomMessages(
+            classroomId,
+            chosenPage ?? 1,
+            SESSION_CHAT_PAGE_SIZE,
+            chosenPage === null ? messageId : null,
+        ),
         retry: false,
         placeholderData: previous => previous,
     })
@@ -53,6 +60,7 @@ function SessionChat({ classroomId }: { classroomId: string }) {
 
     const classroom = details.data
     const page = messages.data
+    const pageNumber = chosenPage ?? page.pageNumber
     const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'full' }).format(new Date(classroom.startsAt))
     const totalPages = Math.max(1, page.totalPages)
 
@@ -77,7 +85,13 @@ function SessionChat({ classroomId }: { classroomId: string }) {
                     : (
                         <ul className="space-y-3">
                             {page.items.map(message => (
-                                <ChatMessageItem key={message.id} courseId={classroom.courseId} message={message} withDate />
+                                <ChatMessageItem
+                                    key={message.id}
+                                    courseId={classroom.courseId}
+                                    message={message}
+                                    withDate
+                                    linked={message.id !== messageId ? undefined : chosenPage === null ? 'shown' : 'marked'}
+                                />
                             ))}
                         </ul>
                     )}
@@ -87,7 +101,7 @@ function SessionChat({ classroomId }: { classroomId: string }) {
                         <button
                             type="button"
                             disabled={pageNumber <= 1}
-                            onClick={() => setPageNumber(pageNumber - 1)}
+                            onClick={() => setChosenPage(pageNumber - 1)}
                             className="rounded-lg border border-slate-300 px-3 py-1.5 disabled:opacity-40"
                         >
                             {t('classroom.chatPage.earlier')}
@@ -96,7 +110,7 @@ function SessionChat({ classroomId }: { classroomId: string }) {
                         <button
                             type="button"
                             disabled={pageNumber >= totalPages}
-                            onClick={() => setPageNumber(pageNumber + 1)}
+                            onClick={() => setChosenPage(pageNumber + 1)}
                             className="rounded-lg border border-slate-300 px-3 py-1.5 disabled:opacity-40"
                         >
                             {t('classroom.chatPage.later')}
@@ -110,10 +124,12 @@ function SessionChat({ classroomId }: { classroomId: string }) {
 
 export default function SessionChatPage() {
     const { classroomId } = useParams<{ classroomId: string }>()
+    const [searchParams] = useSearchParams()
+    const messageId = searchParams.get('message')
 
     if (!classroomId) {
         return null
     }
 
-    return <SessionChat key={classroomId} classroomId={classroomId} />
+    return <SessionChat key={`${classroomId} ${messageId}`} classroomId={classroomId} messageId={messageId} />
 }

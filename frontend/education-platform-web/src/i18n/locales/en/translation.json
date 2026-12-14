@@ -143,7 +143,8 @@
         "invitations": "Invitations",
         "materials": "Materials",
         "faq": "FAQ",
-        "recordings": "Recordings"
+        "recordings": "Recordings",
+        "questions": "Questions"
       },
       "readOnly": "This course is archived and can't be changed.",
       "saved": "Changes saved",
@@ -212,7 +213,8 @@
         "overview": "Overview",
         "materials": "Materials",
         "recordings": "Recordings",
-        "faq": "FAQ"
+        "faq": "FAQ",
+        "questions": "Questions"
       },
       "counts": {
         "sessions_one": "{{count}} session",
@@ -918,6 +920,110 @@
       "orderMismatch": "The list changed in the meantime. It has been reloaded; try again."
     }
   },
+  "questions": {
+    "heading": "Questions",
+    "back": "All questions",
+    "aStudent": "A student",
+    "teacher": "Teacher",
+    "noLongerEnrolled": "No longer enrolled",
+    "waitingLabel": "waiting",
+    "loadError": "We couldn't load the questions.",
+    "sending": "Sending…",
+    "status": {
+      "waiting": "Waiting for an answer",
+      "answered": "Answered",
+      "resolved": "Resolved"
+    },
+    "empty": {
+      "student": "You haven't asked anything in this course yet",
+      "teacher": "No questions yet",
+      "waiting": "No questions are waiting for an answer",
+      "answered": "No answered questions",
+      "resolved": "No resolved questions"
+    },
+    "ask": {
+      "open": "Ask a question",
+      "label": "Your question",
+      "send": "Send question",
+      "privacy": "Only you and this course's teacher can read this. If the course gets a new teacher, they can read it too. Other students and administrators can't."
+    },
+    "askingOff": {
+      "notPublished": "This course isn't published, so you can't ask new questions now.",
+      "archived": "This course is archived, so you can't ask new questions."
+    },
+    "reply": {
+      "label": "Your reply",
+      "send": "Send reply"
+    },
+    "writingOff": {
+      "notPublished": "This course isn't published, so you can't write now.",
+      "archived": "This course is archived, so nothing more can be written here.",
+      "studentLeft": "The student is no longer enrolled in this course, so you can't reply."
+    },
+    "conversation": {
+      "heading": "Question",
+      "messages": "Messages",
+      "showEarlier": "Show earlier messages",
+      "loadError": "We couldn't load the messages.",
+      "newMessage": "New message from {{name}}: {{text}}"
+    },
+    "errors": {
+      "gone": "This question is no longer available.",
+      "notEnrolled": "You're no longer enrolled in this course.",
+      "notPublished": "This course isn't published, so you can't write now.",
+      "archived": "This course is archived, so its questions are read-only.",
+      "tooManyWaiting": "You already have 20 questions waiting for an answer in this course. Wait for a reply before asking another.",
+      "studentLeft": "The student is no longer enrolled in this course, so this wasn't saved.",
+      "tooManyInRow": "You've sent 20 messages in a row. Wait for a reply before writing again.",
+      "newMessage": "There is a new message. Read it, then mark the question as resolved if nothing more is needed.",
+      "invalidSource": "This can no longer be used. Choose something else, or \"Nothing specific\".",
+      "sourceTimeTooLong": "This time is after the end of the recording."
+    },
+    "filter": {
+      "label": "Show questions",
+      "all": "All",
+      "waiting": "Waiting",
+      "answered": "Answered",
+      "resolved": "Resolved"
+    },
+    "followUp": {
+      "label": "Your message",
+      "send": "Send message"
+    },
+    "resolve": {
+      "action": "Mark as resolved",
+      "done": "Question marked as resolved",
+      "reopens": "A new message opens this question again."
+    },
+    "source": {
+      "kindLabel": "What is it about? (optional)",
+      "none": "Nothing specific",
+      "notAvailable": "{{kind}} (none available)",
+      "choose": "Choose…",
+      "kinds": {
+        "Recording": "Recording",
+        "Document": "Document",
+        "Faq": "FAQ entry",
+        "ChatMessage": "Chat message"
+      },
+      "session": "Class session",
+      "message": "Message",
+      "chosen": "Chosen: {{message}}",
+      "time": "Time (optional)",
+      "timeHint": "For example 12:40 or 1:02:30. This recording is {{duration}} long.",
+      "timeFormat": "Enter the time like 12:40 or 1:02:30.",
+      "missingItem": "Choose an item, or choose \"Nothing specific\".",
+      "loadError": "We couldn't load this list.",
+      "gone": "No longer available",
+      "about": {
+        "Recording": "Recording: {{title}}",
+        "RecordingAt": "Recording: {{title}}, {{time}}",
+        "Document": "Document: {{title}}",
+        "Faq": "FAQ: {{title}}",
+        "ChatMessage": "Chat in {{title}}, {{sender}}: {{excerpt}}"
+      }
+    }
+  },
   "recordings": {
     "heading": "Recordings",
     "empty": "No recordings yet.",
@@ -1188,7 +1294,8 @@
       "title": "Chat: {{session}}",
       "pages": "Chat pages",
       "earlier": "Earlier",
-      "later": "Later"
+      "later": "Later",
+      "linked": "Linked message"
     },
     "attachment": {
       "checking": "Checking…",

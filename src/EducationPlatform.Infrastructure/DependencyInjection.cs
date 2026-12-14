@@ -6,6 +6,7 @@ using EducationPlatform.Application.Common.Interfaces;
 using EducationPlatform.Application.CourseInvitations.Interfaces;
 using EducationPlatform.Application.Courses.Interfaces;
 using EducationPlatform.Application.Courses.Materials.Jobs;
+using EducationPlatform.Application.Courses.Questions.Services;
 using EducationPlatform.Application.Courses.Services;
 using EducationPlatform.Application.CourseSessions.Interfaces;
 using EducationPlatform.Application.Enrollments.Interfaces;
@@ -87,8 +88,11 @@ public static class DependencyInjection
         services.AddScoped<ICourseMaterialRepository, CourseMaterialRepository>();
         services.AddScoped<ICourseFaqRepository, CourseFaqRepository>();
         services.AddScoped<ICourseTeacherChangeRepository, CourseTeacherChangeRepository>();
+        services.AddScoped<ICourseQuestionRepository, CourseQuestionRepository>();
         services.AddScoped<ISessionRecordingRepository, SessionRecordingRepository>();
         services.AddScoped<CourseContentAccess>();
+        services.AddScoped<CourseQuestionAccess>();
+        services.AddScoped<QuestionSourceResolver>();
 
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<EducationPlatformDbContext>());
         services.AddScoped<IClassroomConnectionTokenProvider, LiveKitClassroomConnectionTokenProvider>();
