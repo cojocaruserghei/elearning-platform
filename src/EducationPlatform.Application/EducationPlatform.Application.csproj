@@ -7,6 +7,8 @@
   <ItemGroup>
     <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
     <PackageReference Include="MediatR" Version="15.0.0" />
+    <!-- Security pin (CVE-2026-128145): Microsoft.IdentityModel.* still asks for the vulnerable 10.0.2. Remove once it asks for a fixed version. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
   </ItemGroup>
 
   <PropertyGroup>

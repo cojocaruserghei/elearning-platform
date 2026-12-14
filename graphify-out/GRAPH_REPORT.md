@@ -1,16 +1,16 @@
 # Graph Report - elearning-platform  (2026-12-14)
 
 ## Corpus Check
-- 2102 files · ~413,250 words
+- 2102 files · ~413,274 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 16662 nodes · 28099 edges · 1676 communities (1458 shown, 218 thin omitted)
+- 16663 nodes · 28100 edges · 1674 communities (1457 shown, 217 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 131 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `21e2cfb6`
+- Built from commit: `57b263f3`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1292,12 +1292,10 @@
 - [[_COMMUNITY_Community 1660|Community 1660]]
 - [[_COMMUNITY_Community 1661|Community 1661]]
 - [[_COMMUNITY_Community 1662|Community 1662]]
-- [[_COMMUNITY_Community 1663|Community 1663]]
 - [[_COMMUNITY_Community 1664|Community 1664]]
 - [[_COMMUNITY_Community 1665|Community 1665]]
 - [[_COMMUNITY_Community 1666|Community 1666]]
 - [[_COMMUNITY_Community 1667|Community 1667]]
-- [[_COMMUNITY_Community 1668|Community 1668]]
 - [[_COMMUNITY_Community 1669|Community 1669]]
 - [[_COMMUNITY_Community 1670|Community 1670]]
 
@@ -1322,50 +1320,50 @@
   src/EducationPlatform.Api/Endpoints/Catalog/GetCatalogCoursesEndpoint.cs → tests/EducationPlatform.UnitTests/Api/Endpoints/Courses/CreateCourseEndpointTests.cs
 - `DeclineInvitationEndpoint` --inherits--> `Endpoint`  [EXTRACTED]
   src/EducationPlatform.Api/Endpoints/CourseInvitations/DeclineInvitationEndpoint.cs → tests/EducationPlatform.UnitTests/Api/Endpoints/Courses/CreateCourseEndpointTests.cs
-- `GetInvitationPreviewEndpoint` --inherits--> `Endpoint`  [EXTRACTED]
-  src/EducationPlatform.Api/Endpoints/CourseInvitations/GetInvitationPreviewEndpoint.cs → tests/EducationPlatform.UnitTests/Api/Endpoints/Courses/CreateCourseEndpointTests.cs
+- `GetCourseInvitationsEndpoint` --inherits--> `Endpoint`  [EXTRACTED]
+  src/EducationPlatform.Api/Endpoints/CourseInvitations/GetCourseInvitationsEndpoint.cs → tests/EducationPlatform.UnitTests/Api/Endpoints/Courses/CreateCourseEndpointTests.cs
 
-## Communities (1676 total, 218 thin omitted)
+## Communities (1674 total, 217 thin omitted)
 
 ### Community 0 - "Course Sessions UI"
-Cohesion: 0.03
-Nodes (81): courseSessionsApi, CatalogSession, CatalogSchedule(), CatalogScheduleProps, PublicCourseView(), SessionChangeDialog(), SessionChangeDialogProps, SessionClassroomLink() (+73 more)
+Cohesion: 0.04
+Nodes (64): courseSessionsApi, CatalogSession, CatalogScheduleProps, PublicCourseView(), QuestionTextFormProps, SessionChangeDialog(), SessionChangeDialogProps, SessionClassroomLink() (+56 more)
 
 ### Community 1 - "Courses UI"
-Cohesion: 0.04
-Nodes (85): coursesApi, enrollmentsApi, ChangeTeacherDialog(), ChangeTeacherDialogProps, course, CourseDetailsTab(), CourseDetailsTabProps, CourseForm() (+77 more)
+Cohesion: 0.03
+Nodes (111): coursesApi, ChangeTeacherDialog(), ChangeTeacherDialogProps, course, CourseCard(), CourseCardProps, CourseDetailsTab(), CourseDetailsTabProps (+103 more)
 
 ### Community 2 - "App Shell and Pages"
-Cohesion: 0.06
-Nodes (40): LandingFooter(), ProtectedRoute(), ProtectedRouteProps, RoleProtectedRoute(), RoleProtectedRouteProps, viewer, currentUserQueryKeys, useCurrentUser() (+32 more)
+Cohesion: 0.09
+Nodes (18): LandingFooter(), ProtectedRoute(), ProtectedRouteProps, useUnsubscribe(), AppLayout(), AppLayoutProps, CatalogLayoutSwitch(), CatalogLayoutSwitchProps (+10 more)
 
 ### Community 3 - "Course Materials UI"
-Cohesion: 0.05
-Nodes (57): MaterialDetails, checkShareFile(), SHARE_ACCEPT, SHARE_MAX_BYTES, ShareFileProblem, SharedMaterialCard, AttachmentCard(), AttachmentCardProps (+49 more)
+Cohesion: 0.04
+Nodes (78): MaterialDetails, checkShareFile(), SHARE_ACCEPT, SHARE_MAX_BYTES, ShareFileProblem, SharedMaterialCard, AttachmentCard(), AttachmentCardProps (+70 more)
 
 ### Community 4 - "Live Classes Monitoring UI"
-Cohesion: 0.08
-Nodes (22): ObserverChat(), ObserverChatProps, ObserverStage(), ObserverStageProps, ChatStatus, mergeMessages(), useClassroomChat(), EMPTY_STAGE (+14 more)
+Cohesion: 0.04
+Nodes (66): liveClassesApi, CatalogRequestError(), CatalogRequestErrorProps, CatalogSchedule(), FinishSessionDialog(), FinishSessionDialogProps, FinishSessionDialogTarget, LiveSessionRow() (+58 more)
 
 ### Community 5 - "Live Classroom UI"
-Cohesion: 0.12
-Nodes (26): isMaterialMessage(), base, material, ClassroomChatMessage, ClassroomConnectionState, ClassroomParticipant, RaisedHand, ScanStatus (+18 more)
+Cohesion: 0.15
+Nodes (19): ClassroomConnectionState, ClassroomParticipant, RaisedHand, ScanStatus, ParticipantList(), ParticipantListProps, ClassroomConnectionOptions, CLASSROOM_HUB_EVENTS (+11 more)
 
 ### Community 6 - "User Profiles UI"
-Cohesion: 0.06
-Nodes (43): profileApi, AvatarEditor(), EnrollmentHistory(), EnrollmentHistoryProps, PasswordForm(), ProfileForm(), ProfileFormProps, profile (+35 more)
+Cohesion: 0.07
+Nodes (44): profileApi, AvatarEditor(), EnrollmentHistory(), EnrollmentHistoryProps, PasswordForm(), ProfileForm(), ProfileFormProps, profile (+36 more)
 
 ### Community 7 - "Admin Dashboard UI"
-Cohesion: 0.05
-Nodes (54): courseStatusColors, trendColors, axisTicks(), formatCount(), formatDuration(), formatLoadedAt(), formatPeriodLabel(), formatPeriodTick() (+46 more)
+Cohesion: 0.08
+Nodes (28): courseStatusColors, trendColors, axisTicks(), formatCount(), formatDuration(), formatPeriodLabel(), formatPeriodTick(), formatPlainDate() (+20 more)
 
 ### Community 8 - "Identity Service"
 Cohesion: 0.06
 Nodes (43): DbAccountLookup, IdentityService, IIdentityService, InvalidOperationException, AccountMatch, ApplicationUser, CancellationToken, Exception (+35 more)
 
 ### Community 9 - "Public Catalog UI"
-Cohesion: 0.06
-Nodes (42): catalogApi, CATALOG_SORT_NOTE_KEYS, CATALOG_SORTS, CatalogFilters, EMPTY_CATALOG_FILTERS, hasCatalogSearch(), readCatalogFilters(), readPage() (+34 more)
+Cohesion: 0.08
+Nodes (30): catalogApi, CATALOG_SORT_NOTE_KEYS, CATALOG_SORTS, CatalogFilters, EMPTY_CATALOG_FILTERS, hasCatalogSearch(), readCatalogFilters(), readPage() (+22 more)
 
 ### Community 10 - "Classroom Presence Stores"
 Cohesion: 0.06
@@ -1373,27 +1371,27 @@ Nodes (41): InMemoryHandRaiseStore, InMemoryPresenceStore, IClassroomHandRaiseSt
 
 ### Community 11 - "Session and Enrollment Endpoints"
 Cohesion: 0.03
-Nodes (38): CompleteCourseSessionEndpoint, EndpointWithoutRequest, RemoveStudentFromCourseEndpoint, WithdrawEnrollmentEndpoint, DeleteFaqItemEndpoint, GetCourseMaterialsResponse, LogoutEndpoint, RefreshTokenEndpoint (+30 more)
+Nodes (36): GetMyLiveNowEndpoint, EndpointWithoutRequest, RemoveStudentFromCourseEndpoint, WithdrawEnrollmentEndpoint, DeleteFaqItemEndpoint, GetMyLiveNowResponse, DeleteCourseMaterialEndpoint, NotificationPreferencesResponse (+28 more)
 
 ### Community 12 - "Sign-in and Registration UI"
-Cohesion: 0.04
-Nodes (56): authApi, currentUserApi, GoogleSignInFrom, googleSignInStartUrl(), isGoogleSignInHost(), LANGUAGES, CurrentUser, ExternalProvider (+48 more)
+Cohesion: 0.17
+Nodes (14): authApi, ExternalProvider, ExternalProvidersResponse, LoginRequest, RegisterRequest, TokenResponse, externalProvidersQueryKey, logout (+6 more)
 
 ### Community 13 - "Course Invitations UI"
-Cohesion: 0.08
-Nodes (34): invitationKeys, invitationsApi, initials(), InvitationsTab(), emptyForm, InviteDialog(), InviteDialogProps, InviteResults() (+26 more)
+Cohesion: 0.07
+Nodes (39): invitationKeys, invitationsApi, initials(), InvitationBanner(), InvitationBannerProps, InvitationsTab(), emptyForm, InviteDialog() (+31 more)
 
 ### Community 14 - "Enrolled Course View"
-Cohesion: 0.07
-Nodes (40): materialsApi, base(), one(), questionsApi, teacher, conversation(), message(), question() (+32 more)
+Cohesion: 0.08
+Nodes (36): materialsApi, base(), one(), questionsApi, teacher, conversation(), message(), question() (+28 more)
 
 ### Community 15 - "Course Questions UI"
 Cohesion: 0.06
-Nodes (68): AskQuestionForm(), AskQuestionFormProps, ChatMessagePicker(), ActionProps, ConversationView(), Message(), MessageForm(), QuestionConversation() (+60 more)
+Nodes (66): AskQuestionForm(), AskQuestionFormProps, ActionProps, ConversationView(), Message(), MessageForm(), QuestionConversation(), QuestionConversationProps (+58 more)
 
 ### Community 16 - "Schedule UI"
-Cohesion: 0.06
-Nodes (51): scheduleApi, scheduleKeys, UPCOMING_STATUSES, MonthView(), MonthViewProps, ScheduleSkeleton(), ScheduleSkeletonProps, ScheduleToolbar() (+43 more)
+Cohesion: 0.07
+Nodes (49): scheduleApi, scheduleKeys, UPCOMING_STATUSES, MonthView(), MonthViewProps, ScheduleSkeleton(), ScheduleSkeletonProps, ScheduleToolbar() (+41 more)
 
 ### Community 17 - "Daily Digest"
 Cohesion: 0.05
@@ -1409,7 +1407,7 @@ Nodes (32): NoOpNotificationRealtime, INotificationRealtime, NotificationRespons
 
 ### Community 20 - "Read Endpoints"
 Cohesion: 0.04
-Nodes (34): GetCourseEnrollmentStatsEndpoint, GetDashboardSummaryEndpoint, GetCourseTeacherClashesEndpoint, ExternalProvidersResponse, GetCourseFaqEndpoint, GetCourseFaqResponse, GetCourseTeacherClashesRequest, GetMyNotificationsRequest (+26 more)
+Nodes (34): GetCourseEnrollmentStatsEndpoint, GetDashboardSummaryEndpoint, GetEnrollmentTrendEndpoint, GetCourseInvitationsEndpoint, GetMyInvitationsEndpoint, GetCourseSessionsEndpoint, EnrollmentTrendRequest, GetClassroomChatHistoryRequest (+26 more)
 
 ### Community 21 - "Course Question Repository"
 Cohesion: 0.08
@@ -1417,15 +1415,15 @@ Nodes (33): ICourseQuestionRepository, ItemId, CourseQuestionRepository, Cancell
 
 ### Community 22 - "Recordings UI"
 Cohesion: 0.07
-Nodes (38): recordingsApi, RecordingPlayer(), RecordingPlayerProps, { FakeHls, instances }, first, Handler, second, RecordingRow() (+30 more)
+Nodes (36): recordingsApi, RecordingPlayer(), RecordingPlayerProps, { FakeHls, instances }, first, Handler, second, RecordingRow() (+28 more)
 
 ### Community 23 - "Unsubscribe and Action Endpoints"
 Cohesion: 0.05
-Nodes (31): RevokeCourseInvitationEndpoint, PublishCourseEndpoint, StartCourseSessionEndpoint, LiftEnrollmentBlockEndpoint, LoginEndpoint, LoginRequest, MarkAllNotificationsReadEndpoint, UnsubscribeTests (+23 more)
+Nodes (29): StartCourseSessionEndpoint, LiftEnrollmentBlockEndpoint, RefreshTokenEndpoint, WatchLiveClassroomEndpoint, MarkAllNotificationsReadEndpoint, MarkNotificationReadEndpoint, UnsubscribeTests, CancellationToken (+21 more)
 
 ### Community 24 - "Course Question Tests"
-Cohesion: 0.18
-Nodes (9): Caller, AskQuestionResult, GetQuestionMessagesResult, Guid, QuestionSourceChoice, ResolveQuestionResult, SendFollowUpResult, SendReplyResult (+1 more)
+Cohesion: 0.08
+Nodes (29): Caller, FakeQuestionRepository, FakeUnitOfWork, QuestionTestKit, AskQuestionResult, Caller, CancellationToken, CourseQuestion (+21 more)
 
 ### Community 25 - "Classroom Hub Tests"
 Cohesion: 0.12
@@ -1456,8 +1454,8 @@ Cohesion: 0.04
 Nodes (45): dependencies, hls.js, i18next, livekit-client, lucide-react, @microsoft/signalr, @milkdown/kit, react (+37 more)
 
 ### Community 32 - "Course Covers UI"
-Cohesion: 0.08
-Nodes (31): courseCoversApi, resolveCoverUrl(), CourseCover(), CourseCoverProps, CoverEditor(), CoverFrameDialog(), CoverFrameDialogProps, ImageSize (+23 more)
+Cohesion: 0.09
+Nodes (28): courseCoversApi, resolveCoverUrl(), CourseCover(), CourseCoverProps, CoverEditor(), CoverEditorProps, CoverFrameDialog(), CoverFrameDialogProps (+20 more)
 
 ### Community 33 - "Enroll Student Tests"
 Cohesion: 0.14
@@ -1473,7 +1471,7 @@ Nodes (8): SessionRecordingTests, DateTimeOffset, Fact, Guid, InlineData, Sessio
 
 ### Community 36 - "Courses and Google Endpoints"
 Cohesion: 0.05
-Nodes (28): GetCourseInvitationsEndpoint, RemoveCourseCoverEndpoint, UpdateCourseDetailsEndpoint, UpdateCourseSessionDetailsEndpoint, GetCourseRosterEndpoint, GetCourseInvitationsRequest, GetCourseRosterRequest, GetCourseRosterResponse (+20 more)
+Nodes (26): CancelCourseSessionRequest, RemoveCourseCoverEndpoint, CancelCourseSessionEndpoint, UpdateCourseSessionDetailsEndpoint, GetMyEnrollmentsEndpoint, GetMyEnrollmentsRequest, GetMyEnrollmentsResponse, UpdateNotificationPreferencesEndpoint (+18 more)
 
 ### Community 37 - "Hub Connections and Test Doubles"
 Cohesion: 0.07
@@ -1496,12 +1494,12 @@ Cohesion: 0.06
 Nodes (36): catalog, about, backToCatalog, brand, browseCourses, description, empty, emptyDescription (+28 more)
 
 ### Community 42 - "Romanian Course Texts"
-Cohesion: 0.07
-Nodes (30): courses, allCourses, archived, backToCourses, clearFilters, courseDescription, courseInformation, courseTitle (+22 more)
+Cohesion: 0.05
+Nodes (42): courses, allCourses, archived, backToCourses, clearFilters, courseDescription, courseInformation, courseTitle (+34 more)
 
 ### Community 43 - "Romanian Session Texts"
-Cohesion: 0.06
-Nodes (35): cancel, complete, edit, reschedule, start, confirm, message, title (+27 more)
+Cohesion: 0.05
+Nodes (41): cancel, complete, edit, reschedule, start, confirm, message, title (+33 more)
 
 ### Community 44 - "Development Settings"
 Cohesion: 0.05
@@ -1512,16 +1510,16 @@ Cohesion: 0.15
 Nodes (16): NotificationFollowUp, NotificationPublisher, NotificationPublisherTests, DateTimeOffset, Fact, FakeNotificationRepository, FakeRecipientDirectory, Guid (+8 more)
 
 ### Community 46 - "Session Conflict Tests"
-Cohesion: 0.14
-Nodes (16): CourseSessionCommandConflictTests, FixedTimeProvider, CancelCourseSessionCommandHandler, CompleteCourseSessionCommandHandler, Course, CourseSession, DateTimeOffset, Fact (+8 more)
+Cohesion: 0.16
+Nodes (14): CourseSessionCommandConflictTests, CancelCourseSessionCommandHandler, CompleteCourseSessionCommandHandler, Course, CourseSession, Fact, FixedTimeProvider, Guid (+6 more)
 
 ### Community 47 - "Session Recording Repository"
 Cohesion: 0.13
 Nodes (18): ISessionRecordingRepository, SessionRecordingRepository, CancellationToken, Guid, IReadOnlyList, RecordingContext, RecordingListItem, RecordingSessionInfo (+10 more)
 
 ### Community 48 - "Realtime Notifications UI"
-Cohesion: 0.11
-Nodes (19): NotificationToasts(), liveNowQueryKeys, NotificationMessage, FakeHub, testMessage(), createNotificationsHub(), NOTIFICATIONS_RECONNECT_DELAYS_MS, NotificationsHubConnection (+11 more)
+Cohesion: 0.12
+Nodes (18): NotificationToasts(), liveNowQueryKeys, NotificationMessage, FakeHub, testMessage(), createNotificationsHub(), NOTIFICATIONS_RECONNECT_DELAYS_MS, NotificationsHubConnection (+10 more)
 
 ### Community 49 - "Russian Catalog Texts"
 Cohesion: 0.05
@@ -1540,20 +1538,20 @@ Cohesion: 0.17
 Nodes (14): StartCourseSessionCommandHandlerTests, Course, CourseSession, DateTimeOffset, Fact, Guid, InlineData, List (+6 more)
 
 ### Community 53 - "Enrollment Repository Tests"
-Cohesion: 0.21
-Nodes (12): BeforeSaveUnitOfWork, EnrollmentRepositoryTests, CancellationToken, Course, CourseId, DateTimeOffset, Fact, Func (+4 more)
+Cohesion: 0.41
+Nodes (7): EnrollmentRepositoryTests, CourseId, DateTimeOffset, Fact, Guid, Task, TeacherId
 
 ### Community 54 - "Course Details Query Tests"
 Cohesion: 0.22
 Nodes (13): GetCourseByIdQueryHandlerTests, GetCourseByIdQueryHandler, Course, CourseStatus, Fact, Guid, ICourseRepository, IEnrollmentRepository (+5 more)
 
 ### Community 55 - "Reassign Teacher Tests"
-Cohesion: 0.20
-Nodes (14): ReassignCourseTeacherCommandHandlerTests, ReassignCourseTeacherCommandHandler, Course, CourseStatus, Fact, Guid, InlineData, List (+6 more)
+Cohesion: 0.17
+Nodes (16): FixedTimeProvider, ReassignCourseTeacherCommandHandlerTests, ReassignCourseTeacherCommandHandler, Course, CourseStatus, DateTimeOffset, Fact, Guid (+8 more)
 
 ### Community 56 - "Course FAQ UI"
 Cohesion: 0.12
-Nodes (22): faqApi, FaqAccordion(), FaqItemForm(), FaqItemFormProps, FaqSection(), Editing, FaqTab(), three (+14 more)
+Nodes (23): faqApi, FaqAccordion(), FaqItemForm(), FaqItemFormProps, FaqSection(), Editing, FaqTab(), three (+15 more)
 
 ### Community 57 - "Complete Session Tests"
 Cohesion: 0.16
@@ -1584,8 +1582,8 @@ Cohesion: 0.15
 Nodes (20): ICourseSessionRepository, CourseSessionRepository, CancellationToken, CourseSession, CourseSessionRange, CourseSessionWithCourse, DateTimeOffset, Func (+12 more)
 
 ### Community 64 - "Romanian User Texts"
-Cohesion: 0.07
-Nodes (28): choose, course, noCourses, sending, started, submit, title, loadError (+20 more)
+Cohesion: 0.06
+Nodes (34): email, name, registered, roles, status, choose, course, noCourses (+26 more)
 
 ### Community 65 - "Courses Query Tests"
 Cohesion: 0.17
@@ -1616,8 +1614,8 @@ Cohesion: 0.08
 Nodes (25): ICatalogReadRepository, PublishedCourseRow, CatalogReadRepository, PublishedCourseRow, CancellationToken, CatalogCourseDetails, CatalogCourseRow, CatalogListFilter (+17 more)
 
 ### Community 72 - "sessions (72)"
-Cohesion: 0.08
-Nodes (25): cancel, complete, edit, reschedule, start, confirm, message, title (+17 more)
+Cohesion: 0.06
+Nodes (32): cancel, complete, edit, reschedule, start, confirm, message, title (+24 more)
 
 ### Community 73 - "Reschedule Course Session Command Handler Tests"
 Cohesion: 0.17
@@ -1724,8 +1722,8 @@ Cohesion: 0.19
 Nodes (8): NotificationSettingsValidatorTests, Fact, IConfiguration, InlineData, NotificationSettings, ServiceProvider, Theory, ValidateOptionsResult
 
 ### Community 99 - "editor (99)"
-Cohesion: 0.10
-Nodes (20): editor, bold, bulletList, cancel, code, continue, convertWarning, counter (+12 more)
+Cohesion: 0.07
+Nodes (28): editor, bold, bulletList, cancel, code, continue, convertWarning, counter (+20 more)
 
 ### Community 100 - "Fake Notification Repository"
 Cohesion: 0.16
@@ -1752,12 +1750,12 @@ Cohesion: 0.15
 Nodes (13): UserCommandHandlerTests, Fact, Guid, InlineData, Mock, RoleChangeOutcome, StatusChangeOutcome, Task (+5 more)
 
 ### Community 106 - "Live Now Upcoming Item"
-Cohesion: 0.17
-Nodes (20): LiveNowSection(), LiveNowSectionProps, TeachingBadge(), UpcomingSessionItem(), UpcomingSessionItemProps, UpcomingSessions(), UpcomingSessionsProps, useStartFromLiveNow() (+12 more)
+Cohesion: 0.12
+Nodes (24): LiveNowSection(), LiveNowSectionProps, TeachingBadge(), UpcomingSessionItem(), UpcomingSessionItemProps, UpcomingSessions(), UpcomingSessionsProps, useStartFromLiveNow() (+16 more)
 
 ### Community 107 - "Notification Preferences (107)"
-Cohesion: 0.14
-Nodes (20): NotificationListProps, describe(), NotificationText, text(), AppNotification, CourseContentPayload, CourseTeacherChangedPayload, DailyDigestPayload (+12 more)
+Cohesion: 0.13
+Nodes (23): describe(), describeNotification(), NotificationText, describeIn(), payloads, session, text(), CourseContentPayload (+15 more)
 
 ### Community 108 - "Recurring Job Registrar"
 Cohesion: 0.10
@@ -1772,8 +1770,8 @@ Cohesion: 0.10
 Nodes (17): AccountKey, AccountName, EgressServiceClient, ISessionRecorder, LiveKitSessionRecorder, SegmentedFileOutput, CancellationToken, LiveKitEgressEvent (+9 more)
 
 ### Community 111 - "Fake User Profile Store"
-Cohesion: 0.08
-Nodes (29): UserProfileStore, IUserProfileStore, CountingUnitOfWork, FakeUserProfileStore, StoredProfile, AvatarState, CancellationToken, Guid (+21 more)
+Cohesion: 0.17
+Nodes (12): CountingUnitOfWork, FakeUserProfileStore, StoredProfile, AvatarState, CancellationToken, Func, Guid, IReadOnlyList (+4 more)
 
 ### Community 112 - "Upload Course Material Command Handler Tests"
 Cohesion: 0.22
@@ -1812,12 +1810,12 @@ Cohesion: 0.23
 Nodes (10): NotificationInboxHandlerTests, DateTimeOffset, Fact, FakeNotificationRepository, Guid, MarkNotificationReadResult, Mock, Notification (+2 more)
 
 ### Community 121 - "App Notification"
-Cohesion: 0.16
-Nodes (13): liveNowApi, NotificationItem(), NotificationItemProps, SessionJoin(), sessionStarted, useLiveNow(), LiveNowResponse, describeNotification() (+5 more)
+Cohesion: 0.20
+Nodes (9): liveNowApi, NotificationItem(), NotificationItemProps, sessionStarted, NotificationListProps, LiveNowResponse, notificationIcons, formatRelativeTime() (+1 more)
 
 ### Community 122 - "manage (122)"
-Cohesion: 0.12
-Nodes (17): archive, publish, restore, unpublish, manage, archive, publish, restore (+9 more)
+Cohesion: 0.08
+Nodes (26): archive, publish, restore, unpublish, archiveMessage, archiveTitle, publishMessage, publishTitle (+18 more)
 
 ### Community 123 - "form (123)"
 Cohesion: 0.08
@@ -1852,8 +1850,8 @@ Cohesion: 0.19
 Nodes (13): DeclineInvitationCommandHandlerTests, DeclineInvitationCommandHandler, CourseInvitation, CourseStatus, DateTimeOffset, DeclineInvitationResult, Fact, Guid (+5 more)
 
 ### Community 131 - "Publish Course Command Handler Tests"
-Cohesion: 0.28
-Nodes (10): PublishCourseCommandHandlerTests, PublishCourseCommandHandler, Course, Fact, Guid, Handler, IUnitOfWork, Mock (+2 more)
+Cohesion: 0.21
+Nodes (12): FixedTimeProvider, PublishCourseCommandHandlerTests, PublishCourseCommandHandler, Course, DateTimeOffset, Fact, Guid, Handler (+4 more)
 
 ### Community 132 - "Get Teacher Students Query Handler Tests"
 Cohesion: 0.17
@@ -1880,8 +1878,8 @@ Cohesion: 0.16
 Nodes (15): IdentityTestHost, IList, ApplicationUser, Func, Guid, IAuthTokenService, IIdentityService, IReadOnlyDictionary (+7 more)
 
 ### Community 138 - "Problem Details"
-Cohesion: 0.12
-Nodes (5): EnrollmentConflicts, ProblemDetails, CancellationToken, HttpContext, Task
+Cohesion: 0.08
+Nodes (10): UpdateCourseDetailsEndpoint, EnrollmentConflicts, ProblemDetails, CancellationToken, Task, UpdateCourseDetailsRequest, CancellationToken, HttpContext (+2 more)
 
 ### Community 139 - "Classroom Endpoint Tests"
 Cohesion: 0.14
@@ -1940,8 +1938,8 @@ Cohesion: 0.16
 Nodes (13): UploadCourseMaterialEndpointTests, Fact, FormFile, Guid, InlineData, Mock, Task, Theory (+5 more)
 
 ### Community 153 - "enrolled (153)"
-Cohesion: 0.14
-Nodes (14): enrolled, about, activeEnrollment, badge, courseStatus, quickAccess, tabsLabel, upNext (+6 more)
+Cohesion: 0.08
+Nodes (24): materials_few, materials_one, materials_other, recordings_few, recordings_one, recordings_other, sessions_few, sessions_one (+16 more)
 
 ### Community 154 - "errors (154)"
 Cohesion: 0.09
@@ -1952,8 +1950,8 @@ Cohesion: 0.15
 Nodes (11): CatalogEndpointsTests, JsonObject, CatalogSort, DateTimeOffset, Fact, InlineData, JsonSerializerOptions, Mock (+3 more)
 
 ### Community 156 - "Time Provider"
-Cohesion: 0.07
-Nodes (14): CatalogTestClock, TestClock, FixedTimeProvider, FixedTimeProvider, EmailTestClock, TestClock, DateTimeOffset, TimeSpan (+6 more)
+Cohesion: 0.09
+Nodes (12): CatalogTestClock, TestClock, FixedTimeProvider, EmailTestClock, TestClock, DateTimeOffset, TimeSpan, DateTimeOffset (+4 more)
 
 ### Community 157 - "Email Template Set Tests"
 Cohesion: 0.16
@@ -2008,8 +2006,8 @@ Cohesion: 0.17
 Nodes (13): RevokeCourseInvitationCommandHandlerTests, RevokeCourseInvitationCommandHandler, Course, CourseInvitation, DateTimeOffset, Fact, Guid, InlineData (+5 more)
 
 ### Community 170 - "Create Course Command Handler Tests"
-Cohesion: 0.08
-Nodes (39): CourseCard(), CourseCardProps, CourseFilters(), CourseFiltersProps, TeacherFilterProps, Harness(), CourseStudentView(), FaqTabProps (+31 more)
+Cohesion: 0.06
+Nodes (46): currentUserApi, enrollmentsApi, CurrentUser, CatalogEnrollButton(), CatalogEnrollButtonProps, enrollErrorKey(), problemDetail(), CourseStudentView() (+38 more)
 
 ### Community 171 - "Classroom Access Fixture"
 Cohesion: 0.09
@@ -2072,8 +2070,8 @@ Cohesion: 0.20
 Nodes (10): CancellationTokenSource, ReceivedRequest, ClamAvScannerTests, FakeClamd, TcpListener, ClamAvScanner, Fact, NetworkStream (+2 more)
 
 ### Community 186 - "User Profile Store"
-Cohesion: 0.08
-Nodes (28): liveClassesApi, FinishSessionDialog(), FinishSessionDialogProps, FinishSessionDialogTarget, finishedInThisTab, FinishOutcome, FinishSessionTarget, useFinishSession() (+20 more)
+Cohesion: 0.12
+Nodes (22): formatLoadedAt(), CourseEnrollmentStats, DashboardSummary, EnrollmentTrend, TopCourse, TrendRange, trendRanges, adminDashboardApi (+14 more)
 
 ### Community 187 - "Markdown Excerpt"
 Cohesion: 0.28
@@ -2112,8 +2110,8 @@ Cohesion: 0.20
 Nodes (12): Operation, Person, QuestionPrivacyTests, Caller, Fact, Guid, InlineData, MemberData (+4 more)
 
 ### Community 196 - "Notification Bell"
-Cohesion: 0.31
-Nodes (12): notificationsApi, NotificationBell(), NotificationList(), NotificationToast(), useMarkAllNotificationsRead(), useMarkNotificationRead(), useNotifications(), useOpenNotification() (+4 more)
+Cohesion: 0.25
+Nodes (13): notificationsApi, NotificationBell(), NotificationList(), useMarkAllNotificationsRead(), useMarkNotificationRead(), useNotifications(), useOpenNotification(), notificationsQueryKeys (+5 more)
 
 ### Community 197 - "INotification Repository"
 Cohesion: 0.20
@@ -2380,8 +2378,8 @@ Cohesion: 0.18
 Nodes (8): TrendPeriodsTests, DateTimeOffset, Fact, InlineData, IReadOnlyList, Theory, TimeZoneInfo, TrendPeriod
 
 ### Community 263 - "IUser Profile Store"
-Cohesion: 0.08
-Nodes (24): classroomApi, classroomQueryKeys, JoinFailure, joinFailureOf(), ClassroomChatPage, ClassroomDetails, JoinClassroomResponse, ChatMessagePickerProps (+16 more)
+Cohesion: 0.10
+Nodes (19): ClassroomDetails, JoinClassroomResponse, ChatPanel(), ClassroomStatus(), ClassroomStatusKind, ClassroomStatusProps, MESSAGE_KEYS, ControlBar() (+11 more)
 
 ### Community 264 - "Course Content Notifier Tests"
 Cohesion: 0.23
@@ -2424,8 +2422,8 @@ Cohesion: 0.15
 Nodes (10): EmailTemplateRenderer, FluidParser, IFluidTemplate, ConcurrentDictionary, Dictionary, IReadOnlyDictionary, JsonElement, RenderedEmail (+2 more)
 
 ### Community 274 - "IEmail Sender"
-Cohesion: 0.22
-Nodes (5): FakeEmailRenderer, FakeEmailSender, IEmailTemplateRenderer, RenderedEmail, RenderedEmail
+Cohesion: 0.25
+Nodes (4): FakeEmailRenderer, IEmailTemplateRenderer, RenderedEmail, RenderedEmail
 
 ### Community 275 - "manage (275)"
 Cohesion: 0.12
@@ -2480,7 +2478,7 @@ Cohesion: 0.15
 Nodes (11): EnrollmentListEndpointsTests, DateTimeOffset, Fact, GetCourseRosterError, InlineData, ISender, JsonSerializerOptions, MemoryStream (+3 more)
 
 ### Community 288 - "Staff Enrollment Endpoints Tests"
-Cohesion: 0.17
+Cohesion: 0.18
 Nodes (11): StaffEnrollmentEndpointsTests, Fact, Guid, HttpContext, InlineData, ISender, LiftEnrollmentBlockError, RemoveStudentFromCourseError (+3 more)
 
 ### Community 289 - "Get Course Materials Query Handler Tests"
@@ -2512,8 +2510,8 @@ Cohesion: 0.18
 Nodes (7): Assembly, EmailTemplateCatalog, Dictionary, IReadOnlyDictionary, IReadOnlyList, string, Type
 
 ### Community 296 - "My Students Params"
-Cohesion: 0.10
-Nodes (26): studentsApi, ProfileHeader(), StudentRow(), STATUSES, StudentsFilters(), StudentsFiltersProps, studentsQueryKeys, useMyStudents() (+18 more)
+Cohesion: 0.16
+Nodes (18): studentsApi, StudentRow(), STATUSES, StudentsFilters(), StudentsFiltersProps, studentsQueryKeys, useMyStudents(), StudentsPage() (+10 more)
 
 ### Community 297 - "Layer Dependency Tests"
 Cohesion: 0.28
@@ -2588,8 +2586,8 @@ Cohesion: 0.12
 Nodes (16): common, administrator, cancel, error, language, loading, logout, next (+8 more)
 
 ### Community 315 - "status (315)"
-Cohesion: 0.12
-Nodes (16): status, accepted, active, archived, cancelled, completed, declined, draft (+8 more)
+Cohesion: 0.08
+Nodes (24): baseKeys(), keys(), errors, forbidden, notFound, notOwner, tooManyRequests, validation (+16 more)
 
 ### Community 316 - "common (316)"
 Cohesion: 0.12
@@ -2681,7 +2679,7 @@ Nodes (10): RescanPendingAvatarsJobTests, CountingUnitOfWork, DateTimeOffset, Fa
 
 ### Community 339 - "Notification Message"
 Cohesion: 0.22
-Nodes (11): NotificationToastProps, ToastEntry, notificationIcons, announcementKey(), Announcer, AnnouncerDeps, createAnnouncer(), isKnownType() (+3 more)
+Nodes (12): NotificationToast(), NotificationToastProps, ToastEntry, announcementKey(), Announcer, AnnouncerDeps, createAnnouncer(), isKnownType() (+4 more)
 
 ### Community 340 - "Playlist Rewriter Tests"
 Cohesion: 0.21
@@ -2964,7 +2962,7 @@ Cohesion: 0.32
 Nodes (3): CourseCoverSize, Guid, StorageKeys
 
 ### Community 411 - "Enroll Student Endpoint Tests"
-Cohesion: 0.31
+Cohesion: 0.27
 Nodes (7): EnrollStudentEndpointTests, DateTimeOffset, EnrollStudentError, Fact, InlineData, Task, Theory
 
 ### Community 412 - "Identity Problems"
@@ -3420,8 +3418,8 @@ Cohesion: 0.53
 Nodes (4): QuestionProblems, CancellationToken, HttpContext, Task
 
 ### Community 526 - "translation (526)"
-Cohesion: 0.22
-Nodes (8): baseKeys(), keys(), errors, forbidden, notFound, notOwner, tooManyRequests, validation
+Cohesion: 0.29
+Nodes (9): UserProfileStore, ApplicationUser, AvatarState, CancellationToken, Guid, IReadOnlyList, LimitedUserProfile, Task (+1 more)
 
 ### Community 527 - "integration"
 Cohesion: 0.20
@@ -3628,8 +3626,8 @@ Cohesion: 0.33
 Nodes (5): CreateCourseEndpoint, CreateCourseRequest, CreateCourseResponse, CancellationToken, Task
 
 ### Community 580 - "Live Kit Webhook Endpoint"
-Cohesion: 0.31
-Nodes (5): LiveKitWebhookEndpoint, CancellationToken, HttpRequest, int, Task
+Cohesion: 0.18
+Nodes (13): RoleProtectedRoute(), RoleProtectedRouteProps, viewer, useMyInvitations(), AppSidebar(), NavigationItem, navigationItems, settingsNavigationItem (+5 more)
 
 ### Community 581 - "Archive Course Endpoint"
 Cohesion: 0.33
@@ -3784,8 +3782,8 @@ Cohesion: 0.29
 Nodes (7): From(), OutcomeName(), InvitationOutcome, InvitationRecipientResponse, InvitationRecipientResult, SendCourseInvitationsResponse, SendCourseInvitationsResult
 
 ### Community 619 - "Counting Email Sender"
-Cohesion: 0.12
-Nodes (12): CountingEmailSender, IEmailSender, CancellationToken, EmailEnvelope, EmailSendResult, IReadOnlyList, Task, CancellationToken (+4 more)
+Cohesion: 0.22
+Nodes (7): FakeEmailSender, IEmailSender, CancellationToken, EmailEnvelope, EmailSendResult, IReadOnlyList, Task
 
 ### Community 620 - "Email Settings"
 Cohesion: 0.25
@@ -3892,8 +3890,8 @@ Cohesion: 0.25
 Nodes (6): NotificationTestHost, Action, IReadOnlyDictionary, IServiceCollection, JobsTestHost, string
 
 ### Community 646 - "Get Course Invitations Endpoint"
-Cohesion: 0.17
-Nodes (8): NoEnrollmentNotifier, StudentUser, IEnrollmentNotifier, EnrollmentNotifier, CancellationToken, Course, Guid, Task
+Cohesion: 0.29
+Nodes (5): EnrollmentNotifier, CancellationToken, Course, Guid, Task
 
 ### Community 647 - "Send Course Invitations Endpoint"
 Cohesion: 0.29
@@ -3908,8 +3906,8 @@ Cohesion: 0.29
 Nodes (5): GetCourseTeacherChangesEndpoint, GetCourseTeacherChangesRequest, CancellationToken, GetCourseTeacherChangesResponse, Task
 
 ### Community 650 - "Get Course Teacher Clashes Endpoint"
-Cohesion: 0.23
-Nodes (8): GetCourseQuestionsResult, HasEarlier, IEnumerable, IReadOnlyList, Items, Messages, QuestionStatus, TotalCount
+Cohesion: 0.18
+Nodes (9): GoogleSignInError(), MESSAGE_KEYS, useLogin(), GuestLayout(), GuestLayoutProps, hasControlCharacter(), safeReturnTo(), withReturnTo() (+1 more)
 
 ### Community 651 - "Queue Test Email Endpoint"
 Cohesion: 0.29
@@ -3925,11 +3923,11 @@ Nodes (5): GetLiveCourseSessionsEndpoint, GetLiveCourseSessionsRequest, GetLiveC
 
 ### Community 654 - "Get My Enrollments Endpoint"
 Cohesion: 0.29
-Nodes (5): GetMyEnrollmentsEndpoint, GetMyEnrollmentsRequest, GetMyEnrollmentsResponse, CancellationToken, Task
+Nodes (8): IUserProfileStore, AvatarState, CancellationToken, Guid, IReadOnlyList, LimitedUserProfile, Task, UserProfile
 
 ### Community 655 - "Get Classroom Chat History Endpoint"
-Cohesion: 0.29
-Nodes (5): GetClassroomChatHistoryRequest, GetClassroomChatHistoryResponse, GetClassroomChatHistoryEndpoint, CancellationToken, Task
+Cohesion: 0.19
+Nodes (8): classroomApi, classroomQueryKeys, JoinFailure, joinFailureOf(), ClassroomChatPage, ChatMessagePicker(), ChatMessagePickerProps, SessionChat()
 
 ### Community 656 - "Get Live Classroom Endpoint"
 Cohesion: 0.29
@@ -3940,8 +3938,8 @@ Cohesion: 0.29
 Nodes (5): JoinLiveClassroomResponse, JoinLiveClassroomEndpoint, CancellationToken, ClassroomRequest, Task
 
 ### Community 658 - "Watch Live Classroom Endpoint"
-Cohesion: 0.29
-Nodes (5): WatchLiveClassroomEndpoint, CancellationToken, ClassroomRequest, Task, WatchLiveClassroomResponse
+Cohesion: 0.24
+Nodes (9): GoogleSignInFrom, googleSignInStartUrl(), isGoogleSignInHost(), LANGUAGES, GoogleSignInButton(), GoogleSignInButtonProps, state, useExternalProviders() (+1 more)
 
 ### Community 659 - "Ask Question Endpoint"
 Cohesion: 0.21
@@ -4008,8 +4006,8 @@ Cohesion: 0.29
 Nodes (5): PlaylistRewriter, int, PlaylistRewrite, TextReader, TimeSpan
 
 ### Community 675 - "Education Platform.Application"
-Cohesion: 0.25
-Nodes (6): FluentValidation.DependencyInjectionExtensions (12.2.0), MediatR (15.0.0), net11.0, Microsoft.NET.Sdk, net11.0, Microsoft.NET.Sdk
+Cohesion: 0.22
+Nodes (7): FluentValidation.DependencyInjectionExtensions (12.2.0), MediatR (15.0.0), Microsoft.Bcl.Cryptography (11.0.1), net11.0, Microsoft.NET.Sdk, net11.0, Microsoft.NET.Sdk
 
 ### Community 676 - "Education Platform.Api"
 Cohesion: 0.25
@@ -4112,8 +4110,8 @@ Cohesion: 0.43
 Nodes (3): CourseQuestionMessage, DateTimeOffset, Guid
 
 ### Community 701 - "Rich Markdown Editor Props"
-Cohesion: 0.32
-Nodes (5): FakeQuestionRepository, CancellationToken, CourseQuestion, CourseQuestionMessage, QuestionListItem
+Cohesion: 0.17
+Nodes (8): BeforeSaveUnitOfWork, NoEnrollmentNotifier, StudentUser, IEnrollmentNotifier, CancellationToken, Course, Func, T
 
 ### Community 702 - "Get Course Faq Result"
 Cohesion: 0.33
@@ -4500,12 +4498,12 @@ Cohesion: 0.20
 Nodes (8): SendFollowUpEndpointTests, Fact, Guid, InlineData, Mock, SendFollowUpError, Task, Theory
 
 ### Community 798 - "Cancel Course Session Endpoint"
-Cohesion: 0.33
-Nodes (4): CancelCourseSessionRequest, CancelCourseSessionEndpoint, CancellationToken, Task
+Cohesion: 0.36
+Nodes (7): isMaterialMessage(), base, material, ClassroomChatMessage, ChatMessageItem(), ChatMessageItemProps, ChatPanelProps
 
 ### Community 799 - "Get My Live Now Endpoint"
-Cohesion: 0.29
-Nodes (4): GetMyLiveNowEndpoint, GetMyLiveNowResponse, CancellationToken, Task
+Cohesion: 0.31
+Nodes (6): LandingHero(), LandingSteps(), STEPS, landingSignUpPath, useDocumentMetadata(), LandingPage()
 
 ### Community 800 - "Reschedule Course Session Endpoint"
 Cohesion: 0.33
@@ -4520,24 +4518,24 @@ Cohesion: 0.33
 Nodes (4): UpdateFaqItemEndpoint, CancellationToken, FaqItemRequest, Task
 
 ### Community 803 - "Get Course Faq Endpoint"
-Cohesion: 0.31
-Nodes (4): QuestionTestKit, Caller, DateTimeOffset, Dictionary
+Cohesion: 0.24
+Nodes (6): GetMyNotificationsRequest, GetMyNotificationsResponse, GetMyNotificationsEndpoint, CancellationToken, JsonElement, Task
 
 ### Community 804 - "Health Check Endpoint"
 Cohesion: 0.29
-Nodes (4): HealthCheckEndpoint, HealthCheckResponse, CancellationToken, Task
+Nodes (5): GetCourseTeacherClashesEndpoint, GetCourseTeacherClashesRequest, CancellationToken, GetCourseTeacherClashesResponse, Task
 
 ### Community 805 - "Login Endpoint"
-Cohesion: 0.20
-Nodes (10): materials_few, materials_one, materials_other, recordings_few, recordings_one, recordings_other, sessions_few, sessions_one (+2 more)
+Cohesion: 0.29
+Nodes (5): PublishCourseEndpoint, CancellationToken, GetCourseByIdResponse, PublishCourseRequest, Task
 
 ### Community 806 - "Get Course Materials Endpoint"
-Cohesion: 0.39
-Nodes (5): LiveSessionRow(), LiveSessionRowProps, getRunningTime(), runningTimeLabel(), LiveSession
+Cohesion: 0.25
+Nodes (6): CountingEmailSender, CancellationToken, EmailEnvelope, EmailSendResult, IReadOnlyList, Task
 
 ### Community 807 - "Update Notification Preferences Endpoint"
-Cohesion: 0.33
-Nodes (4): UpdateNotificationPreferencesEndpoint, CancellationToken, Task, UpdateNotificationPreferencesRequest
+Cohesion: 0.29
+Nodes (5): GetCourseRosterEndpoint, GetCourseRosterRequest, GetCourseRosterResponse, CancellationToken, Task
 
 ### Community 808 - "Get My Profile Endpoint"
 Cohesion: 0.29
@@ -4592,8 +4590,8 @@ Cohesion: 0.33
 Nodes (4): CancellationToken, Task, UserIdRequest, UnlockUserEndpoint
 
 ### Community 821 - "Update User Status Endpoint"
-Cohesion: 0.22
-Nodes (9): archiveMessage, archiveTitle, publishMessage, publishTitle, restoreMessage, restoreTitle, unpublishMessage, unpublishTitle (+1 more)
+Cohesion: 0.33
+Nodes (4): RevokeCourseInvitationEndpoint, RevokeCourseInvitationRequest, CancellationToken, Task
 
 ### Community 822 - "Like Patterns Tests"
 Cohesion: 0.29
@@ -4904,8 +4902,8 @@ Cohesion: 0.40
 Nodes (4): FailingJob, FailingJobHandler, CancellationToken, Task
 
 ### Community 902 - "IJob Handler"
-Cohesion: 0.18
-Nodes (8): IJobHandler, SendMaterialAddedEmailJobHandler, SendMaterialAddedEmailJob, CancellationToken, Task, TJob, CancellationToken, Task
+Cohesion: 0.33
+Nodes (4): IJobHandler, CancellationToken, Task, TJob
 
 ### Community 903 - "Recording Job Handler"
 Cohesion: 0.40
@@ -5283,9 +5281,9 @@ Nodes (3): CourseTeacherChangeConfiguration, CourseTeacherChange, EntityTypeBuil
 Cohesion: 0.50
 Nodes (3): NotificationPreferencesConfiguration, EntityTypeBuilder, NotificationPreferences
 
-### Community 1001 - "Migration Builder (1001)"
+### Community 1023 - "Migration Builder (1023)"
 Cohesion: 0.40
-Nodes (3): Migration, _20261130205228_AddUserAccountStatus, MigrationBuilder
+Nodes (3): Migration, _20261207201224_AddUnaccentExtension, MigrationBuilder
 
 ### Community 1026 - "Profile Service Collection Extensions"
 Cohesion: 0.40
@@ -5392,8 +5390,8 @@ Cohesion: 0.67
 Nodes (3): Create(), IsValid(), CoverCropArea
 
 ### Community 1055 - "Load Boundary"
-Cohesion: 0.25
-Nodes (8): link, button, invalid, remove, save, text, title, url
+Cohesion: 0.29
+Nodes (4): ExternalProvidersResponse, GetExternalProvidersEndpoint, CancellationToken, Task
 
 ### Community 1056 - "External Login Providers"
 Cohesion: 0.50
@@ -5404,8 +5402,8 @@ Cohesion: 0.50
 Nodes (3): ApplicationUser, IdentityUser, Guid
 
 ### Community 1058 - "Signed Url"
-Cohesion: 0.33
-Nodes (4): GetEnrollmentTrendEndpoint, EnrollmentTrendRequest, CancellationToken, Task
+Cohesion: 0.29
+Nodes (4): GetCourseFaqEndpoint, GetCourseFaqResponse, CancellationToken, Task
 
 ### Community 1069 - "Course Content Payload"
 Cohesion: 0.50
@@ -5499,25 +5497,33 @@ Nodes (3): GetMyNotificationsQueryValidator, GetMyNotificationsQuery, int
 Cohesion: 0.50
 Nodes (3): RecordingOptions, int, string
 
+### Community 1125 - "Add Faq Item Command Validator"
+Cohesion: 0.29
+Nodes (4): GetCourseMaterialsResponse, GetCourseMaterialsEndpoint, CancellationToken, Task
+
 ### Community 1136 - "Get My Profile Query Validator"
 Cohesion: 0.12
-Nodes (11): AbstractValidator, GetMyProfileQueryValidator, GoogleSignInCommandValidator, RescheduleCourseSessionCommandValidator, ShareClassroomMaterialCommandValidator, UnpublishCourseCommand, RescheduleCourseSessionCommand, GoogleSignInCommand (+3 more)
+Nodes (11): AbstractValidator, AddFaqItemCommandValidator, RemoveStudentFromCourseCommandValidator, SendReplyCommandValidator, ShareClassroomMaterialCommandValidator, AddFaqItemCommand, SendReplyCommand, UnpublishCourseCommand (+3 more)
 
 ### Community 1139 - "Google Sign In Command Validator"
 Cohesion: 0.38
 Nodes (5): AskQuestionCommandHandler, AskQuestionCommand, AskQuestionResult, CancellationToken, Task
 
+### Community 1146 - "Remove Student From Course Command Validator"
+Cohesion: 0.33
+Nodes (4): LoginEndpoint, LoginRequest, CancellationToken, Task
+
 ### Community 1148 - "Reschedule Course Session Command Validator"
-Cohesion: 0.29
-Nodes (4): GetMyInvitationsEndpoint, CancellationToken, MyInvitationsResponse, Task
+Cohesion: 0.33
+Nodes (4): CancellationToken, Task, UserIdRequest, GetUserEndpoint
 
 ### Community 1174 - "Share Classroom Material Command Validator"
 Cohesion: 0.33
 Nodes (4): GetPublicCourseCoverEndpoint, GetPublicCourseCoverRequest, CancellationToken, Task
 
 ### Community 1185 - "Unpublish Course Command Validator"
-Cohesion: 0.29
-Nodes (4): GetCourseSessionsEndpoint, GetCourseSessionsResponse, CancellationToken, Task
+Cohesion: 0.40
+Nodes (4): DashboardSection(), DashboardSectionProps, SectionQuery, loaded
 
 ### Community 1642 - "Community 1642"
 Cohesion: 0.33
@@ -5532,24 +5538,24 @@ Cohesion: 0.33
 Nodes (4): ListTeachersRequest, CancellationToken, Task, ListTeachersEndpoint
 
 ### Community 1646 - "Community 1646"
-Cohesion: 0.29
-Nodes (4): NotificationPreferencesResponse, GetNotificationPreferencesEndpoint, CancellationToken, Task
+Cohesion: 0.33
+Nodes (3): CompleteCourseSessionEndpoint, CancellationToken, Task
 
 ### Community 1647 - "Community 1647"
 Cohesion: 0.29
 Nodes (4): GetUnreadCountEndpoint, CancellationToken, Task, UnreadCountResponse
 
 ### Community 1649 - "Community 1649"
-Cohesion: 0.29
-Nodes (4): RecordingResponse, GetRecordingEndpoint, CancellationToken, Task
+Cohesion: 0.33
+Nodes (3): LogoutEndpoint, CancellationToken, Task
 
 ### Community 1650 - "Community 1650"
 Cohesion: 0.38
 Nodes (5): ResolveQuestionCommandHandler, CancellationToken, ResolveQuestionCommand, ResolveQuestionResult, Task
 
 ### Community 1651 - "Community 1651"
-Cohesion: 0.29
-Nodes (7): cancel, complete, edit, plan, reschedule, start, done
+Cohesion: 0.33
+Nodes (3): GetRecordingPlaylistEndpoint, CancellationToken, Task
 
 ### Community 1652 - "Community 1652"
 Cohesion: 0.38
@@ -5564,8 +5570,8 @@ Cohesion: 0.33
 Nodes (4): SweepDueEmails, CancellationToken, string, Task
 
 ### Community 1655 - "Community 1655"
-Cohesion: 0.33
-Nodes (3): FakeUnitOfWork, Func, T
+Cohesion: 0.40
+Nodes (4): SendMaterialAddedEmailJobHandler, SendMaterialAddedEmailJob, CancellationToken, Task
 
 ### Community 1656 - "Community 1656"
 Cohesion: 0.40
@@ -5577,28 +5583,16 @@ Nodes (6): sort, sort, label, newest, next, oldest
 
 ### Community 1658 - "Community 1658"
 Cohesion: 0.33
-Nodes (6): email, name, registered, roles, status, columns
-
-### Community 1659 - "Community 1659"
-Cohesion: 0.33
-Nodes (6): create, button, created, description, submit, title
-
-### Community 1660 - "Community 1660"
-Cohesion: 0.33
-Nodes (6): delete, button, confirm, confirmMessage, confirmTitle, deleted
-
-### Community 1661 - "Community 1661"
-Cohesion: 0.33
-Nodes (6): required, tooLong, errors, hint, label, reason
+Nodes (3): CancellationToken, Task, GetCurrentUserEndpoint
 
 ### Community 1662 - "Community 1662"
 Cohesion: 0.40
 Nodes (3): ResolveQuestionCommandValidatorTests, ResolveQuestionCommandValidator, Fact
 
 ## Knowledge Gaps
-- **5202 isolated node(s):** `version`, `rollForward`, `allowPrerelease`, `version`, `configurations` (+5197 more)
+- **5203 isolated node(s):** `version`, `rollForward`, `allowPrerelease`, `version`, `configurations` (+5198 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **218 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **217 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
@@ -5610,10 +5604,10 @@ _Questions this graph is uniquely positioned to answer:_
 - **Why does `FakePreferencesStore` connect `Fake Notification Repository` to `Notification Preferences Repository`, `Archive Before Save Unit Of Work`, `Fake Recipient Directory`?**
   _High betweenness centrality (0.007) - this node is a cross-community bridge._
 - **What connects `version`, `rollForward`, `allowPrerelease` to the rest of the system?**
-  _5206 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _5207 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Course Sessions UI` be split into smaller, more focused modules?**
-  _Cohesion score 0.03315444245676804 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.04304029304029304 - nodes in this community are weakly interconnected._
 - **Should `Courses UI` be split into smaller, more focused modules?**
-  _Cohesion score 0.041576126321889034 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.03080964891330308 - nodes in this community are weakly interconnected._
 - **Should `App Shell and Pages` be split into smaller, more focused modules?**
-  _Cohesion score 0.06398730830248546 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.0873440285204991 - nodes in this community are weakly interconnected._

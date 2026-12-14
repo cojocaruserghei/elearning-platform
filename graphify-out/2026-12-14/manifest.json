@@ -5,7 +5,7 @@
     "semantic_hash": "b6f5b70e55d4baffaa29e5f99525b604"
   },
   "D:\\ImportantProjects\\elearning-platform\\.claude\\launch.json": {
-    "mtime": 1797198444.21342,
+    "mtime": 1797204781.461883,
     "ast_hash": "09971022a1093a4d8db2c85769d17265",
     "semantic_hash": "09971022a1093a4d8db2c85769d17265"
   },
@@ -640,9 +640,9 @@
     "semantic_hash": "192723ccf3aa4467f59c13b94ab76f83"
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\classroom\\api\\classroom-api.ts": {
-    "mtime": 1796587997.2374086,
-    "ast_hash": "c2aaec6eeef7afa3b6e895d54bef4a4b",
-    "semantic_hash": "c2aaec6eeef7afa3b6e895d54bef4a4b"
+    "mtime": 1797204380.1782167,
+    "ast_hash": "909c9f4419f94012491e36d988eff72f",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\classroom\\components\\AttachmentCard.tsx": {
     "mtime": 1796587793.5001016,
@@ -650,9 +650,9 @@
     "semantic_hash": "37d06115629172dfa4fd5f1a8613c9f2"
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\classroom\\components\\ChatMessageItem.tsx": {
-    "mtime": 1796588041.3241057,
-    "ast_hash": "07f4c9771ffe9d95080ea232ef8f813f",
-    "semantic_hash": "07f4c9771ffe9d95080ea232ef8f813f"
+    "mtime": 1797204380.179283,
+    "ast_hash": "45e47f148489939b2f1487036e860c3e",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\classroom\\components\\ChatPanel.tsx": {
     "mtime": 1796587793.6300812,
@@ -955,9 +955,9 @@
     "semantic_hash": "dc346e4d17768d445b869217fbad044b"
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\courses\\components\\CourseManagementView.tsx": {
-    "mtime": 1797198444.6847603,
-    "ast_hash": "1494ef6748a3d5e179323bf62a1049bf",
-    "semantic_hash": "1494ef6748a3d5e179323bf62a1049bf"
+    "mtime": 1797204380.177189,
+    "ast_hash": "46bd757569188b497de6c0260ec9874f",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\courses\\components\\CourseStatusActions.tsx": {
     "mtime": 1796485524.965966,
@@ -1020,9 +1020,9 @@
     "semantic_hash": "fd9495bcaab87fd363fcc049835eb814"
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\courses\\components\\enrolled\\EnrolledCourseTabs.tsx": {
-    "mtime": 1797198444.6837554,
-    "ast_hash": "b1dd13f0f2f35eb6e9b82f7d0182c4eb",
-    "semantic_hash": "b1dd13f0f2f35eb6e9b82f7d0182c4eb"
+    "mtime": 1797204380.1762652,
+    "ast_hash": "811c2253e8082856601e78a9b828ece4",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\courses\\components\\enrolled\\EnrolledCourseView.test.tsx": {
     "mtime": 1797197868.3773167,
@@ -1140,9 +1140,9 @@
     "semantic_hash": "373b209c5e9834bc2cac9e1b661989c4"
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\faq\\components\\FaqAccordion.tsx": {
-    "mtime": 1796530701.4358356,
-    "ast_hash": "78692e230161a35e5e7c5c726acfde04",
-    "semantic_hash": "78692e230161a35e5e7c5c726acfde04"
+    "mtime": 1797204380.1676128,
+    "ast_hash": "9d0021ea722d7645c1db0b52d4c628a5",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\faq\\components\\FaqItemForm.tsx": {
     "mtime": 1796530701.484843,
@@ -1150,24 +1150,24 @@
     "semantic_hash": "95b330de9a945a07850a658951225ed7"
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\faq\\components\\FaqSection.test.tsx": {
-    "mtime": 1796530701.533596,
-    "ast_hash": "15a4c574bea5fd5a4ac036ed5b61d85c",
-    "semantic_hash": "15a4c574bea5fd5a4ac036ed5b61d85c"
+    "mtime": 1797204380.1701708,
+    "ast_hash": "71b1a222c80a4d59d8406e7c8e1a7649",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\faq\\components\\FaqSection.tsx": {
-    "mtime": 1796697685.915234,
-    "ast_hash": "ef676f83196ea860163412895d70b66f",
-    "semantic_hash": "ef676f83196ea860163412895d70b66f"
+    "mtime": 1797204380.1676128,
+    "ast_hash": "da04e5c1438a77274a3dfa654f30870b",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\faq\\components\\FaqTab.test.tsx": {
-    "mtime": 1796530701.6308599,
-    "ast_hash": "0e49717c7682d98a18f0274e46c8472f",
-    "semantic_hash": "0e49717c7682d98a18f0274e46c8472f"
+    "mtime": 1797204380.1753495,
+    "ast_hash": "ba36c022b8496442c19edab4c1d3f202",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\faq\\components\\FaqTab.tsx": {
-    "mtime": 1796530701.6808684,
-    "ast_hash": "87b3a27373df8ff18ce40641221acbba",
-    "semantic_hash": "87b3a27373df8ff18ce40641221acbba"
+    "mtime": 1797204380.169624,
+    "ast_hash": "0fc992f34f6c47cbac82bd59e2a57b39",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\faq\\hooks\\use-faq-mutations.ts": {
     "mtime": 1796530701.7294364,
@@ -1740,34 +1740,34 @@
     "semantic_hash": "183ed08d9f2cd34f45989d8ac0533c37"
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\questions\\question-errors.test.ts": {
-    "mtime": 1797197742.514477,
-    "ast_hash": "4682a925c5c2a434972c15d0c225031f",
-    "semantic_hash": "4682a925c5c2a434972c15d0c225031f"
+    "mtime": 1797204380.0209544,
+    "ast_hash": "30b1461248d4e0e88d52cf8a927fc3d7",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\questions\\question-errors.ts": {
-    "mtime": 1797197742.513471,
-    "ast_hash": "3c3a696ffb40a670d305c152201c6d7c",
-    "semantic_hash": "3c3a696ffb40a670d305c152201c6d7c"
+    "mtime": 1797204380.019947,
+    "ast_hash": "1542b1d23673af900b943b46d3c0b7b0",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\questions\\types.ts": {
-    "mtime": 1797197742.511202,
-    "ast_hash": "7f0c568ad1a2ca9fe9854c0422c2291d",
-    "semantic_hash": "7f0c568ad1a2ca9fe9854c0422c2291d"
+    "mtime": 1797204380.0209544,
+    "ast_hash": "9a3ae36656dc657e9c8b793de2ea3a23",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\questions\\api\\questions-api.ts": {
-    "mtime": 1797197742.5122094,
-    "ast_hash": "5c68943a82f8edecb9b44c4cbf539ff9",
-    "semantic_hash": "5c68943a82f8edecb9b44c4cbf539ff9"
+    "mtime": 1797204380.0209544,
+    "ast_hash": "3dd8c4e12859f6bdb2b01be79cbee85e",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\questions\\components\\AskQuestionForm.test.tsx": {
-    "mtime": 1797197984.5514882,
-    "ast_hash": "9212cf1c3a3430f1f1ac3f4e2e7ffb93",
-    "semantic_hash": "9212cf1c3a3430f1f1ac3f4e2e7ffb93"
+    "mtime": 1797204380.181065,
+    "ast_hash": "950b64a762fa0fee206ea33913417a66",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\questions\\components\\AskQuestionForm.tsx": {
-    "mtime": 1797197742.516189,
-    "ast_hash": "ba746cc0bd1343d1d699e8045c95a30f",
-    "semantic_hash": "ba746cc0bd1343d1d699e8045c95a30f"
+    "mtime": 1797204380.017947,
+    "ast_hash": "4a2e0620e348561dbfc8d28c4a9b761d",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\questions\\components\\question-test-utils.ts": {
     "mtime": 1797197868.3649287,
@@ -1775,29 +1775,29 @@
     "semantic_hash": "dd629f3441bb0c31e542d6aea6aefbd3"
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\questions\\components\\QuestionConversation.test.tsx": {
-    "mtime": 1797197984.5525832,
-    "ast_hash": "4555abda848c980c44850ef7c22430fc",
-    "semantic_hash": "4555abda848c980c44850ef7c22430fc"
+    "mtime": 1797203629.37194,
+    "ast_hash": "11ffb08012b0cd2101cee1cbdc7978d7",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\questions\\components\\QuestionConversation.tsx": {
-    "mtime": 1797197742.5167468,
-    "ast_hash": "b7c0df78da563b1b3c7548e7487f775f",
-    "semantic_hash": "b7c0df78da563b1b3c7548e7487f775f"
+    "mtime": 1797204380.0229454,
+    "ast_hash": "9bf188d40085df104ba591ed802f0310",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\questions\\components\\QuestionList.tsx": {
-    "mtime": 1797197742.515391,
-    "ast_hash": "e47337cd8f791f9abadb7e11a0fa70c1",
-    "semantic_hash": "e47337cd8f791f9abadb7e11a0fa70c1"
+    "mtime": 1797204380.0229454,
+    "ast_hash": "597b96233edd3b31809c4bafb5410235",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\questions\\components\\QuestionsPanel.tsx": {
-    "mtime": 1797197742.517262,
-    "ast_hash": "af6a141fc9238456ad009f50436fbad0",
-    "semantic_hash": "af6a141fc9238456ad009f50436fbad0"
+    "mtime": 1797203629.3709402,
+    "ast_hash": "fe43aed0abbeae2b99301a75b4331100",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\questions\\components\\QuestionsTab.tsx": {
-    "mtime": 1797197742.518272,
-    "ast_hash": "5e4f53b17c31f7d4b9a970618929b2bd",
-    "semantic_hash": "5e4f53b17c31f7d4b9a970618929b2bd"
+    "mtime": 1797203629.3679357,
+    "ast_hash": "fa04e0ce4974cab6987bb8c80f3ef2cf",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\questions\\components\\QuestionStatusBadge.tsx": {
     "mtime": 1797197742.5149932,
@@ -1805,9 +1805,9 @@
     "semantic_hash": "a4a4edd038088cd789b648dfc37ca4f7"
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\questions\\components\\QuestionTextForm.tsx": {
-    "mtime": 1797197742.515391,
-    "ast_hash": "f44cbbcd662a2aaa64f269ef456976d4",
-    "semantic_hash": "f44cbbcd662a2aaa64f269ef456976d4"
+    "mtime": 1797204380.0219462,
+    "ast_hash": "890e4d60e346d3186736d9c81d8562e0",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\questions\\components\\StudentQuestionsSection.tsx": {
     "mtime": 1797197742.517262,
@@ -1815,14 +1815,14 @@
     "semantic_hash": "3b046f5dd63889e1276f7afad5e76a06"
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\questions\\hooks\\use-question-mutations.ts": {
-    "mtime": 1797197742.5122094,
-    "ast_hash": "ebe728d3bc998975276c8290bc672133",
-    "semantic_hash": "ebe728d3bc998975276c8290bc672133"
+    "mtime": 1797204380.0219462,
+    "ast_hash": "9c434ee42b4d41bb3d716a3e391af701",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\questions\\hooks\\use-questions.ts": {
-    "mtime": 1797197742.5122094,
-    "ast_hash": "550faadd15c284039702b8a4bbf4bde1",
-    "semantic_hash": "550faadd15c284039702b8a4bbf4bde1"
+    "mtime": 1797203629.3689353,
+    "ast_hash": "078a2a06874f1fb119547841a327df38",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\recordings\\replay.test.ts": {
     "mtime": 1796549231.7882435,
@@ -1845,14 +1845,14 @@
     "semantic_hash": "db9a097184c6e389a3241421de38a2e0"
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\recordings\\components\\RecordingPlayer.test.tsx": {
-    "mtime": 1796551372.7551627,
-    "ast_hash": "3faf3d9eb7fa683ba49adf83a90dc4b4",
-    "semantic_hash": "3faf3d9eb7fa683ba49adf83a90dc4b4"
+    "mtime": 1797204380.1658254,
+    "ast_hash": "fc90450cb23d494fecbbfd36ea643d9a",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\recordings\\components\\RecordingPlayer.tsx": {
-    "mtime": 1796551372.7546577,
-    "ast_hash": "1ae1a52c5230ea1d26ce62dc41272e66",
-    "semantic_hash": "1ae1a52c5230ea1d26ce62dc41272e66"
+    "mtime": 1797204380.1651788,
+    "ast_hash": "72273cd2bfe46c49b5c7feb1d04caffe",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\recordings\\components\\RecordingRow.tsx": {
     "mtime": 1796549186.8162074,
@@ -2030,19 +2030,19 @@
     "semantic_hash": "2a996a109cc6379deaef8eea242d6d5e"
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\i18n\\locales\\en\\translation.json": {
-    "mtime": 1797198366.0903597,
-    "ast_hash": "b50fe8dfceaf82192689ee63d7c276c1",
-    "semantic_hash": "b50fe8dfceaf82192689ee63d7c276c1"
+    "mtime": 1797204380.301878,
+    "ast_hash": "26cf5a1e96835cd4f3774713e1533c8c",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\i18n\\locales\\ro\\translation.json": {
-    "mtime": 1797198366.0908685,
-    "ast_hash": "546108d6c6304de80dce1ad5fd041008",
-    "semantic_hash": "546108d6c6304de80dce1ad5fd041008"
+    "mtime": 1797204380.3039725,
+    "ast_hash": "3524d2c69dfa36b7bfe79167d513dcf0",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\i18n\\locales\\ru\\translation.json": {
-    "mtime": 1797197742.8394146,
-    "ast_hash": "c11088992baf51afc4866f4bb209ba02",
-    "semantic_hash": "c11088992baf51afc4866f4bb209ba02"
+    "mtime": 1797204380.3062599,
+    "ast_hash": "245ab84973bcfe9f651d316cc0acc7de",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\lib\\api-client.test.ts": {
     "mtime": 1796605372.3344262,
@@ -2245,9 +2245,9 @@
     "semantic_hash": "26055c45ef630507bf1f9525e5f84899"
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\pages\\RecordingPage.tsx": {
-    "mtime": 1796549186.9364495,
-    "ast_hash": "17a6c4a3c0192f09874d8fbb4bd6b9e0",
-    "semantic_hash": "17a6c4a3c0192f09874d8fbb4bd6b9e0"
+    "mtime": 1797204380.1671038,
+    "ast_hash": "925065f7a90072261a21030bb96b366a",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\pages\\RegisterPage.tsx": {
     "mtime": 1796716529.4802437,
@@ -2265,9 +2265,9 @@
     "semantic_hash": "7357f22a0075e446d06a5146053d8fc2"
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\pages\\SessionChatPage.tsx": {
-    "mtime": 1796589424.5844007,
-    "ast_hash": "26ccc97694f49fdeb459918e8b1016ba",
-    "semantic_hash": "26ccc97694f49fdeb459918e8b1016ba"
+    "mtime": 1797204380.1802201,
+    "ast_hash": "abc32bc7f47050c66b4b259cbf7ef49e",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\pages\\SettingsPage.tsx": {
     "mtime": 1796568059.1237223,
@@ -3085,9 +3085,9 @@
     "semantic_hash": "43eae2b2afe4e63445dd65b49c72224a"
   },
   "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Api\\Endpoints\\LiveClassrooms\\GetClassroomChatHistoryEndpoint.cs": {
-    "mtime": 1796588731.48728,
-    "ast_hash": "b4310f45c0399c1b3a52ef3bdb622e99",
-    "semantic_hash": "b4310f45c0399c1b3a52ef3bdb622e99"
+    "mtime": 1797203835.5448413,
+    "ast_hash": "dcf39e7dfce8323690d48209b01abeae",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Api\\Endpoints\\LiveClassrooms\\GetLiveClassroomEndpoint.cs": {
     "mtime": 1796587153.367939,
@@ -3110,9 +3110,9 @@
     "semantic_hash": "4567369c61ec4b8e13096af7d707197a"
   },
   "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Api\\Endpoints\\LiveClassrooms\\DTO\\GetClassroomChatHistoryRequest.cs": {
-    "mtime": 1796466741.6997373,
-    "ast_hash": "a93cd47ed78c1988f8d749dba728c32b",
-    "semantic_hash": "a93cd47ed78c1988f8d749dba728c32b"
+    "mtime": 1797203835.543832,
+    "ast_hash": "1112cbad80b073d0b04dc25c9683bec5",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Api\\Endpoints\\LiveClassrooms\\DTO\\GetClassroomChatHistoryResponse.cs": {
     "mtime": 1796588731.4867458,
@@ -3320,9 +3320,9 @@
     "semantic_hash": "39e37aa277e0cc357e1e506be171e2ae"
   },
   "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Api\\Endpoints\\Questions\\AskQuestionEndpoint.cs": {
-    "mtime": 1797197125.0108187,
-    "ast_hash": "f0568c70a486991a466a2ae922c6b615",
-    "semantic_hash": "f0568c70a486991a466a2ae922c6b615"
+    "mtime": 1797203835.5408792,
+    "ast_hash": "e184df40d076f0ddf5787e9b376600ab",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Api\\Endpoints\\Questions\\GetCourseQuestionsEndpoint.cs": {
     "mtime": 1797197125.0118802,
@@ -3335,9 +3335,9 @@
     "semantic_hash": "5d3e1af613c52a8792a0e93db7860d07"
   },
   "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Api\\Endpoints\\Questions\\QuestionProblems.cs": {
-    "mtime": 1797197124.9966724,
-    "ast_hash": "08893d56ea82cc898432928d741aed75",
-    "semantic_hash": "08893d56ea82cc898432928d741aed75"
+    "mtime": 1797203459.1850493,
+    "ast_hash": "afc5d502968f291c95eb21705dbd44ba",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Api\\Endpoints\\Questions\\SendReplyEndpoint.cs": {
     "mtime": 1797197125.0108187,
@@ -3345,9 +3345,9 @@
     "semantic_hash": "124c6eb7f7916195347dceaf2c72dc8f"
   },
   "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Api\\Endpoints\\Questions\\DTO\\AskQuestionRequest.cs": {
-    "mtime": 1797197124.9987488,
-    "ast_hash": "f340e988aa959a00dd19d48791fad542",
-    "semantic_hash": "f340e988aa959a00dd19d48791fad542"
+    "mtime": 1797203835.5388794,
+    "ast_hash": "20bcb781afa3c4ef25405ea18ef4607d",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Api\\Endpoints\\Questions\\DTO\\GetCourseQuestionsRequest.cs": {
     "mtime": 1797197124.999753,
@@ -4640,24 +4640,24 @@
     "semantic_hash": "a45f8b9c6e87af2bce4f6aff42af84f0"
   },
   "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Application\\Courses\\Questions\\UseCases\\Commands\\AskQuestion\\AskQuestionCommand.cs": {
-    "mtime": 1797197124.9874105,
-    "ast_hash": "4d23f26d9054312f6caea216df2e65a9",
-    "semantic_hash": "4d23f26d9054312f6caea216df2e65a9"
+    "mtime": 1797203835.5398772,
+    "ast_hash": "26b39f536f92a7b8df47716cc19892e1",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Application\\Courses\\Questions\\UseCases\\Commands\\AskQuestion\\AskQuestionCommandHandler.cs": {
-    "mtime": 1797197124.988838,
-    "ast_hash": "99ea9c8ad2a89b6a66d8b7674c5609ee",
-    "semantic_hash": "99ea9c8ad2a89b6a66d8b7674c5609ee"
+    "mtime": 1797203835.5408792,
+    "ast_hash": "4eca5bb15cb8c1433bb990176517f1c6",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Application\\Courses\\Questions\\UseCases\\Commands\\AskQuestion\\AskQuestionCommandValidator.cs": {
-    "mtime": 1797197124.9874105,
-    "ast_hash": "96176d59346f84c042df1650f54ad3b0",
-    "semantic_hash": "96176d59346f84c042df1650f54ad3b0"
+    "mtime": 1797203835.5398772,
+    "ast_hash": "ab22ce87a6ff5b7e4faf35bb9fea19fc",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Application\\Courses\\Questions\\UseCases\\Commands\\AskQuestion\\AskQuestionError.cs": {
-    "mtime": 1797197124.988838,
-    "ast_hash": "4018733ec9c436aa10fd5b4096570de6",
-    "semantic_hash": "4018733ec9c436aa10fd5b4096570de6"
+    "mtime": 1797203835.5398772,
+    "ast_hash": "d1c9e0cb611201b4620cb263d7592953",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Application\\Courses\\Questions\\UseCases\\Commands\\AskQuestion\\AskQuestionResult.cs": {
     "mtime": 1797197124.988838,
@@ -6060,9 +6060,9 @@
     "semantic_hash": "dacaf8a6a6eb994bbf2d7a6f76b4e45e"
   },
   "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Application\\LiveClassrooms\\Interfaces\\IClassroomMessageRepository.cs": {
-    "mtime": 1796588731.485103,
-    "ast_hash": "5dd716b38ccdc9ae99c9a495cd8577f7",
-    "semantic_hash": "5dd716b38ccdc9ae99c9a495cd8577f7"
+    "mtime": 1797203835.5424156,
+    "ast_hash": "fd1bda52209239ed18a984f235779713",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Application\\LiveClassrooms\\Interfaces\\IClassroomNotifier.cs": {
     "mtime": 1796588793.4352899,
@@ -6285,14 +6285,14 @@
     "semantic_hash": "d1b460156984ac50d9a6f2046e4bc385"
   },
   "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Application\\LiveClassrooms\\UseCases\\Queries\\GetClassroomChatHistory\\GetClassroomChatHistoryQuery.cs": {
-    "mtime": 1796466741.7085574,
-    "ast_hash": "5e6c6e7fcfa16be58ccbb2f942114ae9",
-    "semantic_hash": "5e6c6e7fcfa16be58ccbb2f942114ae9"
+    "mtime": 1797203835.5430734,
+    "ast_hash": "def25a78cdff3c64906d9e2cc9da9a0e",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Application\\LiveClassrooms\\UseCases\\Queries\\GetClassroomChatHistory\\GetClassroomChatHistoryQueryHandler.cs": {
-    "mtime": 1796588731.4856553,
-    "ast_hash": "38cb50f7f8c8c65f46149b08811bde84",
-    "semantic_hash": "38cb50f7f8c8c65f46149b08811bde84"
+    "mtime": 1797203835.543832,
+    "ast_hash": "16ec4286d9ed3fb2255f5aa113530cab",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Application\\LiveClassrooms\\UseCases\\Queries\\GetClassroomChatHistory\\GetClassroomChatHistoryQueryValidator.cs": {
     "mtime": 1796466741.7095575,
@@ -7430,9 +7430,9 @@
     "semantic_hash": "d9fb584725e2d26b5b96a8f1b07d63ed"
   },
   "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Infrastructure\\DependencyInjection.cs": {
-    "mtime": 1797197002.7969382,
-    "ast_hash": "addeab22a4dd0dd043c918d5f3ef7014",
-    "semantic_hash": "addeab22a4dd0dd043c918d5f3ef7014"
+    "mtime": 1797203835.5398772,
+    "ast_hash": "3991e45f102eccbfde2dc2132e42c188",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Infrastructure\\EducationPlatform.Infrastructure.csproj": {
     "mtime": 1797108024.254,
@@ -8230,9 +8230,9 @@
     "semantic_hash": "2cdd0a5edab7920bd0f24cb45657baa5"
   },
   "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Infrastructure\\Persistence\\Repositories\\ClassroomMessageRepository.cs": {
-    "mtime": 1796588731.4862418,
-    "ast_hash": "8c7406df0d5a781ff50275b0333c993f",
-    "semantic_hash": "8c7406df0d5a781ff50275b0333c993f"
+    "mtime": 1797203835.5430734,
+    "ast_hash": "4306eb072a9f6230168a4ed8d7340cd7",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Infrastructure\\Persistence\\Repositories\\CourseFaqRepository.cs": {
     "mtime": 1796530709.068674,
@@ -8250,9 +8250,9 @@
     "semantic_hash": "65c4385df0fb3fe439d203502113b83c"
   },
   "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Infrastructure\\Persistence\\Repositories\\CourseQuestionRepository.cs": {
-    "mtime": 1797197002.7934084,
-    "ast_hash": "aa4759236bc2177371bb7df3a09bb4b6",
-    "semantic_hash": "aa4759236bc2177371bb7df3a09bb4b6"
+    "mtime": 1797203835.541973,
+    "ast_hash": "67abe6699bfada1a874c53cdc426d77e",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Infrastructure\\Persistence\\Repositories\\CourseRepository.cs": {
     "mtime": 1796787143.8578527,
@@ -8535,9 +8535,9 @@
     "semantic_hash": "6b3df41b362a8a6cde9d5face03600e2"
   },
   "D:\\ImportantProjects\\elearning-platform\\tests\\EducationPlatform.IntegrationTests\\Courses\\CourseQuestionRepositoryTests.cs": {
-    "mtime": 1797197377.7684276,
-    "ast_hash": "4e35f79b1af19feb458ccbae1ffbc631",
-    "semantic_hash": "4e35f79b1af19feb458ccbae1ffbc631"
+    "mtime": 1797203835.5478399,
+    "ast_hash": "cccbf71e19e69e91bd01ebd2b5f5638f",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\tests\\EducationPlatform.IntegrationTests\\Courses\\CourseRepositoryTests.cs": {
     "mtime": 1796674616.9628334,
@@ -8555,14 +8555,14 @@
     "semantic_hash": "2d222aebecaa3eb94307ec5ddc87de81"
   },
   "D:\\ImportantProjects\\elearning-platform\\tests\\EducationPlatform.IntegrationTests\\Courses\\QuestionConcurrencyTests.cs": {
-    "mtime": 1797197377.7684276,
-    "ast_hash": "e94c390669efdd214826d57b12d3215a",
-    "semantic_hash": "e94c390669efdd214826d57b12d3215a"
+    "mtime": 1797203459.2151146,
+    "ast_hash": "5d31c40a7f8afb5fbf72ebfdb5f5f9d1",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\tests\\EducationPlatform.IntegrationTests\\Courses\\QuestionData.cs": {
-    "mtime": 1797197377.7674265,
-    "ast_hash": "1f8c660c1a327810a4bc32212f8e7278",
-    "semantic_hash": "1f8c660c1a327810a4bc32212f8e7278"
+    "mtime": 1797203921.029371,
+    "ast_hash": "cc397e629e1d4a255870c6846164766f",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\tests\\EducationPlatform.IntegrationTests\\Courses\\QuestionTeacherChangeTests.cs": {
     "mtime": 1797197377.7684276,
@@ -8755,9 +8755,9 @@
     "semantic_hash": "5b83b6b91e55fa6dd68202ee0b50cfc9"
   },
   "D:\\ImportantProjects\\elearning-platform\\tests\\EducationPlatform.IntegrationTests\\LiveClassrooms\\ClassroomMessageRepositoryTests.cs": {
-    "mtime": 1796588922.3071785,
-    "ast_hash": "ef7b22a0796bad6f2ffd8c2fe1060788",
-    "semantic_hash": "ef7b22a0796bad6f2ffd8c2fe1060788"
+    "mtime": 1797203835.5478399,
+    "ast_hash": "10e3c2c115d4764eba16b58537e84e84",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\tests\\EducationPlatform.IntegrationTests\\LiveClassrooms\\RedisClassroomStoreTests.cs": {
     "mtime": 1796466741.7115574,
@@ -9080,9 +9080,9 @@
     "semantic_hash": "a20f9a433c9aa56537848c23b8dc6c0e"
   },
   "D:\\ImportantProjects\\elearning-platform\\tests\\EducationPlatform.UnitTests\\Api\\Endpoints\\LiveClassrooms\\ClassroomEndpointTests.cs": {
-    "mtime": 1796587161.508918,
-    "ast_hash": "b7648ae04c5cdf6f1a1c33f905360af8",
-    "semantic_hash": "b7648ae04c5cdf6f1a1c33f905360af8"
+    "mtime": 1797203835.5448413,
+    "ast_hash": "05ee2783645cfa60bcf90559aea5c21f",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\tests\\EducationPlatform.UnitTests\\Api\\Endpoints\\LiveClassrooms\\WatchLiveClassroomEndpointTests.cs": {
     "mtime": 1796585150.7755153,
@@ -9150,9 +9150,9 @@
     "semantic_hash": "cda8bb1fbdbf00dc1da61ad8b17970cd"
   },
   "D:\\ImportantProjects\\elearning-platform\\tests\\EducationPlatform.UnitTests\\Api\\Endpoints\\Questions\\AskQuestionEndpointTests.cs": {
-    "mtime": 1797197377.7664268,
-    "ast_hash": "8c9e385d66f18f9ef85c46f1c2f7e279",
-    "semantic_hash": "8c9e385d66f18f9ef85c46f1c2f7e279"
+    "mtime": 1797203835.546839,
+    "ast_hash": "8b78c6aee8698be5cf7666e764038d82",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\tests\\EducationPlatform.UnitTests\\Api\\Endpoints\\Questions\\GetCourseQuestionsEndpointTests.cs": {
     "mtime": 1797197377.7664268,
@@ -9610,14 +9610,14 @@
     "semantic_hash": "f62f80b1884eb9f840107549261de5aa"
   },
   "D:\\ImportantProjects\\elearning-platform\\tests\\EducationPlatform.UnitTests\\Application\\Courses\\Questions\\AskQuestionCommandHandlerTests.cs": {
-    "mtime": 1797197377.76238,
-    "ast_hash": "adce136f4f746c3bb89b5d0ce42080ec",
-    "semantic_hash": "adce136f4f746c3bb89b5d0ce42080ec"
+    "mtime": 1797203835.5458407,
+    "ast_hash": "1f66b3e235d576d859f9fbaf0b9d5e53",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\tests\\EducationPlatform.UnitTests\\Application\\Courses\\Questions\\AskQuestionCommandValidatorTests.cs": {
-    "mtime": 1797197377.7633884,
-    "ast_hash": "a31b678c48c714da787d2f495704d9da",
-    "semantic_hash": "a31b678c48c714da787d2f495704d9da"
+    "mtime": 1797203835.546839,
+    "ast_hash": "0b8744053f292a76d0155ce15b8ebe85",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\tests\\EducationPlatform.UnitTests\\Application\\Courses\\Questions\\CourseQuestionAccessTests.cs": {
     "mtime": 1797197377.76238,
@@ -9635,14 +9635,14 @@
     "semantic_hash": "33198893c07bde4ce576be5d73ac1313"
   },
   "D:\\ImportantProjects\\elearning-platform\\tests\\EducationPlatform.UnitTests\\Application\\Courses\\Questions\\QuestionPrivacyTests.cs": {
-    "mtime": 1797197377.7654164,
-    "ast_hash": "94009042265e548dfb16dd2a532e6903",
-    "semantic_hash": "94009042265e548dfb16dd2a532e6903"
+    "mtime": 1797203459.204601,
+    "ast_hash": "42c469231ba02bafa412543a580fdc5b",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\tests\\EducationPlatform.UnitTests\\Application\\Courses\\Questions\\QuestionTestKit.cs": {
-    "mtime": 1797197377.761386,
-    "ast_hash": "f680faec7a8fa84e2237c2576486ca63",
-    "semantic_hash": "f680faec7a8fa84e2237c2576486ca63"
+    "mtime": 1797203835.5458407,
+    "ast_hash": "aa3413c3f609186e5476761fd607fd89",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\tests\\EducationPlatform.UnitTests\\Application\\Courses\\Questions\\SendReplyCommandHandlerTests.cs": {
     "mtime": 1797197377.7633884,
@@ -9870,9 +9870,9 @@
     "semantic_hash": "fc927c76fa1eeb323f9282e46fc33f1f"
   },
   "D:\\ImportantProjects\\elearning-platform\\tests\\EducationPlatform.UnitTests\\Application\\LiveClassrooms\\ClassroomQueryHandlerTests.cs": {
-    "mtime": 1796587161.508918,
-    "ast_hash": "07c1544c647de610c6700190c71290e5",
-    "semantic_hash": "07c1544c647de610c6700190c71290e5"
+    "mtime": 1797203835.5448413,
+    "ast_hash": "fb97fa24ba8078f6fa2d7df51e950086",
+    "semantic_hash": ""
   },
   "D:\\ImportantProjects\\elearning-platform\\tests\\EducationPlatform.UnitTests\\Application\\LiveClassrooms\\ClassroomValidatorTests.cs": {
     "mtime": 1796466741.7135575,
@@ -12147,6 +12147,171 @@
   "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\assets\\vite.svg": {
     "mtime": 1795963542.568313,
     "ast_hash": "9960a24288958394ac50e57ff638b036",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\questions\\recording-time.test.ts": {
+    "mtime": 1797204380.017947,
+    "ast_hash": "c55dc40fe8e75d4d317b46f1a7ca26eb",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\questions\\recording-time.ts": {
+    "mtime": 1797204380.0169537,
+    "ast_hash": "440226b3f33168771679938514587f91",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\questions\\source-draft.ts": {
+    "mtime": 1797204380.017947,
+    "ast_hash": "3c6536ef147c558fb97d45035c4c7c93",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\questions\\components\\ChatMessagePicker.tsx": {
+    "mtime": 1797204722.28335,
+    "ast_hash": "93c7ce5a8147cbd882a1571c28e77f9a",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\questions\\components\\QuestionSourceLink.test.tsx": {
+    "mtime": 1797204380.1623168,
+    "ast_hash": "9a88744f981cad4c5a22110d92e45d16",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\questions\\components\\QuestionSourceLink.tsx": {
+    "mtime": 1797204380.019947,
+    "ast_hash": "74cc81e0e2acdb939c8d2717d9c723ec",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\questions\\components\\QuestionsTab.test.tsx": {
+    "mtime": 1797203629.3679357,
+    "ast_hash": "d90fd2bf060f36e97ff729d0eced9de3",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\questions\\components\\SourcePicker.test.tsx": {
+    "mtime": 1797204380.1623168,
+    "ast_hash": "3cfb59894a76804a008b6c64e949324e",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\features\\questions\\components\\SourcePicker.tsx": {
+    "mtime": 1797204380.0189474,
+    "ast_hash": "977f4e680ef056086a5c205773912b26",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\lib\\show-linked.ts": {
+    "mtime": 1797204380.0169537,
+    "ast_hash": "61431145723f033f5f950e49f1e5328b",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\frontend\\education-platform-web\\src\\pages\\SessionChatPage.test.tsx": {
+    "mtime": 1797204380.1623168,
+    "ast_hash": "b6792a31d6dfa11969eda7859071ebfe",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Api\\Endpoints\\Questions\\ResolveQuestionEndpoint.cs": {
+    "mtime": 1797203459.1650462,
+    "ast_hash": "16c80d8a4f6f680d0599840749b01eca",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Api\\Endpoints\\Questions\\SendFollowUpEndpoint.cs": {
+    "mtime": 1797203459.1543717,
+    "ast_hash": "96a57ebd87f555bad01f8e7d63dbcca2",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Api\\Endpoints\\Questions\\DTO\\ResolveQuestionRequest.cs": {
+    "mtime": 1797203459.1536362,
+    "ast_hash": "8269e7bdadda4037cceaf3cb0a658a84",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Application\\Courses\\Questions\\Models\\QuestionSourceChoice.cs": {
+    "mtime": 1797203835.537901,
+    "ast_hash": "1090807b4911ec38cf564d8d984401e5",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Application\\Courses\\Questions\\Services\\QuestionSourceResolver.cs": {
+    "mtime": 1797203835.537901,
+    "ast_hash": "206815c8f43925e0f5573eeaad1ee15c",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Application\\Courses\\Questions\\UseCases\\Commands\\ResolveQuestion\\ResolveQuestionCommand.cs": {
+    "mtime": 1797203459.1516354,
+    "ast_hash": "7518a7bc098185221a49ffa5b16cc76e",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Application\\Courses\\Questions\\UseCases\\Commands\\ResolveQuestion\\ResolveQuestionCommandHandler.cs": {
+    "mtime": 1797203459.1536362,
+    "ast_hash": "8d329bd0356306f269fefe692a3e1d1c",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Application\\Courses\\Questions\\UseCases\\Commands\\ResolveQuestion\\ResolveQuestionCommandValidator.cs": {
+    "mtime": 1797203459.1516354,
+    "ast_hash": "2166ca892c30c3788f826812b128a604",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Application\\Courses\\Questions\\UseCases\\Commands\\ResolveQuestion\\ResolveQuestionError.cs": {
+    "mtime": 1797203459.1516354,
+    "ast_hash": "4ca8208d248c623a4433abe9fdb390bd",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Application\\Courses\\Questions\\UseCases\\Commands\\ResolveQuestion\\ResolveQuestionResult.cs": {
+    "mtime": 1797203459.1526358,
+    "ast_hash": "f47eab36249dd3d44119022f18d9e331",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Application\\Courses\\Questions\\UseCases\\Commands\\SendFollowUp\\SendFollowUpCommand.cs": {
+    "mtime": 1797203459.1148107,
+    "ast_hash": "dbc6b63be09c318912628193f8335972",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Application\\Courses\\Questions\\UseCases\\Commands\\SendFollowUp\\SendFollowUpCommandHandler.cs": {
+    "mtime": 1797203459.1506357,
+    "ast_hash": "7f36875f838302f11af9bcef5b31b667",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Application\\Courses\\Questions\\UseCases\\Commands\\SendFollowUp\\SendFollowUpCommandValidator.cs": {
+    "mtime": 1797203459.1298456,
+    "ast_hash": "fafbf0e8b31c0197dfdb93e1759e32df",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Application\\Courses\\Questions\\UseCases\\Commands\\SendFollowUp\\SendFollowUpError.cs": {
+    "mtime": 1797203459.1298456,
+    "ast_hash": "2ea33365b35a5d00c9b91c05878b52a5",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\src\\EducationPlatform.Application\\Courses\\Questions\\UseCases\\Commands\\SendFollowUp\\SendFollowUpResult.cs": {
+    "mtime": 1797203459.1496341,
+    "ast_hash": "c5102136b286dcd84c3c44275c6eeeca",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\tests\\EducationPlatform.UnitTests\\Api\\Endpoints\\Questions\\ResolveQuestionEndpointTests.cs": {
+    "mtime": 1797203459.176051,
+    "ast_hash": "abb0451510c7cca31c48baebe2f4d1c5",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\tests\\EducationPlatform.UnitTests\\Api\\Endpoints\\Questions\\SendFollowUpEndpointTests.cs": {
+    "mtime": 1797203459.1750507,
+    "ast_hash": "965e49c9943cd328a148ede5ca3a1acb",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\tests\\EducationPlatform.UnitTests\\Application\\Courses\\Questions\\QuestionSourceResolverTests.cs": {
+    "mtime": 1797203835.5388794,
+    "ast_hash": "b62510fecbb7d2f7f01bb1dc1e40d9e8",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\tests\\EducationPlatform.UnitTests\\Application\\Courses\\Questions\\ResolveQuestionCommandHandlerTests.cs": {
+    "mtime": 1797203459.1700404,
+    "ast_hash": "d434ea2de2b7d1a5e2447b25408aacb3",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\tests\\EducationPlatform.UnitTests\\Application\\Courses\\Questions\\ResolveQuestionCommandValidatorTests.cs": {
+    "mtime": 1797203459.1750507,
+    "ast_hash": "3df48be90992f4ed3880d77ff0653f8d",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\tests\\EducationPlatform.UnitTests\\Application\\Courses\\Questions\\SendFollowUpCommandHandlerTests.cs": {
+    "mtime": 1797203459.1650462,
+    "ast_hash": "6308452451a5711444a00646c370a67f",
+    "semantic_hash": ""
+  },
+  "D:\\ImportantProjects\\elearning-platform\\tests\\EducationPlatform.UnitTests\\Application\\Courses\\Questions\\SendFollowUpCommandValidatorTests.cs": {
+    "mtime": 1797203459.1680417,
+    "ast_hash": "6f9301bae87e964295c72c96212fd637",
     "semantic_hash": ""
   }
 }
